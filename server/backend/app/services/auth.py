@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 
 from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import Settings
+from app.db import advisory_lock
 from app.errors import ApiError
 from app.models import Player, RefreshToken, new_id
 from app.schemas import TokenResponse
@@ -16,12 +18,16 @@ from app.security import make_access_token, new_refresh_token, sha256_hex
 from app.services import players
 
 
-def login_guest(db: Session, settings: Settings, device_id: str) -> TokenResponse:
+def login_guest(
+    db: Session, settings: Settings, device_id: str, before_signup: Callable[[], None]
+) -> TokenResponse:
+    """`before_signup` may refuse (raise) before a new account is created."""
     device_hash = sha256_hex(f"device:{device_id}")
     by_device = select(Player).where(Player.device_hash == device_hash)
     player = db.scalar(by_device)
     is_new = player is None
     if player is None:
+        before_signup()
         try:
             with db.begin_nested():
                 player = players.create_player(db, settings, device_hash)
@@ -34,7 +40,7 @@ def login_guest(db: Session, settings: Settings, device_id: str) -> TokenRespons
 
 def refresh(db: Session, settings: Settings, token: str) -> TokenResponse:
     now = time.time()
-    row = db.get(RefreshToken, sha256_hex(token))
+    row = _lock_session(db, token)
     if row is None or row.expires_at <= now or row.revoked_at is not None:
         raise ApiError(401, "invalid_refresh_token", "Please log in again")
     claimed = db.execute(
@@ -51,9 +57,19 @@ def refresh(db: Session, settings: Settings, token: str) -> TokenResponse:
 
 
 def logout(db: Session, token: str) -> None:
-    row = db.get(RefreshToken, sha256_hex(token))
+    row = _lock_session(db, token)
     if row is not None:
         revoke_family(db, row.family_id)
+
+
+def _lock_session(db: Session, token: str) -> RefreshToken | None:
+    """The stored token, with its whole session locked: a refresh and a logout at the same
+    moment can then never leave a fresh token behind in a revoked session."""
+    row = db.get(RefreshToken, sha256_hex(token))
+    if row is not None:
+        advisory_lock(db, int(row.family_id[:15], 16))
+        db.refresh(row)
+    return row
 
 
 def revoke_family(db: Session, family_id: str) -> None:

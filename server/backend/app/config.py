@@ -1,7 +1,7 @@
 """12-factor settings: every value comes from a PENFIGHT_* environment variable.
 
-Development has working defaults. Production refuses to start with development
-secrets or development-only plugins (see `Settings.production_problems`).
+Fails closed: without PENFIGHT_ENV this is production, which refuses to start with the
+development secrets or plugins below (see `Settings.production_problems`).
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ class Settings(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    env: Literal["development", "test", "production"] = "development"
+    env: Literal["development", "test", "production"] = "production"
     log_level: str = "INFO"
 
     # Storage and content
@@ -54,7 +54,13 @@ class Settings(BaseModel):
     queue_window_growth_per_s: float = 10.0
     queue_window_max: int = 800
     queue_heartbeat_timeout_s: float = 15.0
-    max_live_matches_per_player: int = 2
+    max_live_matches_per_player: int = 1
+    # Everyone behind one address shares this (a household, a cafe, some mobile carriers).
+    max_live_matches_per_address: int = 8
+    # From the second match abandoned within the window on: 30 s, 60 s, 120 s, ...
+    abandon_window_s: float = 600.0
+    abandon_cooldown_s: float = 30.0
+    allocation_timeout_s: float = 60.0
 
     # Rating
     elo_start: int = 1000
@@ -75,10 +81,14 @@ class Settings(BaseModel):
     sweep_interval_s: float = 2.0
 
     # Abuse protection
-    rate_limit_ip_per_min: int = 600
-    rate_limit_player_per_min: int = 180
-    rate_limit_login_per_min: int = 60
+    rate_limit_ip_per_min: int = Field(default=600, gt=0)
+    rate_limit_player_per_min: int = Field(default=180, gt=0)
+    rate_limit_login_per_min: int = Field(default=60, gt=0)
+    rate_limit_signup_per_min: int = Field(default=10, gt=0)
     max_body_bytes: int = 64 * 1024
+    # Each running request may need one worker thread and one database connection. Must
+    # stay below the 40 threads of the pool, or requests can block each other for good.
+    max_concurrent_requests: int = Field(default=20, gt=0, le=32)
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None) -> Settings:
@@ -87,7 +97,7 @@ class Settings(BaseModel):
         for name in cls.model_fields:
             raw = source.get(f"PENFIGHT_{name.upper()}")
             if raw is not None:
-                values[name] = raw.split(",") if name == "regions" else raw
+                values[name] = _split(raw) if name == "regions" else raw
         if "DATABASE_URL" in source:
             values["database_url"] = source["DATABASE_URL"]
         settings = cls.model_validate(values)
@@ -124,3 +134,7 @@ class Settings(BaseModel):
         if self.database_url.startswith("sqlite"):
             problems.append("DATABASE_URL must point at Postgres")
         return problems
+
+
+def _split(text: str) -> list[str]:
+    return [part.strip() for part in text.split(",") if part.strip()]

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CosmeticDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/core/defs/cosmetic_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"trail_dash"
+display_name = "Dash Attack"
+slot = 0
+trail_style = 1
+trail_width = 1.2
+trail_length = 1.3
+trail_spacing = 0.6
+unlocked_by_default = false
+price_coins = 150
+price_gems = 0
+rarity = 0

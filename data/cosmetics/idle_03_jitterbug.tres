@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CosmeticDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/core/defs/cosmetic_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"idle_jitterbug"
+display_name = "Jitterbug"
+slot = 2
+idle_style = 2
+idle_speed = 1.6
+idle_amount = 0.6
+unlocked_by_default = false
+price_coins = 350
+price_gems = 0
+rarity = 1

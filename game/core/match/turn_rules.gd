@@ -50,4 +50,4 @@ static func round_winner(out_ticks: PackedInt64Array) -> int:
 
 ## Who shoots first: players take turns opening rounds.
 static func first_player(round_index: int) -> int:
-	return round_index % 2
+	return round_index % MatchConfig.PLAYER_COUNT

@@ -14,7 +14,8 @@ static func create_price(coins: int, gems: int, on_pressed: Callable, font_size:
 	button.text = "       %d" % (gems if gems > 0 else coins)
 	button.sound = &"tick"
 	button.set_meta(&"gems", gems > 0)
-	button.pressed.connect(on_pressed)
+	if on_pressed.is_valid():
+		button.pressed.connect(on_pressed)
 	return button
 
 

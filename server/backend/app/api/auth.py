@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from app.deps import ContainerDep, PlayerDep, SessionDep
+from app.deps import ClientNetwork, ContainerDep, PlayerDep, SessionDep
 from app.errors import ApiError
 from app.schemas import GuestLoginRequest, LinkRequest, RefreshRequest, TokenResponse
 from app.services import auth
@@ -11,9 +11,13 @@ router = APIRouter(prefix="/v1/auth", tags=["auth"])
 
 
 @router.post("/guest")
-def login_guest(body: GuestLoginRequest, container: ContainerDep, db: SessionDep) -> TokenResponse:
+def login_guest(
+    body: GuestLoginRequest, network: ClientNetwork, container: ContainerDep, db: SessionDep
+) -> TokenResponse:
     """Logs in with this install's random device id, creating the account the first time."""
-    response = auth.login_guest(db, container.settings, body.device_id)
+    response = auth.login_guest(
+        db, container.settings, body.device_id, lambda: container.check_signup_limit(network)
+    )
     container.metrics.inc("penfight_logins_total", new=response.is_new_player)
     return response
 

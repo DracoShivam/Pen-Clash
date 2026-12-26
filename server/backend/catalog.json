@@ -1,5 +1,5 @@
 {
-  "version": "3301a79d0cb45de8",
+  "version": "68affbaa44c3d93c",
   "pens": [
     {
       "id": "classic",
@@ -252,6 +252,215 @@
       "price_gems": 0,
       "unlocked_by_default": true,
       "rarity": "Common"
+    }
+  ],
+  "cosmetics": [
+    {
+      "id": "hit_comic",
+      "display_name": "Comic Classic",
+      "price_coins": 0,
+      "price_gems": 0,
+      "unlocked_by_default": true,
+      "rarity": "Common",
+      "slot": "hit_effect"
+    },
+    {
+      "id": "hit_overload",
+      "display_name": "Overload",
+      "price_coins": 200,
+      "price_gems": 0,
+      "unlocked_by_default": false,
+      "rarity": "Common",
+      "slot": "hit_effect"
+    },
+    {
+      "id": "hit_love_tap",
+      "display_name": "Love Tap",
+      "price_coins": 400,
+      "price_gems": 0,
+      "unlocked_by_default": false,
+      "rarity": "Rare",
+      "slot": "hit_effect"
+    },
+    {
+      "id": "hit_ink_attack",
+      "display_name": "Ink Attack",
+      "price_coins": 650,
+      "price_gems": 0,
+      "unlocked_by_default": false,
+      "rarity": "Epic",
+      "slot": "hit_effect"
+    },
+    {
+      "id": "hit_dead_ink",
+      "display_name": "Dead Ink",
+      "price_coins": 0,
+      "price_gems": 80,
+      "unlocked_by_default": false,
+      "rarity": "Legendary",
+      "slot": "hit_effect"
+    },
+    {
+      "id": "idle_chill",
+      "display_name": "Stone Cold",
+      "price_coins": 0,
+      "price_gems": 0,
+      "unlocked_by_default": true,
+      "rarity": "Common",
+      "slot": "idle_animation"
+    },
+    {
+      "id": "idle_hover",
+      "display_name": "Hover Craft",
+      "price_coins": 250,
+      "price_gems": 0,
+      "unlocked_by_default": false,
+      "rarity": "Common",
+      "slot": "idle_animation"
+    },
+    {
+      "id": "idle_jitterbug",
+      "display_name": "Jitterbug",
+      "price_coins": 350,
+      "price_gems": 0,
+      "unlocked_by_default": false,
+      "rarity": "Rare",
+      "slot": "idle_animation"
+    },
+    {
+      "id": "idle_barrel_roll",
+      "display_name": "Barrel Roll",
+      "price_coins": 800,
+      "price_gems": 0,
+      "unlocked_by_default": false,
+      "rarity": "Epic",
+      "slot": "idle_animation"
+    },
+    {
+      "id": "idle_heavy_breather",
+      "display_name": "Heavy Breather",
+      "price_coins": 500,
+      "price_gems": 0,
+      "unlocked_by_default": false,
+      "rarity": "Rare",
+      "slot": "idle_animation"
+    },
+    {
+      "id": "out_poof",
+      "display_name": "Poof",
+      "price_coins": 0,
+      "price_gems": 0,
+      "unlocked_by_default": true,
+      "rarity": "Common",
+      "slot": "ring_out_effect"
+    },
+    {
+      "id": "out_party_popper",
+      "display_name": "Party Popper",
+      "price_coins": 300,
+      "price_gems": 0,
+      "unlocked_by_default": false,
+      "rarity": "Rare",
+      "slot": "ring_out_effect"
+    },
+    {
+      "id": "out_ink_bomb",
+      "display_name": "Ink Bomb",
+      "price_coins": 900,
+      "price_gems": 0,
+      "unlocked_by_default": false,
+      "rarity": "Epic",
+      "slot": "ring_out_effect"
+    },
+    {
+      "id": "out_grand_finale",
+      "display_name": "Grand Finale",
+      "price_coins": 0,
+      "price_gems": 100,
+      "unlocked_by_default": false,
+      "rarity": "Legendary",
+      "slot": "ring_out_effect"
+    },
+    {
+      "id": "trail_streak",
+      "display_name": "Classic Streak",
+      "price_coins": 0,
+      "price_gems": 0,
+      "unlocked_by_default": true,
+      "rarity": "Common",
+      "slot": "trail"
+    },
+    {
+      "id": "trail_dash",
+      "display_name": "Dash Attack",
+      "price_coins": 150,
+      "price_gems": 0,
+      "unlocked_by_default": false,
+      "rarity": "Common",
+      "slot": "trail"
+    },
+    {
+      "id": "trail_starstruck",
+      "display_name": "Starstruck",
+      "price_coins": 450,
+      "price_gems": 0,
+      "unlocked_by_default": false,
+      "rarity": "Rare",
+      "slot": "trail"
+    },
+    {
+      "id": "trail_leaky",
+      "display_name": "Leaky Cartridge",
+      "price_coins": 700,
+      "price_gems": 0,
+      "unlocked_by_default": false,
+      "rarity": "Epic",
+      "slot": "trail"
+    },
+    {
+      "id": "trail_red_line",
+      "display_name": "Red Line",
+      "price_coins": 0,
+      "price_gems": 60,
+      "unlocked_by_default": false,
+      "rarity": "Legendary",
+      "slot": "trail"
+    },
+    {
+      "id": "win_too_cool",
+      "display_name": "Too Cool",
+      "price_coins": 0,
+      "price_gems": 0,
+      "unlocked_by_default": true,
+      "rarity": "Common",
+      "slot": "victory_pose"
+    },
+    {
+      "id": "win_hip_hop",
+      "display_name": "Hip Hop",
+      "price_coins": 200,
+      "price_gems": 0,
+      "unlocked_by_default": false,
+      "rarity": "Common",
+      "slot": "victory_pose"
+    },
+    {
+      "id": "win_happy_wiggle",
+      "display_name": "Happy Wiggle",
+      "price_coins": 400,
+      "price_gems": 0,
+      "unlocked_by_default": false,
+      "rarity": "Rare",
+      "slot": "victory_pose"
+    },
+    {
+      "id": "win_helicopter",
+      "display_name": "Helicopter",
+      "price_coins": 1200,
+      "price_gems": 0,
+      "unlocked_by_default": false,
+      "rarity": "Legendary",
+      "slot": "victory_pose"
     }
   ],
   "products": [

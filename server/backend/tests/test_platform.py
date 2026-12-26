@@ -158,6 +158,14 @@ def test_body_limit(client):
     assert response.status_code == 413 and error_code(response) == "body_too_large"
 
 
+def test_unset_environment_means_production():
+    with pytest.raises(RuntimeError, match="JWT_SECRET"):
+        Settings.from_env({})
+    with pytest.raises(RuntimeError, match="FAKE_IAP"):
+        Settings.from_env({"DATABASE_URL": "postgresql://db/penfight"})
+    assert Settings.from_env({"PENFIGHT_ENV": "development"}).fake_iap_enabled
+
+
 def test_production_refuses_unsafe_settings():
     with pytest.raises(RuntimeError) as error:
         Settings.from_env({"PENFIGHT_ENV": "production"})

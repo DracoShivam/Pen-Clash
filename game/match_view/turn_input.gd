@@ -142,6 +142,20 @@ func cancel_reposition() -> void:
 	_set_mode(Mode.AIM)
 
 
+## Lets go of everything without firing. Call it whenever finger releases may get lost:
+## pause, an overlay opening, the app losing focus.
+func cancel_touches() -> void:
+	if mode == Mode.OFF:
+		return
+	_release_fingers()
+	_announce_aim()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED:
+		cancel_touches()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if mode == Mode.OFF:
 		return

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CosmeticDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/core/defs/cosmetic_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"out_poof"
+display_name = "Poof"
+slot = 3
+ring_out_style = 0
+unlocked_by_default = true
+price_coins = 0
+price_gems = 0
+rarity = 0

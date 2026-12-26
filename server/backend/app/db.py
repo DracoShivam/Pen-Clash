@@ -14,19 +14,31 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
 SQLITE_BUSY_TIMEOUT_S = 15
+POOL_TIMEOUT_S = 5
+SPARE_CONNECTIONS = 5  # housekeeping and /readyz, on top of one per running request
+POSTGRES_OPTIONS = (
+    "-c lock_timeout=5000 -c statement_timeout=10000 -c idle_in_transaction_session_timeout=15000"
+)
 
 
-def make_engine(database_url: str) -> Engine:
+def make_engine(database_url: str, connections: int = 5) -> Engine:
     url = make_url(database_url)
+    pool = {
+        "pool_size": connections, "max_overflow": SPARE_CONNECTIONS, "pool_timeout": POOL_TIMEOUT_S,
+    }  # fmt: skip
     if url.get_backend_name() != "sqlite":
         if url.drivername in ("postgresql", "postgres"):
             url = url.set(drivername="postgresql+psycopg")
-        return create_engine(url, pool_pre_ping=True)
+        return create_engine(
+            url, pool_pre_ping=True, connect_args={"options": POSTGRES_OPTIONS}, **pool
+        )
 
     if url.database and url.database != ":memory:":
         Path(url.database).parent.mkdir(parents=True, exist_ok=True)
+    if url.database in (None, "", ":memory:"):
+        pool = {}  # one shared connection
     engine = create_engine(
-        url, connect_args={"timeout": SQLITE_BUSY_TIMEOUT_S, "check_same_thread": False}
+        url, connect_args={"timeout": SQLITE_BUSY_TIMEOUT_S, "check_same_thread": False}, **pool
     )
 
     @event.listens_for(engine, "connect")

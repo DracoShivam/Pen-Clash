@@ -36,7 +36,7 @@ static func lever(flick_point: float, pen_yaw: float, flick_yaw: float) -> float
 
 ## Slide distance with nothing in the way. 0 when the bow is not pulled.
 static func travel(pen: PenBody, power01: float, signed_lever: float) -> float:
-	return pen.slide_distance(pen.def.launch_speed(power01, signed_lever)) if power01 > 0.0 else 0.0
+	return pen.predicted_travel_distance(power01, signed_lever) if power01 > 0.0 else 0.0
 
 
 ## Radians the pen has turned (positive = counter-clockwise) after sliding `distance`.

@@ -2,6 +2,7 @@ extends Node3D
 ## Feel Lab: fire fake hits and tune data/feel/*.tres without playing a match.
 ## Open this scene and press F6. F1 opens the tuning panel for live edits.
 ## Screenshot: tools/gd.sh res://game/feel/feel_lab.tscn -- --shot=/abs/out.png [--case=strong]
+## Dress both pens in cosmetics with --cosmetics=trail_starstruck,hit_love_tap (ids, comma separated).
 ## Cases: weak, medium, strong, tip, prop, ring_out, launch, rescue. --delay=seconds picks the moment.
 
 const FONT_PATH := "res://assets/fonts/display.ttf"
@@ -110,6 +111,7 @@ func _make_fake_match() -> void:
 	_fake_match = MatchController.new()
 	_fake_match.set_process(false)
 	_fake_match.set_physics_process(false)
+	_fake_match.config = _make_config()
 	add_child(_fake_match)
 	for i in 2:
 		var pen := PenBody.new()
@@ -124,6 +126,18 @@ func _make_fake_match() -> void:
 		_fake_match.add_child(pen)
 		_fake_match.pens.append(pen)
 	Events.match_started.emit(_fake_match)
+
+
+## Both pens wear the cosmetics named on the command line.
+func _make_config() -> MatchConfig:
+	var config := MatchConfig.new()
+	for i in 2:
+		config.pens.append(PenDef.new())
+		var loadout := Loadout.new()
+		for id in Config.get_arg("cosmetics").split(",", false):
+			loadout.wear(Catalog.get_cosmetic(StringName(id)))
+		config.loadouts.append(loadout)
+	return config
 
 
 func _paint_table() -> void:

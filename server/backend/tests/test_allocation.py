@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from app.errors import ApiError
+from app.security import match_secret
 from app.services.allocation import LocalProcessAllocator, make_allocator
 from tests.conftest import error_code, room_match
 
@@ -71,7 +72,7 @@ def test_spawns_with_the_agreed_arguments_and_only_the_server_secret(
         f"args: --headless -- --server --port={address.port} --bind=127.0.0.1 "
         "--match-id=match1 --backend-url=http://127.0.0.1:8000"
     ) in log
-    assert f"PENFIGHT_SERVER_SECRET={settings.server_secret}" in log
+    assert f"PENFIGHT_SERVER_SECRET={match_secret(settings.server_secret, 'match1')}" in log
     assert "must-not-leak" not in log
 
 

@@ -28,6 +28,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().quit_on_go_back = false
 	Events.match_ended.connect(_on_match_ended)
+	SaveGame.save_failed.connect(toast.bind("CAN'T SAVE - IS STORAGE FULL?"))
 	if not Config.is_headless():
 		_wipe = InkWipe.new()
 		add_child(_wipe)
@@ -68,8 +69,13 @@ func goto(scene_path: String) -> void:
 		await _wipe.cover()
 	get_tree().paused = false
 	Engine.time_scale = 1.0
-	get_tree().change_scene_to_file(scene_path)
-	await get_tree().scene_changed
+	var error := get_tree().change_scene_to_file(scene_path)
+	if error == OK:
+		await get_tree().scene_changed
+	else:
+		# Stay on the current screen: waiting for a change that never comes would lock the game.
+		push_error("App: cannot open %s (%s)" % [scene_path, error_string(error)])
+		toast("COULD NOT OPEN THAT!")
 	_changing = false
 	if _wipe:
 		_wipe.reveal()
@@ -84,15 +90,18 @@ func go_back() -> void:
 		goto_menu()
 
 
-## Builds a match setup. mode: &"bot", &"hotseat" or &"sandbox". bot = null uses the default difficulty.
-func make_config(mode: StringName, p1_pen: PenDef, p2_pen: PenDef, arena: ArenaDef, bot: BotProfile = null) -> MatchConfig:
+## Builds a match setup. mode: &"bot", &"hotseat" or &"sandbox". bot = null uses the default difficulty,
+## game_mode = null the classic duel.
+func make_config(mode: StringName, p1_pen: PenDef, p2_pen: PenDef, arena: ArenaDef, bot: BotProfile = null, game_mode: GameModeDef = null) -> MatchConfig:
 	var config := MatchConfig.new()
 	config.mode = mode
+	config.game_mode = game_mode
 	config.arena = arena
 	config.pens = [p1_pen, p2_pen]
 	config.rng_seed = randi()
 	config.bot_profile = bot if bot else Catalog.default_bot()
 	config.skins = [SaveGame.get_skin_for(p1_pen), _contrasting_skin(p1_pen, p2_pen)]
+	config.loadouts = [SaveGame.get_loadout(p1_pen), null]
 	var p1_name := str(SaveGame.get_setting("player_name", "PLAYER 1"))
 	if mode == MODE_BOT:
 		config.controllers = [MatchConfig.CONTROLLER_HUMAN, MatchConfig.CONTROLLER_BOT]

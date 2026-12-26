@@ -61,5 +61,43 @@ func test_flick_keeps_facing_and_reports_spin() -> void:
 	sandbox.call("fire")
 	var readout: Label = sandbox.get_node("%Readout")
 	await wait_until(func() -> bool: return readout.text.begins_with("SPEED"), 1500)
-	check(readout.text.contains("SPIN +1.00") and not readout.text.contains("ROTATIONS 0.0"), readout.text)
+	check(readout.text.contains("FLICK POINT +1.00") and not readout.text.contains("ROTATIONS 0.0"), readout.text)
 	sandbox.free()
+
+
+func test_closing_a_match_clears_it_so_the_panel_still_opens() -> void:
+	var game := MatchController.new()
+	add_child(game)
+	DevTools.track_match(game)
+	check_eq(DevTools.running_match, game, "tracked")
+	game.free()
+	check(DevTools.running_match == null, "forgotten once closed")
+	check(TuningTarget.collect(DevTools.running_match).size() >= Catalog.pens.size(), "tabs are built")
+
+
+func test_an_old_match_closing_does_not_clear_the_new_one() -> void:
+	var old_game := MatchController.new()
+	var new_game := MatchController.new()
+	add_child(old_game)
+	add_child(new_game)
+	DevTools.track_match(old_game)
+	DevTools.track_match(new_game)
+	old_game.free()
+	check_eq(DevTools.running_match, new_game, "new match kept")
+	new_game.free()
+
+
+func test_feel_finds_the_sandbox_pens_and_no_turn_starts() -> void:
+	var sandbox: Node = (load("res://game/devtools/sandbox.tscn") as PackedScene).instantiate()
+	add_child(sandbox)
+	await wait_physics(5)
+	var pens: Array = sandbox.get("_pens")
+	check(pens.size() == 2 and Feel.call("_get_pen", 0) == pens[0], "Feel can attach trails to the bench pens")
+	sandbox.call("_rebuild")
+	pens = sandbox.get("_pens")
+	check(Feel.call("_get_pen", 1) == pens[1], "still true after changing a pen")
+	await wait_physics(400)
+	var game: MatchController = sandbox.get("_match")
+	check_eq(game.phase, MatchController.Phase.IDLE, "no turns run")
+	sandbox.free()
+	check(Feel.call("_get_pen", 0) == null, "Feel lets go when the sandbox closes")

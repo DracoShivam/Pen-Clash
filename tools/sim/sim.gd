@@ -12,6 +12,7 @@ var _seed: int
 var _bot: BotProfile
 ## Plays seat 2; the same as _bot unless --bot-b is given.
 var _bot_b: BotProfile
+var _mode: GameModeDef
 
 
 func _ready() -> void:
@@ -25,6 +26,7 @@ func _run() -> void:
 	_seed = int(Config.get_arg("seed", "1"))
 	_bot = _find_bot(Config.get_arg("bot", "normal"))
 	_bot_b = _find_bot(Config.get_arg("bot-b", Config.get_arg("bot", "normal")))
+	_mode = Catalog.get_mode(StringName(Config.get_arg("mode", String(Catalog.default_mode().id))))
 	DirAccess.make_dir_recursive_absolute(_out_dir)
 	# Stops the Godot editor from importing results.csv as a translation table.
 	FileAccess.open(_out_dir.path_join(".gdignore"), FileAccess.WRITE)
@@ -47,6 +49,9 @@ func _build_matchups() -> Array[SimMatchup]:
 	var arenas := _pick(Catalog.arenas, "arena")
 	if _bot == null or _bot_b == null:
 		push_error("Unknown --bot or --bot-b. Available: %s" % ", ".join(_ids(Catalog.bots)))
+		return []
+	if _mode == null:
+		push_error("Unknown --mode. Available: %s" % ", ".join(_ids(Catalog.modes)))
 		return []
 	var out: Array[SimMatchup] = []
 	for arena: ArenaDef in arenas:
@@ -112,7 +117,9 @@ func _play_shard(matchups: Array[SimMatchup]) -> void:
 ## The live rules without the pauses that only exist for people. None of these change
 ## results: once a pen is out, the remaining pen has won or goes out later and still wins.
 func _sim_rules() -> MatchRules:
-	var rules := Config.rules.duplicate() as MatchRules
+	var config := MatchConfig.new()
+	config.game_mode = _mode
+	var rules := config.get_rules().duplicate() as MatchRules
 	rules.intro_time = 0.0
 	rules.round_end_delay = 0.0
 	rules.fall_wait_time = 0.0
@@ -122,6 +129,7 @@ func _sim_rules() -> MatchRules:
 func _play_match(matchup: SimMatchup, rules: MatchRules, match_seed: int) -> void:
 	var config := MatchConfig.new()
 	config.mode = &"sim"
+	config.game_mode = _mode
 	config.arena = matchup.arena
 	config.pens = [matchup.pen_a, matchup.pen_b]
 	config.controllers = [MatchConfig.CONTROLLER_BOT, MatchConfig.CONTROLLER_BOT]

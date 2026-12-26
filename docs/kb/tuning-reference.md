@@ -3,7 +3,7 @@
 Every field a designer can edit, read directly from the scripts in `game/core/defs/`. "Default" is the value a brand-new file gets.
 A `.tres` file only stores fields that differ from the default; the "Shipped" column shows such values where one shared file exists.
 
-Jump to: [PenDef](#pendef), [SkinDef](#skindef), [ArenaDef](#arenadef), [ObstaclePlacement](#obstacleplacement), [MatchRules](#matchrules), [PhysicsTuning](#physicstuning), [FeelConfig](#feelconfig), [BotProfile](#botprofile)
+Jump to: [PenDef](#pendef), [SkinDef](#skindef), [ArenaDef](#arenadef), [ObstaclePlacement](#obstacleplacement), [MatchRules](#matchrules), [PhysicsTuning](#physicstuning), [FeelConfig](#feelconfig), [BotProfile](#botprofile), [GameModeDef](#gamemodedef), [CosmeticDef](#cosmeticdef)
 
 ## PenDef
 
@@ -84,6 +84,7 @@ A recolour for a pen. Lives in: `data/skins/`.
 | `secondary` | `Style.PAPER` | Color | Second colour (caps, grips). |
 | `accent` | `Style.YELLOW` | Color | Small highlight colour. |
 | `pattern` | `none` | Texture2D | Optional pattern laid over the primary colour (stripes, dots, graffiti...). |
+| `bundled_cosmetics` | `[]` | Array[CosmeticDef] | Extras included with this skin (a trail, a hit effect...), at most one per slot. The pen uses them while it wears the skin, unless the player equips something else in that slot. |
 
 ### SkinDef: Store
 
@@ -426,4 +427,100 @@ AI difficulty. Lives in: `data/bots/`.
 | `spin_samples` | `3` | 1 to 9 | Flick points along the pen considered per direction. 1 = middle only, 3 = tail/middle/tip, 5 = also halfway points. |
 | `power_samples` | `6` | 2 to 12 | Pull amounts considered per direction. |
 | `good_shot_score` | `0.6` | 0.0 to 1.0 | With a shot scoring at least this, the bot always attacks. Below it, it may reposition if that helps. A likely ring-out scores about 1, a glancing tap about 0.2. |
+
+## GameModeDef
+
+One way to play. Lives in: `data/modes/`.
+
+| Field | Default | Range | What it does |
+|---|---|---|---|
+| `id` | `&"duel"` | id | Unique id, lowercase. |
+| `display_name` | `"Duel"` | String | Name players see. |
+| `description` | `""` | String | One or two lines of flavour shown on the card. |
+| `script_path` | `"res://game/core/match/modes/duel_mode.gd"` | file | The GameMode script that decides who scores and when it is over. |
+
+### GameModeDef: Rules
+
+| Field | Default | Range | What it does |
+|---|---|---|---|
+| `rules_override` | `none` | MatchRules | Turn time, sudden death, rewards etc. for this mode only. Empty = the normal match rules. A filled-in copy replaces ALL normal rules, so later changes to those do not reach this mode. |
+
+### GameModeDef: Timed Modes
+
+| Field | Default | Range | What it does |
+|---|---|---|---|
+| `time_limit` | `0.0` | 0.0 to 600.0 | Seconds of play in one round, shared by both players. It runs while someone aims and while pens move, and stands still during intros. 0 = no clock. Only timed modes use it. |
+| `max_turns` | `0` | 0 to 200 | Safety net: a timed round ends after this many turns, even with time left or a tie. 0 = no limit. |
+
+### GameModeDef: Respawn
+
+| Field | Default | Range | What it does |
+|---|---|---|---|
+| `respawn_delay` | `1.0` | 0.0 to 5.0 | Seconds between a pen going over the edge and it being put back, in modes where a knockout does not end the round. |
+
+## CosmeticDef
+
+One style item. The inspector shows only the settings of its slot. Lives in: `data/cosmetics/`.
+
+| Field | Default | Range | What it does |
+|---|---|---|---|
+| `id` | `&""` | id | Unique id, lowercase, no spaces. Must not match any pen, skin or arena id either. Never change it after release: saves and purchases refer to it. |
+| `display_name` | `"Cosmetic"` | String | Name players see. |
+| `slot` | `Slot.TRAIL` | Slot | Which part of the show this item changes. A pen wears one item per slot. |
+
+### CosmeticDef: Colour
+
+| Field | Default | Range | What it does |
+|---|---|---|---|
+| `color_source` | `ColorSource.PLAYER` | ColorSource | Where the item's main colour comes from. Idle animations and victory poses have no colour. |
+| `color_token` | `"YELLOW"` | INK, PAPER, YELLOW, PURPLE, PURPLE_DEEP, ORANGE, RED, GREEN | Palette colour for STYLE_TOKEN. The two player colours are left out on purpose, so an item can never make a pen look like the opponent's. |
+
+### CosmeticDef: Trail
+
+| Field | Default | Range | What it does |
+|---|---|---|---|
+| `trail_style` | `TrailStyle.RIBBON` | TrailStyle | RIBBON = solid streaks, DASHES = broken streaks, STARS / INK_DRIP = shapes left behind. |
+| `trail_width` | `1.0` | 0.25 to 3.0 | Thickness compared with the standard trail (1 = the trail_width in the feel config). |
+| `trail_length` | `1.0` | 0.25 to 3.0 | How long the trail stays compared with the standard one (1 = trail_duration in the feel config). |
+| `trail_spacing` | `0.5` | 0.15 to 2.0 | Distance between two dashes, stars or drips in world units. RIBBON ignores it. |
+
+### CosmeticDef: Hit effect
+
+| Field | Default | Range | What it does |
+|---|---|---|---|
+| `hit_shape` | `HitShape.CLASSIC` | HitShape | What flies out of a hit. |
+| `hit_words` | `[]` | PackedStringArray | Comic words shown on hits instead of the standard ones. Empty = standard words. |
+| `hit_count` | `1.0` | 0.25 to 2.0 | How many shapes fly compared with the standard hit. |
+
+### CosmeticDef: Idle animation
+
+| Field | Default | Range | What it does |
+|---|---|---|---|
+| `idle_style` | `IdleStyle.NONE` | IdleStyle | BOB = hovers up and down, WOBBLE = rocks from side to side, SPIN_SHIMMER = rolls around itself now and then, BREATHE = grows and shrinks. The pen's aim line never moves. |
+| `idle_speed` | `1.0` | 0.1 to 4.0 | Repeats per second. |
+| `idle_amount` | `0.5` | 0.0 to 1.0 | How strong the movement is: 0 = invisible, 1 = as wild as the style allows. |
+
+### CosmeticDef: Ring-out effect
+
+| Field | Default | Range | What it does |
+|---|---|---|---|
+| `ring_out_style` | `RingOutStyle.POOF` | RingOutStyle | Shown when the pen wearing it goes over the edge. POOF = the standard dust puff. |
+| `ring_out_size` | `1.0` | 0.5 to 2.0 | Size of the effect compared with the standard one. |
+
+### CosmeticDef: Victory pose
+
+| Field | Default | Range | What it does |
+|---|---|---|---|
+| `victory_style` | `VictoryStyle.NONE` | VictoryStyle | What the pen does when it wins the match. |
+| `victory_speed` | `2.0` | 0.25 to 6.0 | Moves per second. |
+| `victory_duration` | `2.0` | 0.5 to 5.0 | How long the pen celebrates (seconds). |
+
+### CosmeticDef: Store
+
+| Field | Default | Range | What it does |
+|---|---|---|---|
+| `unlocked_by_default` | `true` | on / off | On = everyone owns it from the start. |
+| `price_coins` | `0` | int | Cost in soft currency (coins). 0 = no coin price. |
+| `price_gems` | `0` | int | Cost in premium currency (gems). 0 = no gem price. |
+| `rarity` | `0` | Common, Rare, Epic, Legendary | Tier label and colour. |
 

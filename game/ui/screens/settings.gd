@@ -39,6 +39,7 @@ func _make_sliders() -> Control:
 	haptics.toggled.connect(func(on: bool) -> void:
 		Events.ui_sound.emit(&"click")
 		SaveGame.set_setting("haptics", on))
+	haptics.custom_minimum_size.y = UiKit.MIN_TOUCH
 	column.add_child(haptics)
 	return card
 
@@ -49,7 +50,7 @@ func _add_slider(column: VBoxContainer, caption: String, key: String, maximum: f
 	slider.max_value = maximum
 	slider.step = 0.05
 	slider.value = float(SaveGame.get_setting(key, SaveGame.DEFAULT_SETTINGS[key]))
-	slider.custom_minimum_size.y = 60
+	slider.custom_minimum_size.y = UiKit.MIN_TOUCH
 	slider.focus_mode = Control.FOCUS_NONE
 	slider.value_changed.connect(func(value: float) -> void:
 		SaveGame.set_setting(key, value)

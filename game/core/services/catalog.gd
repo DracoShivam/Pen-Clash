@@ -1,16 +1,20 @@
 extends Node
-## Autoload "Catalog": every pen, arena, skin and bot found in res://data/.
+## Autoload "Catalog": every pen, arena, skin, cosmetic, bot and game mode found in res://data/.
 ## Drop a new .tres into the right folder and it appears here - no code changes.
 
 const PENS_DIR := "res://data/pens"
 const ARENAS_DIR := "res://data/arenas"
 const SKINS_DIR := "res://data/skins"
 const BOTS_DIR := "res://data/bots"
+const MODES_DIR := "res://data/modes"
+const COSMETICS_DIR := "res://data/cosmetics"
 
 var pens: Array[PenDef] = []
 var arenas: Array[ArenaDef] = []
 var skins: Array[SkinDef] = []
 var bots: Array[BotProfile] = []
+var modes: Array[GameModeDef] = []
+var cosmetics: Array[CosmeticDef] = []
 
 
 func _ready() -> void:
@@ -22,6 +26,8 @@ func reload() -> void:
 	arenas.assign(_load_dir(ARENAS_DIR))
 	skins.assign(_load_dir(SKINS_DIR))
 	bots.assign(_load_dir(BOTS_DIR))
+	modes.assign(_load_dir(MODES_DIR))
+	cosmetics.assign(_load_dir(COSMETICS_DIR))
 
 
 func get_pen(id: StringName) -> PenDef:
@@ -40,7 +46,21 @@ func get_bot(id: StringName) -> BotProfile:
 	return _find(bots, id) as BotProfile
 
 
-## First pen/arena/bot, for defaults and fallbacks.
+func get_cosmetic(id: StringName) -> CosmeticDef:
+	return _find(cosmetics, id) as CosmeticDef
+
+
+## Every cosmetic for one slot, in file-name order.
+func cosmetics_in_slot(slot: CosmeticDef.Slot) -> Array[CosmeticDef]:
+	return cosmetics.filter(func(cosmetic: CosmeticDef) -> bool: return cosmetic.slot == slot)
+
+
+## A game mode by id, or null. A MatchConfig without a mode plays the duel.
+func get_mode(id: StringName) -> GameModeDef:
+	return _find(modes, id) as GameModeDef
+
+
+## First pen/arena/bot/mode, for defaults and fallbacks.
 func default_pen() -> PenDef:
 	return pens[0] if not pens.is_empty() else PenDef.new()
 
@@ -54,6 +74,11 @@ func default_bot() -> BotProfile:
 	if normal:
 		return normal
 	return bots[0] if not bots.is_empty() else BotProfile.new()
+
+
+## The first file in data/modes. Without any files: a plain duel.
+func default_mode() -> GameModeDef:
+	return modes[0] if not modes.is_empty() else GameModeDef.new()
 
 
 static func _find(list: Array, id: StringName) -> Resource:

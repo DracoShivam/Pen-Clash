@@ -8,7 +8,9 @@ All commands are typed in a terminal opened in the project folder.
 - [Change a number and feel it](#change-a-number-and-feel-it)
 - [Make a pen](#make-a-pen)
 - [Make a skin](#make-a-skin)
+- [Make a cosmetic](#make-a-cosmetic)
 - [Build an arena](#build-an-arena)
+- [Make a mode variant](#make-a-mode-variant)
 - [Tune physics, rules and feel](#tune-physics-rules-and-feel)
 - [The sandbox](#the-sandbox)
 - [The Feel Lab](#the-feel-lab)
@@ -85,6 +87,10 @@ Most hits are side-on or spinning, so `power` and spin matter in every match. `t
 3. Open the pen in `data/pens/` and add your skin to its `skins` list. A skin that is not on a pen's list never shows up for that pen.
 4. Set the price, or tick `unlocked_by_default` to make it free.
 
+## Make a cosmetic
+
+Cosmetics change trails, hit effects, idle animations, ring-out effects and victory poses. They never change strength. Duplicate a file in `data/cosmetics/`, give it a new id and change its settings. The full steps are in [cosmetics](cosmetics.md).
+
 ## Build an arena
 
 1. Dock, **New arena**, or `tools/new_arena.sh my_table desk_classic`. The file lives in `data/arenas/`.
@@ -98,6 +104,13 @@ Most hits are side-on or spinning, so `power` and spin matter in every match. `t
    - Props available: book, eraser, mug, sharpener, ruler, sticky_notes, tape_roll, pencil_cup.
 6. **Fairness:** for every prop, put a matching one on the other half of the table, or keep it on the middle line.
 7. Test: `tools/play.sh my_table classic classic hotseat`, then [check your data](#check-your-data).
+
+## Make a mode variant
+
+1. Duplicate a file in `data/modes/` and give it a new `id`, name and description.
+2. For a Knockout Rush variant, change `time_limit`, `max_turns` or `respawn_delay`.
+3. To change other rules, fill in `rules_override`. It replaces **all** normal rules for that mode, so later changes to `default_rules.tres` will not reach it.
+4. The mode appears on the arena screen. A mode with a new way of scoring needs an engineer.
 
 ## Tune physics, rules and feel
 

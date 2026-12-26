@@ -10,6 +10,8 @@ extends Control
 @export_range(5, 40, 1) var spikes: int = 13
 ## Burst size as a share of this control.
 @export var reach: Vector2 = Vector2(0.92, 1.04)
+## Tallest the burst may get compared to its width, so tall phones do not stretch it.
+@export_range(0.2, 3.0, 0.05) var max_aspect: float = 0.85
 ## How deep the notches go. 1 = no notches.
 @export_range(0.2, 1.0, 0.01) var notch: float = 0.74
 @export var outline: float = Style.OUTLINE_HERO
@@ -43,6 +45,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var outer := size * 0.5 * reach
+	outer.y = minf(outer.y, outer.x * max_aspect)
 	var points := UiKit.burst(size * 0.5, outer * notch, outer, spikes, deg_to_rad(boil_deg) * POSES[_pose])
 	if has_shadow:
 		draw_colored_polygon(UiKit.scaled(points, Style.UI_SHADOW, 1.0), Style.INK)

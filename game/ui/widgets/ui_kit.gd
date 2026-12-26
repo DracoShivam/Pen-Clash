@@ -6,6 +6,8 @@ const THEME_PATH := "res://assets/ui/theme.tres"
 const DISPLAY_FONT_PATH := "res://assets/fonts/display.ttf"
 ## Slant for tall panels, where the full UI_SKEW would lean too far.
 const TALL_SKEW := 0.025
+## Smallest height (and icon-button width) of anything a thumb must hit, at 720 wide.
+const MIN_TOUCH := 88.0
 
 
 ## The shared theme, or null before theme_builder.gd has run.
@@ -67,6 +69,11 @@ static func shake(node: Control) -> void:
 	var tween := node.create_tween().set_ignore_time_scale(true)
 	for angle: float in [4.0, -4.0, 3.0, -2.0, 0.0]:
 		tween.tween_property(node, "rotation_degrees", angle, 0.05)
+
+
+## What to tell a player whose purchase was refused. gems = the item's gem price.
+static func cannot_afford_text(gems: int) -> String:
+	return "NOT ENOUGH %s!" % ("GEMS" if gems > 0 and SaveGame.get_gems() < gems else "COINS")
 
 
 ## Removes and frees every child.

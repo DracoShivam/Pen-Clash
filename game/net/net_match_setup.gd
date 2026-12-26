@@ -9,6 +9,8 @@ extends RefCounted
 static func make_start_message(lobby: LobbyState, rng_seed: int) -> Dictionary:
 	var config := MatchConfig.new()
 	config.arena = _arena(lobby.arena_id)
+	# The lobby has no mode choice yet; a host or server can be started with --game-mode=<id>.
+	config.game_mode = Catalog.get_mode(StringName(Config.get_arg("game-mode")))
 	config.rng_seed = rng_seed
 	var names := PackedStringArray()
 	for seat in lobby.seats:
@@ -19,7 +21,7 @@ static func make_start_message(lobby: LobbyState, rng_seed: int) -> Dictionary:
 	config.player_names = names
 	return {
 		"config": config.to_dict(),
-		"rules": resource_to_dict(Config.rules),
+		"rules": resource_to_dict(config.get_rules()),
 		"physics": resource_to_dict(Config.physics),
 	}
 
@@ -31,10 +33,11 @@ static func make_config(message: Dictionary, local_seat: int, is_host: bool,
 	var data := NetProtocol.get_dict(message, "config")
 	var config := MatchConfig.new()
 	config.arena = _arena(str(data.get("arena", "")))
-	config.rng_seed = int(data.get("seed", 0))
-	config.player_names = PackedStringArray(data.get("names", []))
-	var pen_ids: Array = data.get("pens", [])
-	var skin_ids: Array = data.get("skins", [])
+	config.game_mode = Catalog.get_mode(StringName(str(data.get("game_mode", ""))))
+	config.rng_seed = data["seed"] if data.get("seed") is int else 0
+	config.player_names = PackedStringArray(NetProtocol.get_array(data, "names"))
+	var pen_ids := NetProtocol.get_array(data, "pens")
+	var skin_ids := NetProtocol.get_array(data, "skins")
 	config.controllers = []
 	for i in LobbyState.SEAT_COUNT:
 		var pen := _pen(str(pen_ids[i]) if i < pen_ids.size() else "")

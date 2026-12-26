@@ -148,6 +148,8 @@ func _build_table() -> void:
 		var slab := BoxMesh.new()
 		slab.size = size
 		mesh = slab
+	# Sharp edges: rounded ones let a pen resting close to the edge slide off by itself.
+	collision.shape.margin = 0.0
 	table.add_child(collision)
 	if not Config.is_headless():
 		var visual := MeshInstance3D.new()

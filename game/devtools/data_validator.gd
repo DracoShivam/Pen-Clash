@@ -10,13 +10,18 @@ const FOLDERS: Dictionary = {
 	"pens": "res://data/pens",
 	"arenas": "res://data/arenas",
 	"skins": "res://data/skins",
+	"cosmetics": "res://data/cosmetics",
 	"bots": "res://data/bots",
+	"modes": "res://data/modes",
 	"rules": "res://data/rules",
 	"physics": "res://data/physics",
 	"feel": "res://data/feel",
 }
 ## Sections whose files need a unique id.
-const ID_SECTIONS: Array[String] = ["pens", "arenas", "skins", "bots"]
+const ID_SECTIONS: Array[String] = ["pens", "arenas", "skins", "cosmetics", "bots", "modes"]
+## Everything a player can own is saved by id alone, so ids must differ between these too.
+const OWNABLE_SECTIONS: Array[String] = ["pens", "arenas", "skins", "cosmetics"]
+const GAME_MODE_BASE := "res://game/core/match/modes/game_mode.gd"
 const PLAYER_COUNT := 2
 ## A full-power launch longer than this many table depths is almost certainly suicide.
 const MAX_TRAVEL_TABLE_DEPTHS := 1.6
@@ -64,6 +69,11 @@ func validate(data: Dictionary) -> void:
 		for path: String in files:
 			_check_ranges(path, files[path])
 			_check_prices(path, files[path])
+	_check_ownable_ids(data)
+	for path: String in data.get("skins", {}):
+		_check_skin(path, data["skins"][path])
+	for path: String in data.get("modes", {}):
+		_check_mode(path, data["modes"][path])
 	var arenas: Dictionary = data.get("arenas", {})
 	var pens: Dictionary = data.get("pens", {})
 	for path: String in arenas:
@@ -143,6 +153,49 @@ func _check_ids(files: Dictionary) -> void:
 			seen[id] = path
 			if id != id.to_lower() or id.contains(" "):
 				_error(path, "id \"%s\" must be lowercase with no spaces" % id)
+
+
+func _check_ownable_ids(data: Dictionary) -> void:
+	var owners := {}
+	for section in OWNABLE_SECTIONS:
+		var files: Dictionary = data.get(section, {})
+		for path: String in files:
+			var id := String(files[path].get("id"))
+			if id != "" and owners.has(id) and owners[id][0] != section:
+				_error(path, "id \"%s\" is already used by %s in data/%s" % [id, String(owners[id][1]).get_file(), owners[id][0]])
+			else:
+				owners[id] = [section, path]
+
+
+func _check_skin(path: String, skin: SkinDef) -> void:
+	var slots := {}
+	for cosmetic in skin.bundled_cosmetics:
+		if cosmetic == null:
+			_error(path, "bundled_cosmetics has an empty slot")
+		elif slots.has(cosmetic.slot):
+			_error(path, "bundles two items for the %s slot (%s and %s)" % [CosmeticDef.SLOT_KEYS[cosmetic.slot], slots[cosmetic.slot], cosmetic.id])
+		else:
+			slots[cosmetic.slot] = cosmetic.id
+
+
+func _check_mode(path: String, mode: GameModeDef) -> void:
+	if not ResourceLoader.exists(mode.script_path):
+		_error(path, "script_path points to a missing file (%s)" % mode.script_path)
+	elif not _is_game_mode(load(mode.script_path) as GDScript):
+		_error(path, "script_path must be a script that extends GameMode (%s)" % mode.script_path)
+	if mode.rules_override:
+		_check_ranges(path + " rules_override", mode.rules_override)
+
+
+static func _is_game_mode(script: GDScript) -> bool:
+	if script == null or not script.can_instantiate():
+		return false
+	var base := script.get_base_script()
+	while base:
+		if base.resource_path == GAME_MODE_BASE:
+			return true
+		base = base.get_base_script()
+	return false
 
 
 func _check_ranges(path: String, res: Resource) -> void:

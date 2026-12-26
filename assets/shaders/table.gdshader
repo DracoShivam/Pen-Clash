@@ -67,7 +67,7 @@ vec3 paint_top(vec2 p) {
 	float short_side = round ? table_size.x : min(table_size.x, table_size.y);
 
 	// Printed surface: flat colour plus a dot field growing towards the edge.
-	vec3 print_tone = mix(base_color, shade_color, print_strength);
+	vec3 print_tone = mix_tones(base_color, shade_color, print_strength);
 	vec3 colour = base_color;
 	vec2 cell = fract(DOT_ROTATION * p / 0.14) - 0.5;
 	float dot_size = 0.4 * hand_wobble(floor(DOT_ROTATION * p / 0.14)) * (1.0 - smoothstep(hazard_width, short_side * 0.36, edge));

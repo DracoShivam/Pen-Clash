@@ -61,6 +61,7 @@ def start_backend(work_dir: Path) -> subprocess.Popen[bytes]:
     environment = {
         **os.environ,
         "DATABASE_URL": f"sqlite:///{work_dir / 'e2e.db'}",
+        "PENFIGHT_ENV": "development",
         "PENFIGHT_ALLOCATOR": "local",
         "PENFIGHT_BACKEND_URL": API_URL,
         "PENFIGHT_GAME_SERVER_LOG_DIR": str(work_dir),

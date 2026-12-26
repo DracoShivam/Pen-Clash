@@ -23,7 +23,11 @@ from app.schemas import (
 from app.services import economy
 from app.services.catalog import Catalog
 
-NAME_PATTERN = re.compile(r"^\w(?:[\w .'-]{1,14})\w$")
+NAME_LENGTHS = range(3, 17)
+NAME_PUNCTUATION = " .'-"
+# Letters by Unicode category, but drawn as nothing: they would allow empty-looking names.
+INVISIBLE_LETTERS = frozenset("\u115f\u1160\u3164\uffa0")
+MAX_MARKS_IN_A_ROW = 2
 
 # Placeholder list. Swap `is_name_allowed` for a moderation service before launch.
 BLOCKED_NAME_PARTS = frozenset({"fuck", "shit", "cunt", "nigger", "faggot", "admin", "moderator"})
@@ -36,9 +40,27 @@ def is_name_allowed(name: str) -> bool:
     return not any(part in squashed for part in BLOCKED_NAME_PARTS)
 
 
+def _is_readable(name: str) -> bool:
+    """Letters and digits of any script. Vowel signs (Hindi, Thai, ...) are combining marks;
+    more than a few in a row is text that spills over the screen."""
+    marks = 0
+    for char in name:
+        is_mark = _is_mark(char)
+        marks = marks + 1 if is_mark else 0
+        is_letter = (char.isalnum() or char == "_") and char not in INVISIBLE_LETTERS
+        if marks > MAX_MARKS_IN_A_ROW or not (is_letter or is_mark or char in NAME_PUNCTUATION):
+            return False
+    ends = (name[0], name[-1])
+    return not any(c in NAME_PUNCTUATION for c in ends) and not _is_mark(name[0])
+
+
+def _is_mark(char: str) -> bool:
+    return unicodedata.category(char).startswith("M")
+
+
 def clean_name(raw: str) -> str:
     name = " ".join(unicodedata.normalize("NFKC", raw).split())
-    if not NAME_PATTERN.fullmatch(name):
+    if len(name) not in NAME_LENGTHS or not _is_readable(name):
         raise ApiError(
             422, "invalid_name", "Names are 3-16 letters, digits, spaces or . ' - characters"
         )

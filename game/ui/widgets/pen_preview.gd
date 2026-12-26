@@ -49,6 +49,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	resized.connect(_frame_pen)
+	_frame_pen()
 
 
 func _process(delta: float) -> void:
@@ -68,6 +69,8 @@ func show_pen(pen: PenDef, skin: SkinDef) -> void:
 		_model = _load_model(pen)
 		_pivot.add_child(_model)
 		_frame_pen()
+	if _model.has_method(&"apply_loadout"):
+		_model.call(&"apply_loadout", SaveGame.get_loadout(pen))
 	set_skin(skin if skin else pen.default_skin)
 
 

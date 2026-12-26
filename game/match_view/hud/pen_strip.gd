@@ -52,13 +52,15 @@ func point_at(screen_point: Vector2) -> float:
 
 ## tip_side: -1..1, how far the pen's tip points to the right of the screen.
 func show_point(point: float, tip_side: float, is_held: bool, player_color: Color) -> void:
+	var before := [flick_point, held, color, _tip_is_right]
 	flick_point = point
 	held = is_held
 	color = player_color
 	# Never turn round under a finger.
 	if not held and absf(tip_side) > flip_margin:
 		_tip_is_right = tip_side > 0.0
-	queue_redraw()
+	if before != [flick_point, held, color, _tip_is_right]:
+		queue_redraw()
 
 
 func _pen_length() -> float:
@@ -77,9 +79,15 @@ func _draw() -> void:
 	_place(_tail, center.x - _side() * (_pen_length() + end_width) * 0.5, end_width)
 	_place(_tip, center.x + _side() * (_pen_length() + end_width) * 0.5, end_width)
 	_place(_middle, center.x, end_width)
-	_tail.add_theme_color_override(&"font_color", Style.YELLOW if flick_point <= STOPS[0] else Style.PAPER)
-	_tip.add_theme_color_override(&"font_color", Style.YELLOW if flick_point >= STOPS[2] else Style.PAPER)
+	_tint(_tail, Style.YELLOW if flick_point <= STOPS[0] else Style.PAPER)
+	_tint(_tip, Style.YELLOW if flick_point >= STOPS[2] else Style.PAPER)
 	_draw_knob(Vector2(center.x + _side() * flick_point * _pen_length() * 0.5, PEN_Y + barrel_height * 0.5 + knob_radius + 8.0))
+
+
+## Theme overrides re-layout the label, so only touch them on a real change.
+func _tint(label: Label, tint: Color) -> void:
+	if label.get_theme_color(&"font_color") != tint:
+		label.add_theme_color_override(&"font_color", tint)
 
 
 func _place(label: Label, x: float, width: float) -> void:

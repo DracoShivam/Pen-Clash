@@ -115,3 +115,14 @@ Source of the decisions: `docs/DESIGN.md`, `docs/STYLE.md` and the project owner
 - **Context:** the owner asked whether the game could run in a browser, for example on itch.io.
 - **Decision:** a local web build may be made. Nothing is uploaded; this is still a private team project.
 - **Consequences:** browsers cannot use the ENet connection, so LAN play needs the WebSocket route there.
+
+## 24. Game modes as plug-ins
+- **Context:** the owner asked for code where new modes can be added easily.
+- **Options:** switches inside the match controller; one strategy object per mode.
+- **Decision:** a `GameMode` base class plus a `GameModeDef` data file. Duel and Knockout Rush both use it.
+- **Consequences:** number-only variants need no code. More than two players is still a larger job.
+
+## 25. Cosmetics as data, separate from strength
+- **Context:** the owner wants a game that is ready for live service, with skins and different animations.
+- **Decision:** five cosmetic slots, one `CosmeticDef` file per item, worn through a `Loadout`.
+- **Consequences:** new items can be added without code and cannot be pay-to-win. A new visual style still needs an engineer.

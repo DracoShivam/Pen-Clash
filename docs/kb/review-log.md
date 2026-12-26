@@ -98,3 +98,10 @@ Reviewer's run: 720 matches, normal bot, Homeroom Desk and The Coaster, 0 stalls
 
 - [12:06] [minor] [data] The match owner's run used 4 matches per seat and table, so single matchups ("100%") mean little. Only the overall rates and the pace table are usable.
 - [12:06] Closed: outcome "every round ends on turn 1". All five tables now average 5.7 to 8.5 turns per round.
+
+## Pass 9 (modes and cosmetics)
+
+Independent code reviews are in .superpowers/sdd/reviews/ (net, backend, client). Their findings are not repeated here; the unresolved ones are summarised in [roadmap](roadmap.md).
+
+- [12:15] [important] [economy] match_root.gd `_pay_coins` pays coins_per_ring_out for every point. In Knockout Rush the score has no ceiling, so a match against the easy bot can pay far more than a Duel -> give the mode its own reward in `rules_override` or cap the bonus.
+- [12:15] [minor] [net] net_content_hash.gd fingerprints pens, arenas, rules and physics but not data/modes/ -> a client without the host's mode would silently show a Duel; add modes to the fingerprint.

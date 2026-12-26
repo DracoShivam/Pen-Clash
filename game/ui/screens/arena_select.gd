@@ -1,10 +1,12 @@
 extends UiScreen
-## Choose the battlefield (and the bot difficulty in VS BOT), then fight.
+## Choose the battlefield, the game mode (and the bot difficulty in VS BOT), then fight.
 
 const PEN_SELECT := "res://game/ui/screens/pen_select.tscn"
 
 var _index: int = 0
 var _bot: BotProfile
+var _mode: GameModeDef
+var _mode_row: HBoxContainer
 var _card: PanelContainer
 var _name: Label
 var _description: Label
@@ -21,6 +23,11 @@ func _build() -> void:
 	_dots = UiKit.label("", &"HeaderLabel", 34)
 	_dots.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(_dots)
+	_mode = Catalog.default_mode()
+	_mode_row = HBoxContainer.new()
+	if Catalog.modes.size() > 1:
+		body.add_child(_mode_row)
+		_refresh_modes()
 	_bot_row = HBoxContainer.new()
 	if App.draft_mode == App.MODE_BOT:
 		var heading := Sticker.create("BOT LEVEL", Style.PAPER, -2.0, 30)
@@ -105,7 +112,6 @@ func _refresh_bots() -> void:
 	for bot: BotProfile in easiest_first:
 		var button := PunkButton.create(bot.display_name.to_upper(), &"EnergyButton" if bot == _bot else &"GhostButton", _pick_bot.bind(bot), 36)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.custom_minimum_size.y = 74
 		button.pop_delay = -1.0
 		_bot_row.add_child(button)
 
@@ -113,6 +119,20 @@ func _refresh_bots() -> void:
 func _pick_bot(bot: BotProfile) -> void:
 	_bot = bot
 	_refresh_bots()
+
+
+func _refresh_modes() -> void:
+	UiKit.clear(_mode_row)
+	for mode in Catalog.modes:
+		var button := PunkButton.create(mode.display_name.to_upper(), &"EnergyButton" if mode == _mode else &"GhostButton", _pick_mode.bind(mode), 36)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pop_delay = -1.0
+		_mode_row.add_child(button)
+
+
+func _pick_mode(mode: GameModeDef) -> void:
+	_mode = mode
+	_refresh_modes()
 
 
 func _buy() -> void:
@@ -127,7 +147,7 @@ func _buy() -> void:
 func _fight() -> void:
 	var p1: PenDef = App.draft_pens[0] if not App.draft_pens.is_empty() else SaveGame.get_selected_pen()
 	var p2: PenDef = App.draft_pens[1] if App.draft_pens.size() > 1 else _bot_pen(p1)
-	App.start_match(App.make_config(App.draft_mode, p1, p2, _arena(), _bot))
+	App.start_match(App.make_config(App.draft_mode, p1, p2, _arena(), _bot, _mode))
 
 
 ## Bots bring a random pen, different from the player's when possible.

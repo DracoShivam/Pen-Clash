@@ -116,7 +116,7 @@ func _build_versus_view() -> void:
 	_versus_view.add_child(_make_picker(_pen_label, _step_pen, [] as Array[PunkButton]))
 	_arena_label = UiKit.label("", &"HeaderLabel", 38)
 	_versus_view.add_child(_make_picker(_arena_label, _step_arena, _arena_buttons))
-	_ready_button = _wide_button("READY!", &"PaperButton", _on_ready_pressed, 78)
+	_ready_button = _wide_button("READY!", &"EnergyButton", _on_ready_pressed, 78)
 	_ready_button.sound = &"confirm"
 	_ready_button.custom_minimum_size.y = 132
 	_versus_view.add_child(_ready_button)
@@ -145,7 +145,7 @@ func _make_picker(label: Label, step: Callable, store_buttons: Array[PunkButton]
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for direction: int in [-1, 1]:
-		var button := PunkButton.create_icon(&"left" if direction < 0 else &"right", &"AccentButton", step.bind(direction))
+		var button := PunkButton.create_icon(&"left" if direction < 0 else &"right", &"Button", step.bind(direction))
 		button.pop_delay = -1.0
 		store_buttons.append(button)
 		row.add_child(button)

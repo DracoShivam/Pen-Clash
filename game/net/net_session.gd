@@ -37,7 +37,8 @@ const LOBBY_SCENE := "res://game/net/lobby_screen.tscn"
 const MATCH_SCENE := "res://game/match_view/match.tscn"
 const SETTINGS_PATH := "res://game/net/net_settings.tres"
 ## Spare connections, so a returning player can knock while their dead link still counts.
-const SPARE_CONNECTIONS := 4
+## Far more than needed, so junk connections cannot fill the server before they are evicted.
+const SPARE_CONNECTIONS := 30
 const TOKEN_BYTES := 16
 ## How long a refused client stays connected so the reason can reach it.
 const KICK_DELAY_MS := 1000
@@ -52,6 +53,7 @@ class PeerInfo:
 	var last_seen_ms: int = 0
 	var rtt_ms: float = 0.0
 	var is_greeted: bool = false
+	var address: String = ""
 	## Set when refused: the connection is cut at this time and ignored until then.
 	var kick_at_ms: int = 0
 	var strikes: int = 0
@@ -79,6 +81,11 @@ var local_controller: StringName = MatchConfig.CONTROLLER_HUMAN
 var ticket_secret: String = ""
 ## Client: {player_id, seat, ticket} handed out by the backend. Empty for LAN play.
 var join_auth: Dictionary = {}
+## Host: true = play one match, then accept no more players or matches (a server that was
+## started for one match must not begin a second one while it reports the first).
+var is_single_match: bool = false
+## Client: {winner, scores} of a match that was decided while we were away. Empty otherwise.
+var missed_result: Dictionary = {}
 
 var _transport: NetTransport
 ## The previous connection while its goodbye is travelling.
@@ -100,6 +107,10 @@ var _match_config: MatchConfig
 var _sync: MatchNetSync
 ## Match messages that arrived before the match scene finished loading.
 var _pending: Array[Array] = []
+## Host: seat -> can_return, for players who dropped before the match scene was ready.
+var _early_drops: Dictionary[int, bool] = {}
+## Host: the last decided match, for players who come back too late: {tokens, winner, scores}.
+var _last_match: Dictionary = {}
 
 
 func _ready() -> void:
@@ -161,6 +172,7 @@ func host(p_port: int = DEFAULT_PORT, dedicated: bool = false, bind_address: Str
 func join(address: String, p_port: int = DEFAULT_PORT) -> Error:
 	leave()
 	host_gave_up = false
+	missed_result = {}
 	_address = address.strip_edges()
 	port = p_port
 	_content_hash = NetContentHash.compute()
@@ -239,6 +251,10 @@ func finish_match(result: Dictionary) -> void:
 		return
 	NetLog.event("match_finished", result)
 	stage = Stage.LOBBY
+	_last_match = {
+		"tokens": lobby.seats.map(func(s: LobbyState.Seat) -> String: return s.token),
+		"winner": result["winner_seat"], "scores": result["scores"],
+	}
 	for i in LobbyState.SEAT_COUNT:
 		if lobby.seats[i].is_taken and lobby.seats[i].peer_id == LobbyState.NO_PEER:
 			lobby.release(i)
@@ -246,6 +262,19 @@ func finish_match(result: Dictionary) -> void:
 	_choice["ready"] = false
 	_publish_lobby()
 	match_finished.emit(result)
+
+
+## Host: players who dropped before MatchNetSync existed, as seat -> can_return. Asking clears it.
+func take_early_drops() -> Dictionary[int, bool]:
+	var drops := _early_drops
+	_early_drops = {}
+	return drops
+
+
+## Host: smoothed round trip to the player in this seat, in milliseconds (0 while unknown).
+func get_seat_rtt_ms(seat: int) -> float:
+	var info: PeerInfo = _peers.get(lobby.seats[seat].peer_id)
+	return info.rtt_ms if info else 0.0
 
 
 ## Client: the host reported the end of the match.
@@ -302,6 +331,9 @@ func _end_session() -> void:
 	_token = ""
 	_choice["ready"] = false
 	_pending.clear()
+	_early_drops.clear()
+	_last_match = {}
+	_sync = null
 	NetLog.event("session_closed", {"reason": last_error})
 	if old_stage == Stage.CONNECTING:
 		connection_failed.emit()
@@ -310,6 +342,8 @@ func _end_session() -> void:
 
 
 func _fail(reason: String) -> void:
+	if not is_active():
+		return
 	last_error = reason
 	_end_session()
 
@@ -344,15 +378,20 @@ func _tick_heartbeat(now: int) -> void:
 		elif ping_due:
 			_send(HOST_PEER, NetProtocol.PING, {"t": now}, false)
 		return
+	var hello_timeout := settings.hello_timeout_in_match if stage == Stage.IN_MATCH else settings.hello_timeout
 	for peer_id: int in _peers.keys():
 		var info := _peers[peer_id]
-		var is_mute := not info.is_greeted and now - info.joined_ms > int(settings.hello_timeout * 1000.0)
+		var is_mute := not info.is_greeted and now - info.joined_ms > int(hello_timeout * 1000.0)
 		if (info.kick_at_ms > 0 and now >= info.kick_at_ms) or is_mute or now - info.last_seen_ms > silence_ms:
-			NetLog.event("peer_cut", {"peer": peer_id, "silent_ms": now - info.last_seen_ms})
-			multiplayer.multiplayer_peer.disconnect_peer(peer_id)
-			_on_peer_disconnected(peer_id)
+			_cut(peer_id)
 		elif ping_due and info.is_greeted:
 			_send(peer_id, NetProtocol.PING, {"t": now}, false)
+
+
+func _cut(peer_id: int) -> void:
+	NetLog.event("peer_cut", {"peer": peer_id, "silent_ms": Time.get_ticks_msec() - _peers[peer_id].last_seen_ms})
+	multiplayer.multiplayer_peer.disconnect_peer(peer_id)
+	_on_peer_disconnected(peer_id)
 
 
 # --- Wire ----------------------------------------------------------------------------
@@ -411,8 +450,22 @@ func _on_peer_connected(peer_id: int) -> void:
 	info.joined_ms = Time.get_ticks_msec()
 	info.last_seen_ms = info.joined_ms
 	info.limiter = NetRateLimiter.new(settings.rate_limit_per_second, settings.rate_limit_burst, info.joined_ms)
+	info.address = _transport.get_peer_address(multiplayer.multiplayer_peer, peer_id)
 	_peers[peer_id] = info
 	NetLog.event("peer_connected", {"peer": peer_id})
+	_evict_strangers(info.address)
+
+
+## Connections that never introduced themselves make room for new ones, oldest first, so
+## nobody can fill the server with silent connections and lock a returning player out.
+func _evict_strangers(address: String) -> void:
+	var strangers := _peers.keys().filter(func(id: int) -> bool: return not _peers[id].is_greeted)
+	var neighbours := strangers.filter(func(id: int) -> bool: return _peers[id].address == address)
+	# Dictionaries keep insertion order, so the first entry is the oldest connection.
+	if neighbours.size() > settings.max_strangers_per_address:
+		_cut.call_deferred(neighbours[0])
+	elif strangers.size() > settings.max_strangers:
+		_cut.call_deferred(strangers[0])
 
 
 func _on_peer_disconnected(peer_id: int) -> void:
@@ -430,7 +483,10 @@ func _vacate(peer_id: int, can_return: bool) -> void:
 	NetLog.event("player_left", {"peer": peer_id, "seat": seat, "can_return": can_return})
 	if stage == Stage.IN_MATCH:
 		lobby.seats[seat].peer_id = LobbyState.NO_PEER
-		seat_dropped.emit(seat, can_return)
+		if _has_sync():
+			seat_dropped.emit(seat, can_return)
+		else:
+			_early_drops[seat] = can_return
 	else:
 		lobby.release(seat)
 		_publish_lobby()
@@ -494,8 +550,8 @@ func report_bad_command(seat: int) -> void:
 		_strike(peer_id, "bad_command")
 
 
-func _refuse(peer_id: int, reason: String) -> void:
-	_send(peer_id, NetProtocol.REJECT, {"reason": reason})
+func _refuse(peer_id: int, reason: String, result: Dictionary = {}) -> void:
+	_send(peer_id, NetProtocol.REJECT, {"reason": reason, "result": result})
 	_peers[peer_id].kick_at_ms = Time.get_ticks_msec() + KICK_DELAY_MS
 
 
@@ -506,14 +562,19 @@ func _on_hello(peer_id: int, hello: Dictionary) -> void:
 		return
 	var auth := NetProtocol.get_dict(hello, "auth")
 	var reason := NetProtocol.check_hello(hello, _content_hash)
+	# The session token comes first: it alone proves who this is, however old the ticket got.
+	if reason == "" and _handle_known_token(peer_id, hello.get("token")):
+		return
 	if reason == "" and ticket_secret != "":
 		reason = NetTicket.check(ticket_secret, NetLog.match_id, auth, int(Time.get_unix_time_from_system()))
+	if reason == "" and is_single_match and not _last_match.is_empty():
+		reason = "The match is already over."
 	var wanted_seat: int = auth["seat"] if reason == "" and ticket_secret != "" else -1
 	var seat := -1
 	if reason == "":
-		seat = _find_returning_seat(hello, wanted_seat)
-		if seat >= 0:
-			_welcome_back(peer_id, seat)
+		if stage == Stage.IN_MATCH and wanted_seat >= 0 and lobby.seats[wanted_seat].is_taken:
+			# A valid ticket for this seat covers an app restart, where the token is gone.
+			_welcome_back(peer_id, wanted_seat)
 			return
 		if stage == Stage.LOBBY:
 			seat = lobby.claim(peer_id, wanted_seat)
@@ -532,14 +593,21 @@ func _on_hello(peer_id: int, hello: Dictionary) -> void:
 	_publish_lobby()
 
 
-## During a match: the seat this client may take back, or -1. Proof is the session token,
-## or a valid ticket for the seat (covers an app restart).
-func _find_returning_seat(hello: Dictionary, ticket_seat: int) -> int:
-	if stage != Stage.IN_MATCH:
-		return -1
-	if ticket_seat >= 0:
-		return ticket_seat if lobby.seats[ticket_seat].is_taken else -1
-	return lobby.seat_for_token(hello["token"]) if hello.get("token") is String else -1
+## A returning player: back into the running match, or told how it ended if they are too
+## late. Returns false when the token means nothing here.
+func _handle_known_token(peer_id: int, token: Variant) -> bool:
+	if not token is String or token == "":
+		return false
+	if stage == Stage.IN_MATCH:
+		var seat := lobby.seat_for_token(token)
+		if seat >= 0:
+			_welcome_back(peer_id, seat)
+		return seat >= 0
+	if _last_match.is_empty() or not (_last_match["tokens"] as Array).has(token):
+		return false
+	NetLog.event("join_refused", {"peer": peer_id, "reason": "match is over"})
+	_refuse(peer_id, "The match is already over.", {"winner": _last_match["winner"], "scores": _last_match["scores"]})
+	return true
 
 
 func _welcome_back(peer_id: int, seat: int) -> void:
@@ -552,13 +620,14 @@ func _welcome_back(peer_id: int, seat: int) -> void:
 	_send(peer_id, NetProtocol.WELCOME, {
 		"seat": seat, "token": lobby.seats[seat].token, "lobby": lobby.to_dict(), "start": _start_message,
 	})
+	_early_drops.erase(seat)
 	seat_returned.emit(seat)
 
 
 func _publish_lobby() -> void:
 	_broadcast(NetProtocol.LOBBY, lobby.to_dict())
 	lobby_changed.emit()
-	if stage == Stage.LOBBY and lobby.all_ready():
+	if stage == Stage.LOBBY and lobby.all_ready() and not (is_single_match and not _last_match.is_empty()):
 		_start_message = NetMatchSetup.make_start_message(lobby, randi())
 		_broadcast(NetProtocol.START, _start_message)
 		_launch_match()
@@ -568,6 +637,8 @@ func _publish_lobby() -> void:
 
 func _on_connected_to_host() -> void:
 	_host_seen_ms = Time.get_ticks_msec()
+	# The line works, so give a slow connection time to answer before trying again.
+	_attempt_deadline_ms = _host_seen_ms + int(settings.connect_timeout * 1000.0)
 	_send(HOST_PEER, NetProtocol.HELLO, NetProtocol.make_hello(_choice, _content_hash, _token, join_auth))
 
 
@@ -607,13 +678,15 @@ func _handle_from_host(type: StringName, bytes: PackedByteArray) -> void:
 		NetProtocol.WELCOME:
 			_on_welcome(body)
 		NetProtocol.REJECT:
+			missed_result = NetProtocol.get_dict(body, "result")
 			_fail.call_deferred(str(body.get("reason", "The host said no.")))
 		NetProtocol.LOBBY:
 			lobby = LobbyState.from_dict(body)
 			lobby_changed.emit()
 		NetProtocol.START:
-			_start_message = body
-			_launch_match()
+			if stage == Stage.LOBBY:
+				_start_message = body
+				_launch_match()
 		NetProtocol.PING:
 			_send(HOST_PEER, NetProtocol.PONG, body, false)
 		NetProtocol.PONG:
@@ -627,7 +700,12 @@ func _handle_from_host(type: StringName, bytes: PackedByteArray) -> void:
 
 func _on_welcome(body: Dictionary) -> void:
 	var was_reconnecting := stage == Stage.RECONNECTING
-	local_seat = int(body.get("seat", -1))
+	if not was_reconnecting and stage != Stage.CONNECTING:
+		return
+	if not body.get("seat") is int or not body["seat"] in range(LobbyState.SEAT_COUNT):
+		_fail.call_deferred("The host sent an answer this game does not understand.")
+		return
+	local_seat = body["seat"]
 	_token = str(body.get("token", ""))
 	lobby = LobbyState.from_dict(NetProtocol.get_dict(body, "lobby"))
 	NetLog.event("joined", {"seat": local_seat, "returned": was_reconnecting})
@@ -636,7 +714,7 @@ func _on_welcome(body: Dictionary) -> void:
 		if is_instance_valid(_sync):
 			resumed.emit()
 		else:
-			_start_message = body["start"]
+			_start_message = NetProtocol.get_dict(body, "start")
 			_launch_match()
 	else:
 		stage = Stage.LOBBY
@@ -650,6 +728,7 @@ func _on_welcome(body: Dictionary) -> void:
 func _launch_match() -> void:
 	stage = Stage.IN_MATCH
 	_pending.clear()
+	_early_drops.clear()
 	_sync = null
 	_match_config = NetMatchSetup.make_config(_start_message, local_seat, is_host(), local_controller)
 	NetLog.event("match_starting", {
@@ -665,6 +744,8 @@ func _open_match_scene(config: MatchConfig) -> void:
 	# A screen transition may still be running; App ignores requests until it is done.
 	while App.get(&"_changing") == true:
 		await get_tree().process_frame
+	if not is_active() or config != _match_config:
+		return
 	if App.has_method(&"start_match"):
 		App.call(&"start_match", config)
 	else:
@@ -674,6 +755,9 @@ func _open_match_scene(config: MatchConfig) -> void:
 
 func _on_match_started(controller: MatchController) -> void:
 	if not is_active():
+		if controller.config == _match_config:
+			# The other side left while this was loading, or before REMATCH was pressed.
+			_open_lobby.call_deferred()
 		return
 	if stage == Stage.IN_MATCH and controller.config == _match_config:
 		_sync = MatchNetSync.create(self, is_host())
@@ -690,19 +774,27 @@ func _on_match_started(controller: MatchController) -> void:
 func _request_rematch() -> void:
 	set_choice({"ready": true})
 	if stage == Stage.LOBBY:
-		while App.get(&"_changing") == true:
-			await get_tree().process_frame
-		if stage == Stage.LOBBY:
-			App.call(&"goto", LOBBY_SCENE)
+		_open_lobby()
+
+
+func _open_lobby() -> void:
+	while App.get(&"_changing") == true:
+		await get_tree().process_frame
+	if stage == Stage.LOBBY or stage == Stage.OFFLINE:
+		App.call(&"goto", LOBBY_SCENE)
 
 
 func _deliver_match_message(seat: int, type: StringName, body: Variant, now: int) -> void:
 	if not NetProtocol.MATCH_MESSAGES.has(type):
 		return
-	if is_instance_valid(_sync) and _sync.is_inside_tree():
+	if _has_sync():
 		match_message.emit(seat, type, body, now)
 	elif stage == Stage.IN_MATCH and not is_host():
 		_pending.append([seat, type, body, now])
+
+
+func _has_sync() -> bool:
+	return is_instance_valid(_sync) and _sync.is_inside_tree()
 
 
 ## Walking out of the match or lobby to any other screen leaves the session.

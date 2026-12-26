@@ -98,14 +98,16 @@ func to_dict() -> Dictionary:
 static func from_dict(data: Dictionary) -> LobbyState:
 	var out := LobbyState.new()
 	out.arena_id = str(data.get("arena", ""))
-	var list: Array = data.get("seats", [])
+	var list := NetProtocol.get_array(data, "seats")
 	for i in mini(list.size(), SEAT_COUNT):
+		if not list[i] is Dictionary:
+			continue
 		var d: Dictionary = list[i]
 		var seat := out.seats[i]
-		seat.peer_id = int(d.get("peer", NO_PEER))
-		seat.is_taken = bool(d.get("taken", false))
+		seat.peer_id = d["peer"] if d.get("peer") is int else NO_PEER
+		seat.is_taken = d.get("taken") == true
 		seat.player_name = str(d.get("name", ""))
 		seat.pen_id = str(d.get("pen", ""))
 		seat.skin_id = str(d.get("skin", ""))
-		seat.is_ready = bool(d.get("ready", false))
+		seat.is_ready = d.get("ready") == true
 	return out

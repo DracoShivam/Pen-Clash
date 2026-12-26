@@ -1,7 +1,7 @@
 extends Node
 ## First scene. Decides where to go from the command line (after the "--" separator):
 ##   --server                       dedicated server
-##   --quick [--arena= --p1= --p2= --mode=bot|hotseat|sandbox]   straight into a match
+##   --quick [--arena= --p1= --p2= --mode=bot|hotseat|sandbox --game-mode=<id>]   straight into a match
 ##   --screen=<name>                open res://game/ui/screens/<name>.tscn
 ##   --shot=/abs/path.png           save a screenshot after SHOT_FRAMES frames, then quit
 ## With none of these it opens the main menu.
@@ -33,6 +33,7 @@ func _quick_launch() -> void:
 	var p2 := _pen_or_default("p2")
 	var arena: ArenaDef = Catalog.get_arena(StringName(Config.get_arg("arena")))
 	App.pending_config = App.make_config(mode, p1, p2, arena if arena else Catalog.default_arena())
+	App.pending_config.game_mode = Catalog.get_mode(StringName(Config.get_arg("game-mode")))
 	var sandbox := mode == App.MODE_SANDBOX and ResourceLoader.exists(App.SANDBOX_SCENE)
 	get_tree().change_scene_to_file(App.SANDBOX_SCENE if sandbox else App.MATCH_SCENE)
 

@@ -23,6 +23,7 @@ case "$command" in
     if [ -f .env ]; then set -a; . ./.env; set +a; fi
     "$PYTHON" tools/export_catalog.py
     PORT="${PORT:-8000}"
+    export PENFIGHT_ENV="${PENFIGHT_ENV:-development}"  # unset means production
     # Game servers report results to this address.
     export PENFIGHT_BACKEND_URL="${PENFIGHT_BACKEND_URL:-http://127.0.0.1:$PORT}"
     # Loopback only. One worker: the local allocator and rate limits live in memory.

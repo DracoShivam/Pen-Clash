@@ -2,6 +2,8 @@
 # catalog.json matches the game data. NOT built or tested yet (nothing may be deployed).
 FROM python:3.14-slim
 
+# Refuses to start until real secrets, Postgres and a fleet allocator are configured.
+ENV PENFIGHT_ENV=production
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /srv
 

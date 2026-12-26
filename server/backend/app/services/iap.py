@@ -68,7 +68,7 @@ class FakeValidator:
     def validate(self, product_id: str, receipt: str) -> ValidatedReceipt:
         prefix, _, rest = receipt.partition(":")
         receipt_product, _, transaction_id = rest.partition(":")
-        if prefix != "fake" or not 0 < len(transaction_id) <= 160:
+        if prefix != "fake" or not transaction_id.isprintable() or not 0 < len(transaction_id) <= 160:
             raise ApiError(400, "invalid_receipt", "The receipt is not valid")
         return ValidatedReceipt(transaction_id, receipt_product)
 

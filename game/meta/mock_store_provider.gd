@@ -7,5 +7,9 @@ func purchase(product_id: StringName) -> void:
 	purchase_finished.emit(product_id, true, "")
 
 
+func is_available() -> bool:
+	return true
+
+
 func is_test() -> bool:
 	return true

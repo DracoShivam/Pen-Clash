@@ -1,7 +1,8 @@
 extends UiScreen
-## Shop with three tabs: pens, skins and coin packs. Everything goes through Store.
+## Shop with four tabs: pens, skins, coin packs and extras (cosmetics). Everything goes through Store.
 
-const TABS: Array[String] = ["PENS", "SKINS", "COINS"]
+const TABS: Array[String] = ["PENS", "SKINS", "COINS", "EXTRAS"]
+const COINS_TAB := 2
 
 var _tab: int = 0
 var _tab_row: HBoxContainer
@@ -18,31 +19,35 @@ func _build() -> void:
 	body.add_child(_test_note)
 	_column = add_scroll_column()
 	Store.product_finished.connect(_on_product_finished)
+	Store.restore_finished.connect(_on_restore_finished)
 	_open_tab(clampi(int(Config.get_arg("tab", "0")), 0, TABS.size() - 1))
 
 
 func _open_tab(tab: int) -> void:
-	_tab = tab
+	_tab = tab if tab != COINS_TAB or Store.can_sell_products() else 0
 	UiKit.clear(_tab_row)
 	for i in TABS.size():
-		var button := PunkButton.create(TABS[i], &"EnergyButton" if i == tab else &"GhostButton", _open_tab.bind(i), 42)
+		if i == COINS_TAB and not Store.can_sell_products():
+			continue
+		var button := PunkButton.create(TABS[i], &"EnergyButton" if i == _tab else &"GhostButton", _open_tab.bind(i), 42)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.custom_minimum_size.y = 78
 		button.pop_delay = -1.0
 		_tab_row.add_child(button)
 	_refresh()
 
 
 func _refresh() -> void:
-	_test_note.visible = _tab == 2 and Store.is_test_store()
+	_test_note.visible = _tab == COINS_TAB and Store.is_test_store()
 	UiKit.clear(_column)
 	match _tab:
 		0:
 			_list_pens()
 		1:
 			_list_skins()
-		2:
+		COINS_TAB:
 			_list_products()
+		3:
+			_list_cosmetics()
 
 
 func _list_pens() -> void:
@@ -64,6 +69,15 @@ func _list_skins() -> void:
 			var item := ShopItem.create(glyph, skin.display_name, "", "FOR " + pen.display_name, Style.PAPER)
 			_column.add_child(item)
 			_set_price(item, skin.id, skin.price_coins, skin.price_gems, func() -> bool: return Store.try_buy_skin(skin))
+
+
+func _list_cosmetics() -> void:
+	for cosmetic: CosmeticDef in Catalog.cosmetics:
+		if cosmetic.unlocked_by_default:
+			continue
+		var item := ShopItem.create(CosmeticIcon.create(cosmetic), cosmetic.display_name, "", CosmeticDef.SLOT_KEYS[cosmetic.slot].replace("_", " ").to_upper(), Style.PAPER)
+		_column.add_child(item)
+		_set_price(item, cosmetic.id, cosmetic.price_coins, cosmetic.price_gems, func() -> bool: return Store.try_buy_cosmetic(cosmetic))
 
 
 func _list_products() -> void:
@@ -88,8 +102,13 @@ func _set_price(item: ShopItem, id: StringName, coins: int, gems: int, buy: Call
 			item.set_owned()
 		else:
 			UiKit.shake(item)
-			App.toast("NOT ENOUGH %s!" % ("GEMS" if gems > 0 and SaveGame.get_gems() < gems else "COINS")))
+			App.toast(UiKit.cannot_afford_text(gems)))
 	item.set_buy_button(button)
+
+
+func _on_restore_finished(count: int) -> void:
+	App.toast("PURCHASES RESTORED!" if count > 0 else "NOTHING TO RESTORE")
+	_refresh()
 
 
 func _on_product_finished(product: ProductDef, success: bool, message: String) -> void:

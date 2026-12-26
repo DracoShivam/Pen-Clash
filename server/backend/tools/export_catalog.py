@@ -3,7 +3,7 @@
 
     python tools/export_catalog.py [--project <godot project>] [--out catalog.json]
 
-Reads res://data/{pens,skins,arenas,store}/*.tres and data/rules/default_rules.tres as
+Reads res://data/{pens,skins,arenas,cosmetics,store}/*.tres and data/rules/default_rules.tres as
 text. Godot leaves out fields that equal the script default, so defaults are read from
 the matching script. Standard library only. Exits 1 when the data is not sellable
 (missing or duplicate ids, negative prices).
@@ -33,7 +33,9 @@ ITEM_FIELDS: dict[str, Any] = {
     "unlocked_by_default": True,
     "rarity": 0,
 }
-ITEM_KINDS = {"pens": "pen_def.gd", "skins": "skin_def.gd", "arenas": "arena_def.gd"}
+ITEM_KINDS = {"pens": "pen_def.gd", "skins": "skin_def.gd", "arenas": "arena_def.gd", "cosmetics": "cosmetic_def.gd"}
+# Order of CosmeticDef.Slot in the game.
+COSMETIC_SLOTS = ("trail", "hit_effect", "idle_animation", "ring_out_effect", "victory_pose")
 PRODUCT_FIELDS: dict[str, Any] = {
     "id": "",
     "title": "",
@@ -131,9 +133,12 @@ def build_catalog(project: Path) -> dict[str, Any]:
     data = project / "data"
     catalog: dict[str, Any] = {}
     for kind, script in ITEM_KINDS.items():
-        catalog[kind] = read_folder(data / kind, project / DEFS / script, ITEM_FIELDS)
+        fields = ITEM_FIELDS | ({"slot": 0} if kind == "cosmetics" else {})
+        catalog[kind] = read_folder(data / kind, project / DEFS / script, fields)
         for item in catalog[kind]:
             item["rarity"] = RARITIES[item["rarity"]]
+            if "slot" in item:
+                item["slot"] = COSMETIC_SLOTS[item["slot"]]
     catalog["products"] = read_folder(
         data / "store", project / "game/meta/product_def.gd", PRODUCT_FIELDS
     )
@@ -148,7 +153,7 @@ def build_catalog(project: Path) -> dict[str, Any]:
 
 
 def _require_unique_ids(catalog: dict[str, Any]) -> None:
-    """Saves and inventories use one flat id space for pens, skins and arenas."""
+    """Saves and inventories use one flat id space for everything sold."""
     seen: dict[str, str] = {}
     for kind in ITEM_KINDS:
         for item in catalog[kind]:

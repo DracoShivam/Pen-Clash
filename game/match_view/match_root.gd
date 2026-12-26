@@ -17,6 +17,9 @@ extends Node3D
 @export_range(0.0, 5.0, 0.1) var result_delay: float = 1.4
 ## Pixels around the flick finger that still pick it up.
 @export_range(20.0, 200.0, 1.0) var finger_grab_radius: float = 64.0
+## Pause offline matches when the app goes to the background or loses focus. Designers
+## can switch it off to tweak values in the editor while the match keeps running.
+@export var pause_on_focus_loss: bool = true
 @export_range(1, 2000, 1) var default_shot_frames: int = 360
 
 const MATCH_SCENE_PATH := "res://game/match_view/match.tscn"
@@ -58,6 +61,7 @@ func _ready() -> void:
 	match_controller.name = "MatchController"
 	add_child(match_controller)
 	match_controller.setup(config)
+	_apply_loadouts()
 	_find_local_seats()
 	_connect_everything()
 	_camera_rig.setup(match_controller, _viewer)
@@ -79,6 +83,22 @@ func on_back() -> void:
 	elif _input.mode == TurnInput.Mode.REPOSITION:
 		_input.cancel_reposition()
 	elif not _hud.is_overlay_open():
+		_on_pause_pressed()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		_on_focus_lost()
+
+
+## The app went to the background or a system panel covers it.
+func _on_focus_lost() -> void:
+	if not is_node_ready():
+		return
+	_input.cancel_touches()
+	var is_capturing := Config.has_arg("shot") or Config.has_arg("view-shot")
+	var is_offline := not ONLINE_MODES.has(config.mode)
+	if pause_on_focus_loss and is_offline and _local_seat != NOBODY and not is_capturing and not _hud.is_overlay_open():
 		_on_pause_pressed()
 
 
@@ -238,14 +258,19 @@ func _on_pen_ring_out(player_index: int, _position: Vector3) -> void:
 func _on_match_ended(winner_index: int, scores: PackedInt32Array) -> void:
 	_match_over = true
 	var coins := _pay_coins(winner_index, scores)
-	await get_tree().create_timer(result_delay, true, false, true).timeout
-	_hud.show_match_result(winner_index, scores, coins)
+	# Bound to this scene, so quitting during the delay simply drops it.
+	var delay := create_tween().set_ignore_time_scale(true).set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	delay.tween_interval(result_delay)
+	delay.tween_callback(_hud.show_match_result.bind(winner_index, scores, coins))
 
 
 ## Pays the local player and returns the amount, or -1 when nobody here earns coins.
 ## Pass & play always pays the loser's amount, so it cannot be farmed.
 func _pay_coins(winner_index: int, scores: PackedInt32Array) -> int:
 	if _local_seat < 0 or not SaveGame.has_method(&"add_coins"):
+		return -1
+	# A match arranged by the backend is paid by the backend.
+	if ONLINE_MODES.has(config.mode) and not Net.join_auth.is_empty():
 		return -1
 	var rules := match_controller.rules
 	var coins := rules.coins_loss
@@ -257,6 +282,9 @@ func _pay_coins(winner_index: int, scores: PackedInt32Array) -> int:
 
 
 func _on_pause_pressed() -> void:
+	if _match_over:
+		return
+	_input.cancel_touches()
 	# An online match keeps running for the other player, so only the menu opens.
 	get_tree().paused = not ONLINE_MODES.has(config.mode)
 	_hud.show_pause()
@@ -290,6 +318,13 @@ func _find_local_seats() -> void:
 	_hotseat = seats.size() > 1
 	_local_seat = seats[0] if not seats.is_empty() else -1
 	_viewer = maxi(_local_seat, 0)
+
+
+## Dresses every pen in its cosmetics. Looks only; the physics bodies are not touched.
+func _apply_loadouts() -> void:
+	for pen in match_controller.pens:
+		if pen.visual != null and pen.visual.has_method(&"apply_loadout"):
+			pen.visual.call(&"apply_loadout", config.get_loadout(pen.player_index))
 
 
 func _default_config() -> MatchConfig:

@@ -12,6 +12,9 @@ var _is_over: bool = false
 var _last_aim_ms: int = 0
 ## Seats the host is currently holding for a dropped player.
 var _waiting_seats: Array = []
+## The last turn the screen was told about, as [round, turn], and the last scores.
+var _announced_turn: Array = []
+var _announced_scores := PackedInt32Array([0, 0])
 
 
 func _ready() -> void:
@@ -54,8 +57,12 @@ func _on_match_message(_seat: int, type: StringName, body: Variant, received_ms:
 			_timeline.observe_time(snapshot.time_ms, received_ms)
 			_timeline.push(snapshot)
 		NetProtocol.AIM:
-			_emit_event(&"aim_changed", [body.get("p", 0), body.get("y", 0.0), body.get("w", 0.0), body.get("s", 0.0)])
+			var args := [body.get("p"), body.get("y"), body.get("w"), body.get("s")]
+			if NetProtocol.fits_signal(Events, &"aim_changed", args):
+				_emit_event(&"aim_changed", args)
 		_:
+			if not body.get("t") is int:
+				return
 			_timeline.observe_time(int(body.get("t", 0)), received_ms)
 			_queue.append([type, body])
 
@@ -68,7 +75,7 @@ func _play_until(host_time: float) -> void:
 			NetProtocol.STATE:
 				_apply_state(body, host_time)
 			NetProtocol.EVENT:
-				_replay_event(StringName(body.get("e", "")), body.get("a", []))
+				_replay_event(StringName(str(body.get("e", ""))), NetProtocol.get_array(body, "a"))
 			NetProtocol.COMMAND_REJECTED:
 				Events.ui_sound.emit(&"error")
 				_reopen_local_turn()
@@ -76,20 +83,43 @@ func _play_until(host_time: float) -> void:
 
 func _apply_state(body: Dictionary, host_time: float) -> void:
 	var state := NetProtocol.get_dict(body, "s")
-	_waiting_seats = body.get("waiting", [])
-	if state.has("time") and is_finite(host_time):
+	if not NetProtocol.is_valid_state(state):
+		return
+	_waiting_seats = NetProtocol.get_array(body, "waiting")
+	if is_finite(host_time):
 		state["time"] = maxf(float(state["time"]) - (host_time - int(body.get("t", 0))) / 1000.0, 0.0)
 	game.apply_sync_state(state)
+	if body.get("full") == true:
+		_announce_missed()
+
+
+## After coming back: tells HUD and camera about a score or turn that changed meanwhile.
+func _announce_missed() -> void:
+	if game.scores != _announced_scores:
+		_announced_scores = game.scores.duplicate()
+		_emit_event(&"score_changed", [game.scores])
+	var turn := [game.round_index, game.turn_number]
+	if game.phase == MatchController.Phase.AIMING and turn != _announced_turn:
+		_announced_turn = turn
+		_emit_event(&"turn_started", [game.current_player, game.turn_number])
 
 
 func _replay_event(event_name: StringName, args: Array) -> void:
 	if not RELAYED_EVENTS.has(event_name) or _is_over:
 		return
 	if event_name == &"impact":
+		if args.size() != 1 or not args[0] is Dictionary:
+			return
 		args = [ImpactInfo.from_dict(args[0])]
+	elif not NetProtocol.fits_signal(Events, event_name, args):
+		return
 	if event_name == &"match_ended":
 		_is_over = true
 		net.note_match_over()
+	if event_name == &"turn_started":
+		_announced_turn = [game.round_index, args[1]]
+	if event_name == &"score_changed":
+		_announced_scores = args[0]
 	NetLog.event("replay_" + event_name)
 	_emit_event(event_name, args)
 
@@ -118,7 +148,7 @@ func _show(snapshot: NetSnapshot) -> void:
 # --- Outgoing --------------------------------------------------------------------------
 
 func _on_command_requested(cmd: TurnCommand) -> void:
-	net.send_to_host(NetProtocol.COMMAND, cmd.to_dict())
+	net.send_to_host(NetProtocol.COMMAND, NetProtocol.stamp_turn(cmd.to_dict(), game.round_index, game.turn_number))
 
 
 func _on_aim_changed(seat: int, yaw: float, power01: float, spin: float) -> void:
@@ -152,5 +182,10 @@ func _on_session_lost() -> void:
 		return
 	_is_over = true
 	var winner: int = game.config.controllers.find(net.local_controller) if net.host_gave_up else -1
-	game.apply_sync_state({"phase": MatchController.Phase.MATCH_END})
+	var state := {"phase": MatchController.Phase.MATCH_END}
+	if net.missed_result.get("winner") is int and net.missed_result.get("scores") is Array:
+		# The match was decided while we were away.
+		winner = net.missed_result["winner"]
+		state["scores"] = net.missed_result["scores"]
+	game.apply_sync_state(state)
 	_emit_event(&"match_ended", [winner, game.scores])

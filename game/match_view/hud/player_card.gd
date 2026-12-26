@@ -1,6 +1,6 @@
 class_name PlayerCard
 extends PanelContainer
-## One player's corner of the top bar: name, pen, round pips. Lights up on their turn.
+## One player's corner of the top bar: name, pen, score. Lights up on their turn.
 
 @export_range(0.0, 0.2, 0.005) var active_bob: float = 0.025
 ## Height of the player-colour strip while it is not their turn.
@@ -13,6 +13,8 @@ var _time: float = 0.0
 var _name_label := HudKit.label("", 26)
 var _pen_label := HudKit.label("", 22)
 var _pips := RoundPips.new()
+## Replaces the pips in game modes without a score target.
+var _score_label := HudKit.label("", 30, Style.YELLOW)
 
 
 func _ready() -> void:
@@ -26,6 +28,8 @@ func _ready() -> void:
 		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		column.add_child(label)
 	column.add_child(_pips)
+	_score_label.visible = false
+	column.add_child(_score_label)
 	_restyle()
 
 
@@ -36,7 +40,11 @@ func setup(player_name: String, pen_name: String, color: Color) -> void:
 	_restyle()
 
 
-func set_score(won: int, needed: int) -> void:
+## needed: points that win, drawn as pips. 0 = no target, shows "KOs 3" with the label instead.
+func set_score(won: int, needed: int, label: String = "") -> void:
+	_pips.visible = needed > 0
+	_score_label.visible = needed <= 0
+	_score_label.text = "%s %d" % [label, won]
 	_pips.set_score(won, needed)
 
 

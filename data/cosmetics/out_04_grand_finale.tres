@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CosmeticDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/core/defs/cosmetic_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"out_grand_finale"
+display_name = "Grand Finale"
+slot = 3
+color_source = 2
+color_token = "YELLOW"
+ring_out_style = 1
+ring_out_size = 1.8
+unlocked_by_default = false
+price_coins = 0
+price_gems = 100
+rarity = 3

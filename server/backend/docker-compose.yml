@@ -17,6 +17,7 @@ services:
   backend:
     build: .
     environment:
+      PENFIGHT_ENV: development  # public secrets and fake purchases: never deploy this
       DATABASE_URL: postgresql://penfight:penfight@postgres:5432/penfight
       PENFIGHT_ALLOCATOR: fake
     ports: ["127.0.0.1:8000:8000"]

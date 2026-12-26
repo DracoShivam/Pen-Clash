@@ -196,7 +196,12 @@ class MatchResultResponse(BaseModel):
 
 
 # --- Remote config ---
-ConfigValue = bool | int | float | str
+# NaN and infinity are not JSON, and one of them would break /v1/config for everyone.
+ConfigNumber = Annotated[float, Field(allow_inf_nan=False)]
+ConfigInteger = Annotated[int, Field(ge=-(2**53), le=2**53)]  # exact in the game's JSON
+ConfigValue = bool | ConfigInteger | ConfigNumber | Annotated[str, Field(max_length=1000)]
+# Travels in a response header, so plain characters only.
+ExperimentName = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,40}$")]
 ConfigSection = dict[Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,63}$")], ConfigValue]
 
 
@@ -209,20 +214,20 @@ class ConfigOverrides(Request):
 
 
 class ExperimentVariant(Request):
-    name: str = Field(min_length=1, max_length=40)
+    name: ExperimentName
     weight: int = Field(ge=0, le=100)
     overrides: ConfigOverrides = ConfigOverrides()
 
 
 class Experiment(Request):
-    name: str = Field(min_length=1, max_length=40)
+    name: ExperimentName
     variants: list[ExperimentVariant] = Field(min_length=1, max_length=10)
 
 
 class RemoteConfigUpdate(Request):
     expected_version: int = Field(ge=0, description="Version being replaced; 409 if stale")
     overrides: ConfigOverrides
-    experiments: list[Experiment] = []
+    experiments: list[Experiment] = Field(default=[], max_length=20)
     note: str = Field(default="", max_length=200)
 
 

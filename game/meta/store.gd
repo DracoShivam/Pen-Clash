@@ -1,22 +1,26 @@
 extends Node
 ## Autoload "Store": the only place that sells things.
 ## In-game items cost coins/gems through SaveGame; real-money products go through a
-## swappable StoreProvider (a mock for now).
+## swappable StoreProvider: a mock in debug builds, none in release builds until a real one is set.
 
 const PRODUCTS_DIR := "res://data/store"
 
 ## A real-money purchase ended. message is empty on success.
 signal product_finished(product: ProductDef, success: bool, message: String)
+## A restore ended; count = how many products the account owns.
+signal restore_finished(count: int)
 
 ## Every ProductDef in res://data/store/, in shop order.
 var products: Array[ProductDef] = []
 
 var _provider: StoreProvider
+## Fake purchases hand out paid items for free, so release builds must never accept them.
+var _allow_test_purchases: bool = OS.is_debug_build()
 
 
 func _ready() -> void:
 	_load_products()
-	set_provider(MockStoreProvider.new())
+	set_provider(MockStoreProvider.new() if _allow_test_purchases else StoreProvider.new())
 
 
 ## Swaps the real-money backend.
@@ -27,6 +31,12 @@ func set_provider(p: StoreProvider) -> void:
 	_provider = p
 	_provider.purchase_finished.connect(_on_purchase_finished)
 	_provider.restore_finished.connect(_on_restore_finished)
+
+
+## True when real-money products can be bought: a real provider is set, or this is a
+## debug build with the mock. The shop hides its COINS tab otherwise.
+func can_sell_products() -> bool:
+	return _provider.is_available() and (_allow_test_purchases or not _provider.is_test())
 
 
 ## True while purchases are fake.
@@ -44,6 +54,11 @@ func try_buy_pen(def: PenDef) -> bool:
 ## Buys a skin with coins/gems. False if already owned or too expensive.
 func try_buy_skin(def: SkinDef) -> bool:
 	return _try_buy(&"skin", def.id, def.price_coins, def.price_gems)
+
+
+## Buys a cosmetic with coins/gems. False if already owned or too expensive.
+func try_buy_cosmetic(def: CosmeticDef) -> bool:
+	return _try_buy(&"cosmetic", def.id, def.price_coins, def.price_gems)
 
 
 ## Buys an arena with coins. False if already owned or too expensive.
@@ -64,6 +79,9 @@ func get_product(id: StringName) -> ProductDef:
 ## Starts a real-money purchase. Listen to product_finished for the result.
 func buy_product(product: ProductDef) -> void:
 	_report(&"iap_attempt", &"product", product.id, {"test": is_test_store()})
+	if not can_sell_products():
+		_on_purchase_finished(product.id, false, "Store is not available")
+		return
 	_provider.purchase(product.id)
 
 
@@ -116,7 +134,9 @@ func _on_restore_finished(product_ids: Array[StringName]) -> void:
 		var product := get_product(id)
 		if product:
 			_grant_items(product)
+	SaveGame.save()
 	_report(&"iap_restore", &"product", &"", {"count": product_ids.size()})
+	restore_finished.emit(product_ids.size())
 
 
 func _grant_items(product: ProductDef) -> void:

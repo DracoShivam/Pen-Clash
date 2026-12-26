@@ -5,6 +5,15 @@ For designers and producers. The rules as built, and the open questions.
 ## In one paragraph
 Two players take turns flicking pens on a desk. Knock the other pen off the table to win the round. Win two rounds to win the match. The camera sits behind and above your pen, and everything is loud, inked and exaggerated.
 
+## Modes
+
+| Mode | How it is won |
+|---|---|
+| Duel | First to two rounds. A knock-out ends the round |
+| Knockout Rush | 90 seconds, 8 seconds per turn. Each knock-out scores and the pen returns after a second. Most knock-outs wins; a tie continues with growing knockback until someone leads |
+
+The mode is chosen on the arena screen. LAN games have no mode button yet.
+
 ## A turn
 You do one of two things:
 

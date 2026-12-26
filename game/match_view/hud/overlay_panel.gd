@@ -14,6 +14,8 @@ extends Control
 @export_range(0.0, 90.0, 1.0) var pen_sway_deg: float = 34.0
 
 const HERO_FONT_SIZE := 170
+const PEN_OVERHANG := 60.0
+const PEN_FILL := 0.8
 
 var _backdrop := HudBackdrop.new()
 var _column := VBoxContainer.new()
@@ -81,9 +83,9 @@ func add_title(text: String, fill: Color, font_size: int = 64, outline: int = St
 	_add(sticker, true)
 
 
-## The one headline of the screen: as big as fits, with the heavy outline.
+## The one headline of the screen: as big as fits, with the heavy outline. May have line breaks.
 func add_hero(text: String, fill: Color) -> void:
-	var width := HudKit.display_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, HERO_FONT_SIZE).x
+	var width := HudKit.display_font().get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, HERO_FONT_SIZE).x
 	var font_size := mini(HERO_FONT_SIZE, int(HERO_FONT_SIZE * hero_text_width / maxf(width, 1.0)))
 	add_title(text, fill, font_size, Style.OUTLINE_HERO)
 
@@ -105,6 +107,10 @@ func add_pen(pen: PenDef, skin: SkinDef) -> void:
 	stage.add_child(burst)
 	var preview := PenPreview.new()
 	preview.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Taller than the burst, so the pen pokes out of it without being cut off.
+	preview.offset_top = -PEN_OVERHANG
+	preview.offset_bottom = PEN_OVERHANG
+	preview.fill = PEN_FILL
 	preview.sway_deg = pen_sway_deg
 	stage.add_child(preview)
 	preview.show_pen(pen, skin)

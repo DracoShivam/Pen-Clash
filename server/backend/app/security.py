@@ -64,6 +64,12 @@ def read_access_token(secret: str, token: str) -> str:
     return claims["sub"]
 
 
+def match_secret(master_secret: str, match_id: str) -> str:
+    """The secret of one match's game server. It signs that match's tickets and result and
+    nothing else, so a stolen one is useless for any other match."""
+    return hmac_hex(master_secret, f"match:{match_id}".encode())
+
+
 def make_join_ticket(secret: str, match_id: str, player_id: str, seat: int, exp_unix: int) -> str:
     """`<exp_unix>.<hex hmac_sha256(secret, "match_id|player_id|seat|exp_unix")>`"""
     message = f"{match_id}|{player_id}|{seat}|{exp_unix}".encode()

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="GameModeDef" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://game/core/defs/game_mode_def.gd" id="1"]
+[ext_resource type="Script" path="res://game/core/defs/match_rules.gd" id="2"]
+
+[sub_resource type="Resource" id="rules"]
+script = ExtResource("2")
+turn_time = 8.0
+
+[resource]
+script = ExtResource("1")
+id = &"knockout_rush"
+display_name = "Knockout Rush"
+description = "90 seconds. Every knockout scores and the pen comes right back. Most knockouts wins."
+script_path = "res://game/core/match/modes/knockout_rush_mode.gd"
+rules_override = SubResource("rules")
+time_limit = 90.0
+max_turns = 60
+respawn_delay = 1.0

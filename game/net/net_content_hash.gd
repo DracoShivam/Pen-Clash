@@ -1,6 +1,6 @@
 class_name NetContentHash
 extends RefCounted
-## A fingerprint of all gameplay data (pens, arenas, rules, physics files). Two devices
+## A fingerprint of all gameplay data (pens, arenas, modes, rules, physics files). Two devices
 ## with different fingerprints would disagree about the match, so they refuse to play.
 ## Names, prices and colours do not count; live tuning does not either, because the
 ## host sends its live rules and physics with every match.
@@ -16,7 +16,7 @@ const COSMETIC_FIELDS: PackedStringArray = [
 ## Fingerprint of the data shipped in this build.
 static func compute() -> String:
 	var plain: Array = []
-	for list: Array in [Catalog.pens, Catalog.arenas]:
+	for list: Array in [Catalog.pens, Catalog.arenas, Catalog.modes]:
 		var entries: Array[String] = []
 		for resource: Resource in list:
 			entries.append(var_to_str(to_plain(resource)))
@@ -32,7 +32,8 @@ static func compute() -> String:
 static func to_plain(value: Variant) -> Variant:
 	if value is Array:
 		return (value as Array).map(to_plain)
-	if value is ObstaclePlacement or value is PenDef or value is ArenaDef or value is MatchRules or value is PhysicsTuning:
+	if value is ObstaclePlacement or value is PenDef or value is ArenaDef or value is GameModeDef \
+			or value is MatchRules or value is PhysicsTuning:
 		var out: Array = []
 		for property: Dictionary in (value as Resource).get_property_list():
 			var usage: int = property["usage"]

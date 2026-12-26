@@ -16,7 +16,7 @@ def get_catalog(
 ) -> Response:
     """Send the last ETag in If-None-Match to get an empty 304 when nothing changed."""
     etag = f'"{container.catalog.version}"'
-    if if_none_match == etag:
+    if if_none_match is not None and etag in if_none_match:  # also W/"..." and lists
         return Response(status_code=304, headers={"ETag": etag})
     return JSONResponse(container.catalog.raw, headers={"ETag": etag})
 

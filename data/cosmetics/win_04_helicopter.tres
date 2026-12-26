@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CosmeticDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/core/defs/cosmetic_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"win_helicopter"
+display_name = "Helicopter"
+slot = 4
+victory_style = 2
+victory_speed = 2.5
+victory_duration = 2.5
+unlocked_by_default = false
+price_coins = 1200
+price_gems = 0
+rarity = 3

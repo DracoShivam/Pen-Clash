@@ -7,6 +7,7 @@ from typing import Any
 
 from sqlalchemy import (
     JSON,
+    BigInteger,
     CheckConstraint,
     Double,
     ForeignKey,
@@ -73,8 +74,8 @@ class Wallet(Base):
     )
 
     player_id: Mapped[str] = mapped_column(ForeignKey("players.id"), primary_key=True)
-    coins: Mapped[int] = mapped_column(default=0)
-    gems: Mapped[int] = mapped_column(default=0)
+    coins: Mapped[int] = mapped_column(BigInteger, default=0)
+    gems: Mapped[int] = mapped_column(BigInteger, default=0)
 
 
 class LedgerEntry(Base):
@@ -89,8 +90,8 @@ class LedgerEntry(Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     player_id: Mapped[str] = mapped_column(ForeignKey("players.id"))
     currency: Mapped[str] = mapped_column(String(8))
-    delta: Mapped[int]
-    balance_after: Mapped[int]
+    delta: Mapped[int] = mapped_column(BigInteger)
+    balance_after: Mapped[int] = mapped_column(BigInteger)
     reason: Mapped[str] = mapped_column(String(32))
     reference: Mapped[str] = mapped_column(String(200))
     created_at: Mapped[float]
@@ -141,6 +142,8 @@ class Room(Base):
     status: Mapped[str] = mapped_column(String(12))  # open | matched | closed
     host_id: Mapped[str] = mapped_column(ForeignKey("players.id"), index=True)
     guest_id: Mapped[str | None] = mapped_column(ForeignKey("players.id"), index=True)
+    host_network: Mapped[str] = mapped_column(String(32))
+    guest_network: Mapped[str | None] = mapped_column(String(32))
     host_ready: Mapped[bool] = mapped_column(default=False)
     guest_ready: Mapped[bool] = mapped_column(default=False)
     match_id: Mapped[str | None] = mapped_column(ForeignKey("matches.id"))
@@ -154,6 +157,7 @@ class QueueTicket(Base):
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
     player_id: Mapped[str] = mapped_column(ForeignKey("players.id"), index=True)
     region: Mapped[str] = mapped_column(String(16))
+    network: Mapped[str] = mapped_column(String(32))  # keyed hash of the client address
     rating: Mapped[int]
     status: Mapped[str] = mapped_column(String(12))  # queued | matched | cancelled
     match_id: Mapped[str | None] = mapped_column(ForeignKey("matches.id"))
@@ -165,13 +169,17 @@ class Match(Base):
     __tablename__ = "matches"
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
-    status: Mapped[str] = mapped_column(String(12), index=True)  # live | finished | abandoned
+    # allocating -> live -> finished | abandoned (server died, overran or nobody came).
+    # cancelled = closed by us (restart, no server); nobody is blamed.
+    status: Mapped[str] = mapped_column(String(12), index=True)
     ranked: Mapped[bool]
     region: Mapped[str] = mapped_column(String(16))
     seat0_player_id: Mapped[str] = mapped_column(ForeignKey("players.id"), index=True)
     seat1_player_id: Mapped[str] = mapped_column(ForeignKey("players.id"), index=True)
-    host: Mapped[str] = mapped_column(String(255))
-    port: Mapped[int]
+    seat0_network: Mapped[str] = mapped_column(String(32), index=True)
+    seat1_network: Mapped[str] = mapped_column(String(32), index=True)
+    host: Mapped[str] = mapped_column(String(255), default="")  # empty while allocating
+    port: Mapped[int] = mapped_column(default=0)
     ticket_expires_at: Mapped[int]
     created_at: Mapped[float]
     finished_at: Mapped[float | None]

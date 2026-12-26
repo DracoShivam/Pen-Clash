@@ -12,6 +12,7 @@ Use it after changing a pen, an arena, the rules or the physics tuning.
 | `--matches=N` | 20 | Matches per ordered matchup (A vs B and B vs A are both played) |
 | `--pens=all` or ids | all | Comma-separated pen ids |
 | `--arena=id`, ids or `all` | first arena | Where to play |
+| `--mode=id` | duel | Game mode to play, e.g. `knockout_rush` (see docs/kb/game-modes.md) |
 | `--bot=easy/normal/hard` | normal | Who plays both seats. Also accepts the path of a draft `.tres` profile |
 | `--bot-b=id` | same as `--bot` | A different bot for player 2, to check that hard really beats easy |
 | `--out=folder` | tools/sim/results | Where the results go |

@@ -19,7 +19,7 @@ var time_scale: float = NORMAL_SPEED:
 	set(value):
 		time_scale = value
 		Engine.time_scale = value
-## The match being played, or null.
+## The match being played, or null. Cleared as soon as that match closes.
 var running_match: MatchController
 
 var _panel: CanvasLayer
@@ -34,7 +34,7 @@ func _ready() -> void:
 		return
 	if is_enabled():
 		set_process(true)
-		Events.match_started.connect(func(controller: MatchController) -> void: running_match = controller)
+		Events.match_started.connect(track_match)
 		if not OS.has_feature("editor"):
 			TuningTarget.apply_saved_overrides()
 		if Config.has_arg("tuning"):
@@ -46,6 +46,14 @@ func _ready() -> void:
 ## true when designer tools may be used in this build.
 func is_enabled() -> bool:
 	return not Config.is_headless() and (OS.is_debug_build() or Config.has_arg("dev"))
+
+
+## Remembers the match whose pens the tuning panel should list, until it leaves the tree.
+func track_match(controller: MatchController) -> void:
+	running_match = controller
+	var on_closed := _forget_match.bind(controller)
+	if not controller.tree_exiting.is_connected(on_closed):
+		controller.tree_exiting.connect(on_closed)
 
 
 ## true while the tuning drawer covers the lower part of the screen.
@@ -78,15 +86,10 @@ func restart_round() -> String:
 	if scene and scene.has_method("reset_positions"):
 		scene.call("reset_positions")
 		return "Pens are back at their spawns."
-	if not is_instance_valid(running_match):
+	if running_match == null:
 		return "No match is running."
-	if running_match.has_method("restart_round"):
-		running_match.call("restart_round")
-		return "Round restarted."
-	if App.has_method("start_match"):
-		App.call("start_match", running_match.config)
-		return "Match restarted."
-	return "This build cannot restart a match."
+	running_match.restart_round()
+	return "Round restarted."
 
 
 ## Adds test coins to the save. Returns a message for the designer.
@@ -95,6 +98,11 @@ func give_coins() -> String:
 		return "No save system in this build."
 	SaveGame.call("add_coins", CHEAT_COINS)
 	return "+%d coins." % CHEAT_COINS
+
+
+func _forget_match(closed: MatchController) -> void:
+	if running_match == closed:
+		running_match = null
 
 
 func _process(_delta: float) -> void:

@@ -9,7 +9,8 @@ from collections.abc import AsyncIterator
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
+from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 
@@ -17,7 +18,12 @@ from app.api import admin, auth, catalog, config, economy, internal, matchmaking
 from app.config import Settings
 from app.container import Container
 from app.errors import ApiError, envelope
-from app.middleware import BodyLimitMiddleware, RateLimitMiddleware, RequestContextMiddleware
+from app.middleware import (
+    BodyLimitMiddleware,
+    ConcurrencyMiddleware,
+    RateLimitMiddleware,
+    RequestContextMiddleware,
+)
 from app.models import Base
 from app.observability import log, log_event, setup_logging
 from app.schemas import ErrorResponse
@@ -32,13 +38,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         # Alembic migrations replace this before the first schema change in production.
         Base.metadata.create_all(container.engine)
+        await run_in_threadpool(container.close_orphaned_matches)
         sweeper = asyncio.create_task(_sweep_forever(container))
+        if not settings.is_production:
+            log.warning("INSECURE %s MODE: public secrets, fake purchases", settings.env.upper())
         log_event("started", env=settings.env, catalog=container.catalog.version)
         yield
         sweeper.cancel()
         with contextlib.suppress(asyncio.CancelledError):
             await sweeper
-        await run_in_threadpool(container.allocator.shutdown)
+        await run_in_threadpool(container.stop_game_servers)
         container.engine.dispose()
         log_event("stopped")
 
@@ -58,6 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.include_router(module.router)
 
     # Last added = outermost.
+    app.add_middleware(ConcurrencyMiddleware, limit=settings.max_concurrent_requests)
     app.add_middleware(BodyLimitMiddleware, max_bytes=settings.max_body_bytes)
     app.add_middleware(RateLimitMiddleware, container=container)
     app.add_middleware(RequestContextMiddleware, container=container)
@@ -79,9 +89,10 @@ def _add_error_handlers(app: FastAPI) -> None:
     async def _api_error(_request: Request, error: ApiError) -> JSONResponse:
         return JSONResponse(envelope(error.code, error.message), error.status, error.headers)
 
+    @app.exception_handler(PoolTimeoutError)
     @app.exception_handler(OperationalError)
-    async def _database_error(_request: Request, error: OperationalError) -> JSONResponse:
-        """Lock timeouts, deadlocks, lost connections: rolled back, so safe to retry."""
+    async def _database_error(_request: Request, error: SQLAlchemyError) -> JSONResponse:
+        """Lock timeouts, deadlocks, lost or no free connections: rolled back, so safe to retry."""
         log.error("database_error", exc_info=error)
         body = envelope("database_busy", "Please try again")
         return JSONResponse(body, 503, {"Retry-After": "1"})

@@ -2,13 +2,13 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path
+from fastapi import APIRouter, Depends
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from app.container import Container
-from app.deps import ContainerDep, signed_body
+from app.deps import ContainerDep, MatchId, signed_body
 from app.schemas import MatchResultRequest, MatchResultResponse
 from app.services import matches
 
@@ -25,7 +25,7 @@ router = APIRouter(prefix="/internal", tags=["internal"])
     },
 )
 async def report_result(
-    match_id: Annotated[str, Path(max_length=64)],
+    match_id: MatchId,
     body: Annotated[bytes, Depends(signed_body)],
     container: ContainerDep,
 ) -> MatchResultResponse:

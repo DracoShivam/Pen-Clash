@@ -3,9 +3,9 @@ extends UiScreen
 
 ## Picture id, heading, text. Edit the wording here.
 const STEPS: Array = [
-	[&"aim", "1. AIM", "Orbit the camera to pick a flick direction. Your pen stays how it lies: flick it sideways to sweep, end-first to spear."],
-	[&"power", "2. PULL", "Drag down like a bow. More pull, more power. Let go to flick!"],
-	[&"spin", "3. SPIN", "Slide the pull sideways to flick near one end. Big spin, a bit less distance."],
+	[&"aim", "1. AIM", "Drag to orbit the camera: that is the angle your flick goes. The pen stays how it lies, so hit it side-on to sweep or end-on to spear."],
+	[&"spin", "2. FLICK POINT", "Slide the finger along the pen strip. Middle flicks fly straight, flicks near an end spin like a helicopter."],
+	[&"power", "3. PULL", "Drag the PULL! knob down like a bow. More pull, more power. Let go to flick!"],
 	[&"move", "4. OR MOVE", "Tap MOVE to pick your pen up and drop it anywhere, same facing. You must attack next turn."],
 	[&"win", "5. KNOCK 'EM OFF", "Fall off the table and you lose the round. Stay on, stay loud."],
 ]

@@ -1,7 +1,8 @@
 extends Node3D
 ## Free-play test bench: no turns, no timer, no winner. AIM is the flick direction, FACING
-## is how the pen lies; the two are independent, exactly like in a match. Uses the real Arena, PenBody
-## and Feel, so whatever feels right here is what ships.
+## is how the pen lies and FLICK POINT where along the pen the finger hits, exactly like in a match.
+## Uses a real MatchController that is set up but never started, so pens, arena, cosmetics and
+## Feel behave as in the game while no turn, timer or score ever runs.
 ## Launch: tools/play.sh <arena> <p1> <p2> sandbox, or run sandbox.tscn (F6).
 
 enum DragMode { SHOOT, MOVE }
@@ -24,6 +25,8 @@ const START_POWER := 70.0
 const BROADSIDE_DEG := 90.0
 const READOUT_SIZE := 22
 
+var _match: MatchController
+## Shortcuts into _match.
 var _arena: Arena
 var _pens: Array[PenBody] = []
 var _pen_defs: Array[PenDef] = []
@@ -32,7 +35,7 @@ var _active: int = 0
 var _drag_mode: DragMode = DragMode.SHOOT
 var _grabbed: PenBody
 var _orbiting: bool = false
-## What REPEAT replays: {"player", "yaw", "power", "spin", "spots": [[position, yaw], ...]}.
+## What REPEAT replays: {"player", "yaw", "power", "point", "spots": [[position, yaw], ...]}.
 var _last_shot: Dictionary = {}
 
 @onready var _world: Node3D = %World
@@ -42,7 +45,7 @@ var _last_shot: Dictionary = {}
 @onready var _aim: HSlider = %Aim
 @onready var _facing: HSlider = %Facing
 @onready var _power: HSlider = %Power
-@onready var _spin: HSlider = %Spin
+@onready var _flick_point: HSlider = %FlickPoint
 @onready var _arrow := FlatShapeMesh.new()
 
 
@@ -70,7 +73,7 @@ func fire() -> void:
 	var spots: Array = []
 	for pen in _pens:
 		spots.append([pen.global_position, pen.get_yaw()])
-	_last_shot = {"player": _active, "yaw": deg_to_rad(_aim.value), "power": _power.value / 100.0, "spin": _spin.value, "spots": spots}
+	_last_shot = {"player": _active, "yaw": deg_to_rad(_aim.value), "power": _power.value / 100.0, "point": _flick_point.value, "spots": spots}
 	_launch(_last_shot)
 
 
@@ -88,10 +91,11 @@ func repeat_last_shot() -> void:
 	_launch(_last_shot)
 
 
-## Sets up a classic flick with the active pen: facing relative to the aim, and spin (-1..1).
-func apply_preset(facing_from_aim_deg: float, spin: float) -> void:
+## Sets up a classic flick with the active pen: facing relative to the aim, and
+## flick point (-1 = tail end, 0 = middle, 1 = tip end).
+func apply_preset(facing_from_aim_deg: float, flick_point: float) -> void:
 	_facing.value = rad_to_deg(wrapf(deg_to_rad(_aim.value + facing_from_aim_deg), -PI, PI))
-	_spin.value = spin
+	_flick_point.value = flick_point
 
 
 ## Points the flick (not the pen) at the other pen.
@@ -102,9 +106,9 @@ func aim_at_opponent() -> void:
 
 func _launch(shot: Dictionary) -> void:
 	var shooter := _pens[int(shot["player"])]
-	shooter.launch(shot["yaw"], shot["power"], 1.0, shot["spin"])
+	shooter.launch(shot["yaw"], shot["power"], 1.0, shot["point"])
 	Events.pen_launched.emit(shooter.player_index, shot["power"])
-	_recorder.begin(shooter, _pens[1 - shooter.player_index], shot["power"], shot["spin"])
+	_recorder.begin(shooter, _pens[1 - shooter.player_index], shot["point"])
 	_readout.text = "..."
 
 
@@ -163,17 +167,16 @@ func _rebuild() -> void:
 	_recorder.cancel()
 	_last_shot = {}
 	_grabbed = null
-	for child in _world.get_children():
-		_world.remove_child(child)
-		child.queue_free()
-	_pens.clear()
-	_arena = Arena.build(_arena_def)
-	_world.add_child(_arena)
-	for i in PLAYER_COUNT:
-		var pen := PenBody.new()
-		pen.setup(_pen_defs[i], i, _pen_defs[i].default_skin, Config.physics, _arena)
-		_world.add_child(pen)
-		_pens.append(pen)
+	if _match:
+		_world.remove_child(_match)
+		_match.queue_free()
+	_match = MatchController.new()
+	_world.add_child(_match)
+	_match.setup(App.make_config(App.MODE_SANDBOX, _pen_defs[0], _pen_defs[1], _arena_def))
+	_arena = _match.arena
+	_pens = _match.pens
+	# Lets Feel find the pens (trails, speed lines, cosmetics) without starting any turns.
+	Events.match_started.emit(_match)
 	reset_positions()
 	_select(_active)
 
@@ -203,7 +206,7 @@ func _process(_delta: float) -> void:
 	_facing.editable = _can_flick()
 	_facing.set_value_no_signal(rad_to_deg(_pens[_active].get_yaw()))
 	(%FacingLabel as Label).text = "FACING %d" % roundi(_facing.value)
-	(%SpinLabel as Label).text = "SPIN %+.2f" % _spin.value
+	(%FlickPointLabel as Label).text = "FLICK POINT %+.2f" % _flick_point.value
 	(%AimLabel as Label).text = "AIM %d" % roundi(_aim.value)
 	(%PowerLabel as Label).text = "POWER %d%%" % roundi(_power.value)
 	_camera.drawer_open = DevTools.is_panel_open()
@@ -276,17 +279,17 @@ func _can_flick() -> bool:
 	return not _pens[_active].is_out and _pens[_active].is_settled()
 
 
-## The arrow leaves from the point being flicked: off-centre when there is spin.
+## The arrow runs through the flick point and starts where that line leaves the pen.
 func _draw_arrow() -> void:
 	var pen := _pens[_active]
 	_arrow.visible = _can_flick()
 	if not _arrow.visible:
 		return
 	var direction := Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(_aim.value))
-	var right := direction.cross(Vector3.UP)
 	var spine := pen.get_forward() * pen.def.length * 0.5
-	var start := pen.global_position + direction * maxf(absf(spine.dot(direction)), pen.def.radius)
-	start += right * absf(spine.dot(right)) * _spin.value
+	var offset := spine * _flick_point.value
+	var to_edge := maxf(absf(spine.dot(direction)) - offset.dot(direction), pen.def.radius)
+	var start := pen.global_position + offset + direction * to_edge
 	start.y = ARROW_HEIGHT
 	var length := maxf(arrow_length * _power.value / 100.0, ARROW_MIN_LENGTH)
 	_arrow.begin()

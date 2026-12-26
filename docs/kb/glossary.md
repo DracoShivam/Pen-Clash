@@ -15,12 +15,15 @@ For everyone. One meaning per word, in docs, code and conversation.
 | Facing | The direction the tip points on the table. Separate from the flick direction. |
 | Flick | An attack: a flick point, a direction and a power. |
 | Flick point | Where along the pen the finger hits: tail, middle or tip. Stored as `spin`, -1 to 1. |
+| Cosmetic | A style item (trail, hit effect, idle animation, ring-out effect, victory pose). Looks only. |
+| Game mode | The rules for scoring and winning, such as Duel or Knockout Rush. |
 | Glide | How far a pen slides before friction stops it. |
 | Hit-stop | The tiny freeze when a hit lands. |
 | Impact frame | The full-screen two-tone comic flash on big hits. |
 | INK PUNK | The art style. See `docs/STYLE.md`. |
 | Knockback | Extra arcade shove on a hit, on top of normal collision. |
 | Opening protection | On the first turn of a round nobody can be knocked out. |
+| Loadout | What a pen wears: one skin and up to five cosmetics. |
 | Phase | The match's current step: IDLE, INTRO, AIMING, RESOLVING, ROUND_END, MATCH_END. |
 | Pull / power | How far the bow is drawn, from 0 to 1. |
 | Puppet | A pen on a network client: it copies the host's pen and does no physics of its own. |

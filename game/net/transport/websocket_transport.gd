@@ -17,3 +17,8 @@ func open_client(address: String, port: int) -> MultiplayerPeer:
 	var url := address if address.contains("://") else "ws://%s:%d" % [address, port]
 	last_error = peer.create_client(url)
 	return peer if last_error == OK else null
+
+
+## Behind a load balancer every player has its address: raise max_strangers_per_address there.
+func get_peer_address(peer: MultiplayerPeer, peer_id: int) -> String:
+	return (peer as WebSocketMultiplayerPeer).get_peer_address(peer_id)

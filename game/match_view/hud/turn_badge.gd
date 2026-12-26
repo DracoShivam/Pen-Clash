@@ -10,6 +10,7 @@ var _timer_box := PanelContainer.new()
 var _timer := HudKit.label("", 46)
 var _turn := HudKit.label("", 28)
 var _shown_second: int = 0
+var _turn_number: int = 1
 
 
 func _ready() -> void:
@@ -40,7 +41,13 @@ func _ready() -> void:
 
 
 func set_turn(turn_number: int) -> void:
-	_turn.text = "TURN %d" % turn_number
+	_turn_number = turn_number
+	set_status("")
+
+
+## Text of the sticker, e.g. a match clock. Empty shows the turn number.
+func set_status(status: String) -> void:
+	_turn.text = status if status != "" else "TURN %d" % _turn_number
 
 
 ## Seconds left. Pass a negative number when nobody is on the clock.

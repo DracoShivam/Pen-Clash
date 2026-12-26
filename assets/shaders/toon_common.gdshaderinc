@@ -37,13 +37,35 @@ float halftone_distance(vec2 pixel, float spacing) {
 	return length(fract(grid) - 0.5) * 1.4142 / hand_wobble(floor(grid));
 }
 
+// Mixes two palette colours the way light does, with the same result under every renderer:
+// the Compatibility renderer (web builds) hands shaders sRGB colours, the others linear ones.
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+vec3 to_linear(vec3 c) {
+	return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045)));
+}
+vec3 to_srgb(vec3 c) {
+	return mix(1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, c * 12.92, lessThan(c, vec3(0.0031308)));
+}
+vec3 mix_tones(vec3 a, vec3 b, float amount) {
+	return to_srgb(mix(to_linear(a), to_linear(b), amount));
+}
+// That renderer also adds a shadow-casting sun in a second pass, where shadow + (lit - shadow)
+// does not add up to lit. So nothing is emitted there and light() paints the whole colour.
+#define TOON_EMISSION vec3(0.0)
+#else
+vec3 mix_tones(vec3 a, vec3 b, float amount) {
+	return mix(a, b, amount);
+}
+#define TOON_EMISSION toon_shadow_tone
+#endif
+
 // A macro because Godot only allows varyings to be written inside fragment() itself.
 #define TOON_SURFACE(colour) \
 	toon_lit_tone = colour; \
-	toon_shadow_tone = mix(colour, shade_color, shade_amount); \
+	toon_shadow_tone = mix_tones(colour, shade_color, shade_amount); \
 	toon_dot = halftone_distance(FRAGCOORD.xy, halftone_size * VIEWPORT_SIZE.y / REFERENCE_HEIGHT); \
 	ALBEDO = vec3(1.0); \
-	EMISSION = toon_shadow_tone; \
+	EMISSION = TOON_EMISSION; \
 	ROUGHNESS = 1.0
 
 void light() {
@@ -56,8 +78,13 @@ void light() {
 		// Dots of the lit colour that shrink the deeper we go into the shadow.
 		float dot_radius = 0.85 * clamp(1.0 - depth / max(halftone_reach, 0.001), 0.0, 1.0);
 		float band = max(in_light, step(toon_dot, dot_radius));
-		DIFFUSE_LIGHT += (toon_lit_tone - toon_shadow_tone) * band;
 		float gloss = dot(NORMAL, normalize(LIGHT + VIEW));
-		SPECULAR_LIGHT += (specular_color - toon_lit_tone) * step(1.0 - specular_size, gloss) * in_light * step(0.001, specular_size);
+		float highlight = step(1.0 - specular_size, gloss) * in_light * step(0.001, specular_size);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		DIFFUSE_LIGHT += to_linear(mix(mix(toon_shadow_tone, toon_lit_tone, band), specular_color, highlight));
+#else
+		DIFFUSE_LIGHT += (toon_lit_tone - toon_shadow_tone) * band;
+		SPECULAR_LIGHT += (specular_color - toon_lit_tone) * highlight;
+#endif
 	}
 }

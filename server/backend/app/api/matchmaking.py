@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Path
 
-from app.deps import ContainerDep, PlayerDep, SessionDep
+from app.deps import ClientNetwork, ContainerDep, PlayerDep, PlayerIdDep, SessionDep
 from app.schemas import (
     CurrentMatchResponse,
     QueueTicketResponse,
@@ -16,65 +16,65 @@ from app.services import matches
 
 router = APIRouter(prefix="/v1", tags=["matchmaking"])
 
-RoomCode = Annotated[str, Path(min_length=6, max_length=6)]
-TicketId = Annotated[str, Path(min_length=32, max_length=32)]
+RoomCode = Annotated[str, Path(pattern=r"^[A-Za-z0-9]{6}$")]
+TicketId = Annotated[str, Path(pattern=r"^[0-9a-f]{32}$")]
 
 
 @router.post("/rooms")
 def create_room(
-    body: RegionRequest, player: PlayerDep, container: ContainerDep, db: SessionDep
+    body: RegionRequest, network: ClientNetwork, player_id: PlayerIdDep, container: ContainerDep
 ) -> RoomResponse:
-    return container.matchmaker.create_room(db, player.id, body.region)
+    return container.matchmaker.create_room(player_id, network, body.region)
 
 
 @router.get("/rooms/{code}")
 def get_room(
-    code: RoomCode, player: PlayerDep, container: ContainerDep, db: SessionDep
+    code: RoomCode, player_id: PlayerIdDep, container: ContainerDep
 ) -> RoomResponse:
     """Poll about once a second. `allocation` appears when both players are ready."""
-    return container.matchmaker.get_room(db, player.id, code)
+    return container.matchmaker.get_room(player_id, code)
 
 
 @router.post("/rooms/{code}/join")
 def join_room(
-    code: RoomCode, player: PlayerDep, container: ContainerDep, db: SessionDep
+    code: RoomCode, network: ClientNetwork, player_id: PlayerIdDep, container: ContainerDep
 ) -> RoomResponse:
-    return container.matchmaker.join_room(db, player.id, code)
+    return container.matchmaker.join_room(player_id, network, code)
 
 
 @router.post("/rooms/{code}/leave", status_code=204)
-def leave_room(code: RoomCode, player: PlayerDep, container: ContainerDep, db: SessionDep) -> None:
-    container.matchmaker.leave_room(db, player.id, code)
+def leave_room(code: RoomCode, player_id: PlayerIdDep, container: ContainerDep) -> None:
+    container.matchmaker.leave_room(player_id, code)
 
 
 @router.post("/rooms/{code}/ready")
 def set_ready(
-    code: RoomCode, body: ReadyRequest, player: PlayerDep, container: ContainerDep, db: SessionDep
+    code: RoomCode, body: ReadyRequest, player_id: PlayerIdDep, container: ContainerDep
 ) -> RoomResponse:
-    return container.matchmaker.set_ready(db, player.id, code, body.ready)
+    return container.matchmaker.set_ready(player_id, code, body.ready)
 
 
 @router.post("/matchmaking/tickets")
 def join_queue(
-    body: RegionRequest, player: PlayerDep, container: ContainerDep, db: SessionDep
+    body: RegionRequest, network: ClientNetwork, player_id: PlayerIdDep, container: ContainerDep
 ) -> QueueTicketResponse:
-    return container.matchmaker.enqueue(db, player.id, body.region)
+    return container.matchmaker.enqueue(player_id, network, body.region)
 
 
 @router.get("/matchmaking/tickets/{ticket_id}")
 def poll_queue(
-    ticket_id: TicketId, player: PlayerDep, container: ContainerDep, db: SessionDep
+    ticket_id: TicketId, player_id: PlayerIdDep, container: ContainerDep
 ) -> QueueTicketResponse:
     """Poll about once a second: polling is also the heartbeat that keeps the place in
     the queue. WebSocket or push delivery can be added later with the same body."""
-    return container.matchmaker.poll(db, player.id, ticket_id)
+    return container.matchmaker.poll(player_id, ticket_id)
 
 
 @router.delete("/matchmaking/tickets/{ticket_id}", status_code=204)
 def leave_queue(
-    ticket_id: TicketId, player: PlayerDep, container: ContainerDep, db: SessionDep
+    ticket_id: TicketId, player_id: PlayerIdDep, container: ContainerDep
 ) -> None:
-    container.matchmaker.cancel(db, player.id, ticket_id)
+    container.matchmaker.cancel(player_id, ticket_id)
 
 
 @router.get("/matches/current")

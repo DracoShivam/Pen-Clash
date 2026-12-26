@@ -1,6 +1,6 @@
 class_name ShotRecorder
 extends Node
-## Measures one sandbox shot: how fast, how far, how much spin, how hard, and who fell off.
+## Measures one sandbox shot: how fast, how far, how much it turned, how hard, and who fell off.
 
 ## Everything has stopped (or the shot took too long). text is ready to display.
 signal finished(text: String)
@@ -10,7 +10,7 @@ var _victim: PenBody
 var _shooter_start: Vector3
 var _victim_start: Vector3
 var _launch_speed: float = 0.0
-var _spin: float = 0.0
+var _flick_point: float = 0.0
 ## Total turning of the shooter in radians, whichever way it goes.
 var _turned: float = 0.0
 var _peak_strength: float = 0.0
@@ -25,14 +25,14 @@ func _ready() -> void:
 	Events.impact.connect(_on_impact)
 
 
-## Call right after launching. power01 and spin are what the shot was launched with.
-func begin(shooter: PenBody, victim: PenBody, power01: float, spin: float) -> void:
+## Call right after launching. flick_point is what the shot was launched with (-1..1).
+func begin(shooter: PenBody, victim: PenBody, flick_point: float) -> void:
 	_shooter = shooter
 	_victim = victim
 	_shooter_start = shooter.global_position
 	_victim_start = victim.global_position
-	_launch_speed = shooter.def.launch_speed(power01, spin)
-	_spin = spin
+	_launch_speed = shooter.linear_velocity.length()
+	_flick_point = flick_point
 	_turned = 0.0
 	_peak_strength = 0.0
 	_hits = 0
@@ -68,9 +68,9 @@ func _describe() -> String:
 	var hit := "MISS"
 	if _hits > 0:
 		hit = "HIT %d%%%s" % [roundi(_peak_strength * 100.0), " TIP" if _tip_hit else ""]
-	return "SPEED %.1f   TRAVEL %.1f   TIME %.1fs\nSPIN %+.2f   ROTATIONS %.1f\n%s   KNOCKBACK %.1f   RING-OUT %s" % [
+	return "SPEED %.1f   TRAVEL %.1f   TIME %.1fs\nFLICK POINT %+.2f   ROTATIONS %.1f\n%s   KNOCKBACK %.1f   RING-OUT %s" % [
 		_launch_speed, _flat_distance(_shooter, _shooter_start), _elapsed,
-		_spin, _turned / TAU,
+		_flick_point, _turned / TAU,
 		hit, _flat_distance(_victim, _victim_start), _ring_out_text()]
 
 

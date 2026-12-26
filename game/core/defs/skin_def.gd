@@ -10,6 +10,9 @@ extends Resource
 @export var accent: Color = Style.YELLOW
 ## Optional pattern laid over the primary colour (stripes, dots, graffiti...).
 @export var pattern: Texture2D
+## Extras included with this skin (a trail, a hit effect...), at most one per slot. The pen
+## uses them while it wears the skin, unless the player equips something else in that slot.
+@export var bundled_cosmetics: Array[CosmeticDef] = []
 
 @export_group("Store")
 @export var unlocked_by_default: bool = true

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CosmeticDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/core/defs/cosmetic_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hit_dead_ink"
+display_name = "Dead Ink"
+slot = 1
+color_source = 2
+color_token = "PAPER"
+hit_shape = 5
+hit_words = PackedStringArray("WRECKED!", "R.I.P!", "DOOMED!")
+unlocked_by_default = false
+price_coins = 0
+price_gems = 80
+rarity = 3

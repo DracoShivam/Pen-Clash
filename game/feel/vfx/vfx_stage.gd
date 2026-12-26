@@ -14,9 +14,21 @@ const POPUP_MARGIN := Vector2(0.24, 0.16)
 ## Popups float above the hit so they do not hide it (share of screen height).
 const POPUP_LIFT := 0.13
 const RING_THICK_STRENGTH := 0.12
+## Cosmetic bursts are built on first use and rarely overlap.
+const COSMETIC_POOL_SIZE := 2
+## Ring-out bursts compared with the strongest hit: number of shapes and their size.
+const CONFETTI_COUNT := 2.0
+const CONFETTI_SIZE := 0.7
+const CONFETTI_SPEED := 17.0
+const INK_BOMB_COUNT := 0.8
+const INK_BOMB_SIZE := 2.4
+const INK_BOMB_SPEED := 12.0
+const RING_OUT_SPREAD := 60.0
 
 var _bursts: Array[StickerBurst] = []
 var _dusts: Array[StickerBurst] = []
+## Bursts for equipped cosmetics, by shape name.
+var _cosmetic_bursts: Dictionary[StringName, Array] = {}
 var _rings: Array[ShockRing] = []
 var _popups: Array[ComicPopup] = []
 var _trails: Array[PenTrail] = []
@@ -72,11 +84,13 @@ func speed_lines(power: float, color: Color, duration: float) -> void:
 
 
 ## Stars, bolts and splats flying along the hit, plus the ring on the table.
-func impact_burst(info: ImpactInfo, colors: Array[Color]) -> void:
+## cosmetic = the attacker's hit effect, null for the standard one.
+func impact_burst(info: ImpactInfo, colors: Array[Color], cosmetic: CosmeticDef = null) -> void:
 	var feel := Config.feel
-	var count := roundi(feel.particles_at_max * info.strength)
+	var amount := cosmetic.hit_count if cosmetic != null else 1.0
+	var count := roundi(feel.particles_at_max * info.strength * amount)
 	if count > 0:
-		var burst: StickerBurst = _take(&"burst", _bursts)
+		var burst := _take_hit_burst(cosmetic)
 		var direction := (info.direction + Vector3.UP * 0.9).normalized()
 		burst.fire(info.position + Vector3.UP * 0.15, direction, 35.0 if info.is_tip_hit else 75.0, count,
 			feel.particle_size * lerpf(0.6, 1.2, info.strength), lerpf(5.0, 22.0, info.strength), colors)
@@ -108,14 +122,33 @@ func ring_out_banner(text: String, color: Color, duration: float) -> void:
 	_banner.slam(text, color, duration, get_viewport().get_visible_rect().size, _font)
 
 
+## Extra show for a pen going over the edge with a ring-out cosmetic. POOF adds nothing here.
+func ring_out_burst(world: Vector3, cosmetic: CosmeticDef, colors: Array[Color]) -> void:
+	var count := Config.feel.particles_at_max * cosmetic.ring_out_size
+	var size := Config.feel.particle_size * cosmetic.ring_out_size
+	match cosmetic.ring_out_style:
+		CosmeticDef.RingOutStyle.CONFETTI:
+			var slips: Array[ArrayMesh] = [VfxShapes.sticker_mesh(VfxShapes.paper_slip())]
+			_take_cosmetic_burst(&"confetti", slips).fire(world, Vector3.UP, RING_OUT_SPREAD, roundi(count * CONFETTI_COUNT),
+				size * CONFETTI_SIZE, CONFETTI_SPEED, colors)
+		CosmeticDef.RingOutStyle.INK_BOMB:
+			var splats := _hit_meshes(CosmeticDef.HitShape.SPLATS)
+			_take_cosmetic_burst(&"ink_bomb", splats).fire(world, Vector3.UP, RING_OUT_SPREAD, roundi(count * INK_BOMB_COUNT),
+				size * INK_BOMB_SIZE, INK_BOMB_SPEED, colors)
+
+
 func cancel_ring_out() -> void:
 	_banner.stop()
 	_frame.visible = false
+	for kind: StringName in [&"confetti", &"ink_bomb"]:
+		for burst: StickerBurst in _cosmetic_bursts.get(kind, []):
+			burst.stop()
 
 
-func trail(pen: PenBody, player_index: int) -> void:
+## cosmetic = the pen's trail item (null = standard ribbon), color = its main colour.
+func trail(pen: PenBody, player_index: int, cosmetic: CosmeticDef = null, color: Color = Style.player_color(player_index)) -> void:
 	if player_index >= 0 and player_index < _trails.size():
-		_trails[player_index].follow(pen, Style.player_color(player_index))
+		_trails[player_index].follow(pen, color, cosmetic, Style.player_color(player_index))
 
 
 ## Removes everything at once (scene change).
@@ -131,6 +164,9 @@ func clear() -> void:
 		trail_node.stop()
 	for burst: StickerBurst in _bursts + _dusts:
 		burst.stop()
+	for pool: Array in _cosmetic_bursts.values():
+		for burst: StickerBurst in pool:
+			burst.stop()
 
 
 ## Screen position of a world point; the middle of the screen without a camera.
@@ -139,6 +175,37 @@ func to_screen(world: Vector3) -> Vector2:
 	if camera == null or camera.is_position_behind(world):
 		return get_viewport().get_visible_rect().size * 0.5
 	return camera.unproject_position(world)
+
+
+func _take_hit_burst(cosmetic: CosmeticDef) -> StickerBurst:
+	if cosmetic == null or cosmetic.hit_shape == CosmeticDef.HitShape.CLASSIC:
+		return _take(&"burst", _bursts)
+	var shape_name: String = CosmeticDef.HitShape.find_key(cosmetic.hit_shape)
+	return _take_cosmetic_burst(StringName(shape_name), _hit_meshes(cosmetic.hit_shape))
+
+
+## meshes are only used the first time a kind is needed.
+func _take_cosmetic_burst(kind: StringName, meshes: Array[ArrayMesh]) -> StickerBurst:
+	if not _cosmetic_bursts.has(kind):
+		var pool: Array = []
+		for i in COSMETIC_POOL_SIZE:
+			pool.append(_new_burst(meshes))
+		_cosmetic_bursts[kind] = pool
+	return _take(kind, _cosmetic_bursts[kind])
+
+
+## New hit shape: add it to CosmeticDef.HitShape, then draw it here.
+static func _hit_meshes(shape: CosmeticDef.HitShape) -> Array[ArrayMesh]:
+	match shape:
+		CosmeticDef.HitShape.BOLTS:
+			return [VfxShapes.sticker_mesh(VfxShapes.bolt())]
+		CosmeticDef.HitShape.SPLATS:
+			return [VfxShapes.sticker_mesh(VfxShapes.blob(7, 0.45, 0.35, 3)), VfxShapes.sticker_mesh(VfxShapes.blob(9, 0.45, 0.4, 5))]
+		CosmeticDef.HitShape.HEARTS:
+			return [VfxShapes.sticker_mesh(VfxShapes.heart())]
+		CosmeticDef.HitShape.SKULLS:
+			return [VfxShapes.sticker_mesh(VfxShapes.skull(), VfxShapes.skull_face())]
+	return [VfxShapes.sticker_mesh(VfxShapes.star(5, 0.45))]
 
 
 func _take(kind: StringName, pool: Array) -> Variant:

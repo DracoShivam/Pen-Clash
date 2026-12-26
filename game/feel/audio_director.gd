@@ -3,6 +3,8 @@ extends Node
 ## Names, files and volumes live in data/feel/sfx_library.tres; no code needed to swap a sound.
 
 const LIBRARY_PATH := "res://data/feel/sfx_library.tres"
+## Master volume in the web build (decibels). Leaves room for several loud hits at once.
+const WEB_HEADROOM_DB := -5.0
 const BUS_SFX := &"SFX"
 const BUS_MUSIC := &"Music"
 ## Most sounds that can play at once; the oldest is cut when exceeded.
@@ -20,6 +22,7 @@ var _music: AudioStreamPlayer
 var _music_id: StringName = &""
 var _music_fade: Tween
 var _loops: Dictionary[StringName, AudioStreamPlayer] = {}
+var _known_coins: int = 0
 
 
 func _ready() -> void:
@@ -37,6 +40,8 @@ func _ready() -> void:
 	_apply_saved_volumes()
 	Events.ui_sound.connect(_on_ui_sound)
 	Events.item_unlocked.connect(func(_item_id: StringName) -> void: play_sfx(&"unlock"))
+	_known_coins = SaveGame.get_coins()
+	Events.coins_changed.connect(_on_coins_changed)
 
 
 ## Plays a sound once. volume_db is added to the library's volume, pitch multiplies.
@@ -160,6 +165,13 @@ func _apply_saved_volumes() -> void:
 	set_bus_volume(BUS_MUSIC, float(SaveGame.call(&"get_setting", "music_volume", 1.0)))
 
 
+## Coins going up jingle; spending already has its own button and unlock sounds.
+func _on_coins_changed(total: int) -> void:
+	if total > _known_coins:
+		play_sfx(&"coin")
+	_known_coins = total
+
+
 func _on_ui_sound(kind: StringName) -> void:
 	play_sfx(StringName("ui_" + kind))
 
@@ -174,6 +186,10 @@ static func _ensure_bus(bus: StringName) -> void:
 
 
 ## Keeps big pile-ups of hits loud without crackling on phone speakers.
+## Browsers play sounds directly and skip bus effects, so the web build is turned down instead.
 static func _ensure_master_limiter() -> void:
+	if OS.has_feature("web"):
+		AudioServer.set_bus_volume_db(0, WEB_HEADROOM_DB)
+		return
 	if AudioServer.get_bus_effect_count(0) == 0:
 		AudioServer.add_bus_effect(0, AudioEffectHardLimiter.new())

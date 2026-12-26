@@ -10,6 +10,7 @@ const PROP_LAYER := 4
 const RELAYED_EVENTS: Array[StringName] = [
 	&"round_started", &"turn_started", &"sudden_death_started", &"pen_launched", &"pen_repositioned",
 	&"impact", &"pen_ring_out", &"pen_fell", &"pen_rescued", &"resolve_finished", &"round_ended", &"match_ended",
+	&"score_changed", &"pen_respawned",
 ]
 
 var net: Node

@@ -13,12 +13,13 @@ State at the end of the first build, 2026-12-26. Rules: `docs/STYLE.md`. Values:
 | Backdrop | Pass | Blue and paper only, one muted orange pencil per side, no floating decoration. Book page lines are still thin and may shimmer on a phone |
 | Match HUD | Pass | Active card filled, inactive navy with a player strip; slingshot, meter, pen selector and flick finger are on-model |
 | Aim helpers | Pass | Sweep lane, spin arrow and finger inked and readable on the blue, desk and green tables that were shot |
-| Results overlay | Pass | YOU WIN! leads |
-| Impact VFX | Pass in the feel lab | The strong popup covers the contact point for about half a second. Not captured during a live match |
+| Results overlay | Pass | Headline, winner's pen on a boiling burst, score |
+| Impact VFX | Pass | Checked frame by frame in recorded bot matches: the popup floats above the hit, pens stay visible |
+| Cosmetics (trails, hit effects, idle, K.O., win) | Pass | Four hit effects shot in the feel lab; two trails, two K.O. effects and one win pose seen in recorded matches. The other items were not viewed |
 | Main menu, pen select, shop, how to play | Pass | Main menu is the reference screen |
 | Arena select | Pass | Mini-map uses the real hazard, emblem and prop colours |
 | Settings, locker | Pass | |
-| LAN lobby | Pass (first page) | The seated versus / READY page was not screenshotted |
+| LAN lobby | Pass | Both pages shot; the second seat was filled by a test script, not a real second phone |
 | Sandbox, feel lab | Pass | Neutral paper buttons, one yellow hero |
 | Tuning panel | Pass | Dense but readable; small type is acceptable for a tool |
 
@@ -61,13 +62,23 @@ All in `/private/tmp/claude-501/s/799064986344/scratchpad/ad/` (temporary folder
 | Result | `m5.png` | `m10.png` |
 | Impact | `lab.png` | `lab11.png` |
 
+### Second pass (12:06 to 12:20)
+
+- Sweep lane is navy with paper chevrons, so any pen reads on it; YELLOW is kept for power, RED for leaving the table.
+- New `InkBurst` widget: a starburst that flips between a few drawings, like hand animation. Used on the title, pen card and result screens.
+- Title: the hero pen shoots in with overshoot. Result: the winner's pen in 3D; long winner names break onto two lines.
+- Stickers shrink when they get close to the camera, so K.O. confetti no longer fills the screen.
+- Lobby: neutral arrows, YELLOW READY. Locker: cosmetic tiles are no longer cut at the left edge.
+- Aspect ratios 9:16 and 9:20 checked for title, pen select, match HUD and result: nothing clipped. Notches were not simulated.
+
+After screenshots: `c15.png` (lane), `c16.png` (title, pen select, lobby), `c17.png` and `c18.png` (aspect ratios, result), `c20.png` and `c21.png` (cosmetics, shop, mode picker), `ov2.png` (whole match).
+
 ## Remaining visual debt, in priority order
 
-1. Look at everything on a real phone: small HUD text, halftone size, outline weight, and the stencil halo on Android GPUs (only checked on a Mac).
-2. The yellow sweep lane runs under the opponent, so a yellow pen (Bumblebee, the usual mirror-match opponent) reads poorly there. Stop the solid lane just before the opponent, or draw only its edges beyond the contact star.
+1. Look at everything on a real phone: small HUD text, halftone size, outline weight, notches, and the stencil halo on Android GPUs (only checked on a Mac).
+2. Web build: the pen halo uses the stencil buffer; check it in the Compatibility renderer.
 3. Several unlockable skins use raspberry or aqua as the main colour. Ring and halo still show the owner, but the pen body can suggest the other player.
-4. In-match impacts: check that the strong popup does not hide the pens; reduce its size or raise it if it does.
+4. View the remaining cosmetics in a match.
 5. Fewer, fatter page lines on the backdrop books.
-6. Screenshot the seated lobby page (versus cards, READY).
-7. Wide spin arrow overlaps the start of the sweep lane at high power.
-8. Fewer, larger mini-map pens; they are hard to read on the biggest table.
+6. Wide spin arrow touches the start of the sweep lane at high power.
+7. Larger pens on the arena mini-map.

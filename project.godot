@@ -38,6 +38,7 @@ window/handheld/orientation=1
 
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+window/stretch/aspect.web="keep_width"
 
 [editor_plugins]
 

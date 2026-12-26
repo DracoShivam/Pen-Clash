@@ -19,7 +19,7 @@ static func create(skin_def: SkinDef, is_chosen: bool, on_pressed: Callable) -> 
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(100, 82)
+	custom_minimum_size = Vector2(100, UiKit.MIN_TOUCH)
 	focus_mode = Control.FOCUS_NONE
 	for state: String in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
 		add_theme_stylebox_override(state, StyleBoxEmpty.new())

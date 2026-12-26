@@ -41,7 +41,7 @@ func _draw() -> void:
 			_arrow(center + Vector2(0, 8 + pull * 34.0), Vector2.DOWN)
 		&"spin":
 			_pen(center - Vector2(0, 18), _time * 5.0, Style.PINK)
-			_arrow(center + Vector2(wave * 44.0, 50), Vector2(signf(cos(_time * CYCLE_SPEED)), 0))
+			_arrow(center + Vector2(wave * 44.0, 50), Vector2.UP)
 		&"move":
 			draw_circle(center + Vector2(wave * 38.0, 40), 20.0, Style.INK)
 			_pen(center + Vector2(wave * 38.0, -pull * 14.0), 0.5, Style.PINK)

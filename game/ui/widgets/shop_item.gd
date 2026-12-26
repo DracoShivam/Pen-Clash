@@ -26,7 +26,7 @@ func _init() -> void:
 ## Shows this button on the right.
 func set_buy_button(button: PunkButton) -> void:
 	UiKit.clear(_button_slot)
-	button.custom_minimum_size = Vector2(BUY_WIDTH, 76)
+	button.custom_minimum_size = Vector2(BUY_WIDTH, UiKit.MIN_TOUCH)
 	button.pop_delay = -1.0
 	_button_slot.add_child(button)
 

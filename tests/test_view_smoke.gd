@@ -169,3 +169,85 @@ func _drag(input: TurnInput, from: Vector2, relative: Vector2, with_touch: bool 
 	input._unhandled_input(e)
 	if with_touch:
 		_touch(input, from + relative, false)
+
+
+func test_pausing_mid_pull_does_not_jam_the_bow() -> void:
+	var view := await _spawn_match_on_human_turn()
+	var input: TurnInput = view.get_node("TurnInput")
+	var knob := _knob_position(view)
+	_touch(input, knob, true)
+	check(input.is_pulling(), "the bow is held")
+	view.on_back()
+	check(not input.is_pulling(), "pausing lets go of the bow")
+	check_near(input.power01, 0.0, 0.001, "and fires nothing")
+	view.on_back()
+	_touch(input, knob, true)
+	check(input.is_pulling(), "the bow can be grabbed again after resuming")
+	_close(view)
+	await wait_physics(2)
+
+
+func test_losing_focus_pauses_offline_but_not_online() -> void:
+	var view := await _spawn_match_on_human_turn()
+	var input: TurnInput = view.get_node("TurnInput")
+	var hud: MatchHud = view.get_node("MatchHud")
+	_touch(input, _knob_position(view), true)
+	view.config.mode = &"lan_host"
+	view.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	check(not input.is_pulling() and not get_tree().paused, "online: only the touches are dropped")
+	view.config.mode = &"bot"
+	view.notification(NOTIFICATION_APPLICATION_PAUSED)
+	check(hud.is_pause_open() and get_tree().paused, "offline: the match pauses")
+	view.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	view.on_back()
+	check(not get_tree().paused, "a second notification must not stack a second pause")
+	_close(view)
+	await wait_physics(2)
+
+
+func test_preview_redraws_only_when_the_flick_changes() -> void:
+	var view := await _spawn_match_on_human_turn()
+	var preview: AimPreview = view.get_node("AimPreview")
+	var me := view.match_controller.get_pen(0)
+	var other := view.match_controller.get_pen(1)
+	check(preview.needs_redraw(me, other, 0.5, 0.5, 0.3), "first time")
+	check(not preview.needs_redraw(me, other, 0.5, 0.5, 0.3), "same flick again")
+	check(preview.needs_redraw(me, other, 0.5, 0.6, 0.3), "more power")
+	other.place(other.global_position + Vector3(0.5, 0.0, 0.0), other.get_yaw())
+	check(preview.needs_redraw(me, other, 0.5, 0.6, 0.3), "the opponent moved")
+	_close(view)
+	await wait_physics(2)
+
+
+func test_preview_range_matches_the_physics() -> void:
+	var view := await _spawn_match_on_human_turn()
+	var pen := view.match_controller.get_pen(0)
+	for degrees: float in [0.0, 35.0, 90.0, 200.0]:
+		var yaw := pen.get_yaw() + deg_to_rad(degrees)
+		var lever := FlickMath.lever(0.8, pen.get_yaw(), yaw)
+		check_near(lever, pen.flick_lever(yaw, 0.8), 0.001, "twist at %d degrees" % degrees)
+		check_near(FlickMath.travel(pen, 0.7, lever), pen.predicted_travel_distance(0.7, pen.flick_lever(yaw, 0.8)), 0.001, "range")
+	_close(view)
+	await wait_physics(2)
+
+
+func test_pause_button_is_thumb_sized() -> void:
+	check(MatchHud.PAUSE_BUTTON_SIZE.x >= 88.0 and MatchHud.PAUSE_BUTTON_SIZE.y >= 88.0, "at least 88 px")
+
+
+func _spawn_match_on_human_turn() -> MatchView:
+	var view := _spawn_match()
+	var input: TurnInput = view.get_node("TurnInput")
+	check(await wait_until(func() -> bool: return input.mode == TurnInput.Mode.AIM, 900), "no human turn")
+	await wait_physics(4)
+	return view
+
+
+func _knob_position(view: MatchView) -> Vector2:
+	var handle: PullHandle = view.find_children("*", "PullHandle", true, false)[0]
+	return handle.global_position + Vector2(handle.size.x * 0.5, PullHandle.KNOB_Y)
+
+
+func _close(view: MatchView) -> void:
+	get_tree().paused = false
+	view.queue_free()

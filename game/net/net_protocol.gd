@@ -5,7 +5,7 @@ extends RefCounted
 ## The full message table is documented in server/README.md.
 
 ## Bump whenever messages or match logic change in a way old builds cannot play with.
-const VERSION := 1
+const VERSION := 2
 const GAME_ID := "pen-fight"
 
 const MAX_NAME_LENGTH := 14
@@ -76,6 +76,35 @@ static func get_dict(data: Dictionary, key: String) -> Dictionary:
 	return data[key] if data.get(key) is Dictionary else {}
 
 
+## An array field, or [] when it is missing or something else.
+static func get_array(data: Dictionary, key: String) -> Array:
+	return data[key] if data.get(key) is Array else []
+
+
+## Client: is this a match state it can show? Even a host can send nonsense.
+static func is_valid_state(state: Dictionary) -> bool:
+	for key: String in ["phase", "round", "turn", "player"]:
+		if not state.get(key) is int:
+			return false
+	if not MatchController.Phase.values().has(state["phase"]) or not is_finite_number(state.get("time")):
+		return false
+	for key: String in ["scores", "attacks"]:
+		var list := get_array(state, key)
+		if list.size() != MatchConfig.PLAYER_COUNT or not list.all(func(n: Variant) -> bool: return n is int):
+			return false
+	return state.get("mode", {}) is Dictionary
+
+
+## Client: do these arguments fit that signal of the Events bus?
+static func fits_signal(bus: Object, signal_name: StringName, args: Array) -> bool:
+	for info: Dictionary in bus.get_signal_list():
+		if info["name"] == String(signal_name):
+			var wanted: Array = info["args"]
+			return wanted.size() == args.size() and range(args.size()).all(func(i: int) -> bool:
+				return wanted[i]["type"] in [TYPE_NIL, typeof(args[i])])
+	return false
+
+
 ## Cleans a player name typed on another device (length, control characters, blanks).
 static func clean_name(raw: Variant, fallback: String) -> String:
 	if not raw is String:
@@ -119,6 +148,19 @@ static func check_turn(sender_seat: int, current_player: int, is_aiming: bool) -
 	if sender_seat != current_player:
 		return "It is not your turn."
 	return ""
+
+
+## Client: labels a command with the turn it was aimed in.
+static func stamp_turn(command: Dictionary, round_index: int, turn_number: int) -> Dictionary:
+	command["round"] = round_index
+	command["turn"] = turn_number
+	return command
+
+
+## Host: was this command aimed in the turn being played now? A shot held up by a bad
+## connection must not fire in a later turn, when the table looks different.
+static func is_for_turn(command: Dictionary, round_index: int, turn_number: int) -> bool:
+	return is_same(command.get("round"), round_index) and is_same(command.get("turn"), turn_number)
 
 
 static func is_finite_number(value: Variant) -> bool:

@@ -26,8 +26,8 @@ class Catalog:
         raw = json.loads(path.read_text(encoding="utf-8"))
         items: dict[str, dict[str, Any]] = {}
         kinds: dict[str, str] = {}
-        for kind in ("pens", "skins", "arenas"):
-            for item in raw[kind]:
+        for kind in ("pens", "skins", "arenas", "cosmetics"):
+            for item in raw.get(kind, []):
                 items[item["id"]] = item
                 kinds[item["id"]] = kind
         products = {product["id"]: product for product in raw["products"]}

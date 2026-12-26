@@ -15,6 +15,7 @@ from typing import Protocol
 from app.config import Settings
 from app.errors import ApiError
 from app.observability import log_event
+from app.security import match_secret
 
 TERMINATE_TIMEOUT_S = 3.0
 # The child sees only what it needs: never the database URL, JWT secret or admin token.
@@ -42,8 +43,8 @@ class GameServerAllocator(Protocol):
 
     def active_count(self) -> int: ...
 
-    def shutdown(self) -> None:
-        """Stops everything this backend instance started."""
+    def shutdown(self) -> list[str]:
+        """Stops everything this backend instance started; returns those matches."""
         ...
 
 
@@ -93,9 +94,11 @@ class LocalProcessAllocator:
                 for match_id, server in self._servers.items()
                 if server.process.poll() is not None or now >= server.stop_at
             }
-            self._stop(list(gone.values()))
+        # Can take seconds, so not under the lock: new matches must be able to start.
+        self._stop(list(gone.values()))
+        with self._lock:
             for match_id in gone:
-                del self._servers[match_id]
+                self._servers.pop(match_id, None)
         for match_id, server in gone.items():
             log_event("game_server_stopped", match_id=match_id, exit_code=server.process.returncode)
         return list(gone)
@@ -103,10 +106,12 @@ class LocalProcessAllocator:
     def active_count(self) -> int:
         return len(self._servers)
 
-    def shutdown(self) -> None:
+    def shutdown(self) -> list[str]:
         with self._lock:
+            stopped = list(self._servers)
             self._stop(list(self._servers.values()))
             self._servers.clear()
+        return stopped
 
     def _spawn(self, match_id: str, port: int) -> subprocess.Popen[bytes]:
         settings = self._settings
@@ -121,7 +126,7 @@ class LocalProcessAllocator:
             f"--backend-url={settings.backend_url}",
         ]
         environment = {key: os.environ[key] for key in CHILD_ENV_ALLOWLIST if key in os.environ}
-        environment["PENFIGHT_SERVER_SECRET"] = settings.server_secret
+        environment["PENFIGHT_SERVER_SECRET"] = match_secret(settings.server_secret, match_id)
         log_dir = Path(settings.game_server_log_dir)
         log_dir.mkdir(parents=True, exist_ok=True)
         try:
@@ -204,8 +209,10 @@ class FakeAllocator:
     def active_count(self) -> int:
         return len(self.active)
 
-    def shutdown(self) -> None:
+    def shutdown(self) -> list[str]:
+        stopped = list(self.active)
         self.active.clear()
+        return stopped
 
 
 class _StubAllocator:
@@ -226,7 +233,8 @@ class AgonesAllocator(_StubAllocator):
       status.address and status.ports[0].port. state == "UnAllocated" means no capacity.
     release: the game server calls SDK.Shutdown() after posting its result; delete the
       GameServer as a fallback. reap: list GameServers in Unhealthy/Shutdown state.
-    PENFIGHT_SERVER_SECRET comes from a Kubernetes Secret on the Fleet template.
+    PENFIGHT_SERVER_SECRET must be this match's `match_secret()`: send it with the
+      allocation (annotation), never put the master secret on the Fleet template.
     """
 
     name = "agones"

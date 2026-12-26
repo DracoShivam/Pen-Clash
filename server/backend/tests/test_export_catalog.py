@@ -70,8 +70,17 @@ def test_reads_values_defaults_and_tricky_strings(project):
     }  # fmt: skip
     assert (catalog["pens"][1]["price_coins"], catalog["pens"][1]["rarity"]) == (7, "Rare")
     assert catalog["products"][0]["grants_item_ids"] == ["a", "remove_ads"]
-    assert catalog["skins"] == catalog["arenas"] == []  # missing folders are fine
+    assert catalog["skins"] == catalog["arenas"] == catalog["cosmetics"] == []  # missing folders are fine
     assert catalog["rewards"] == {"coins_win": 50, "coins_loss": 15, "coins_per_ring_out": 10}
+
+
+def test_cosmetics_carry_their_slot(project):
+    item = '[gd_resource]\n\n[resource]\nid = &"hearts"\nslot = 1\nprice_coins = 300\n'
+    write(project / "data/cosmetics/hearts.tres", item)
+    assert export(project).returncode == 0
+    path = project / "catalog.json"
+    assert json.loads(path.read_text())["cosmetics"][0]["slot"] == "hit_effect"
+    assert Catalog.load(path).item("hearts")["price_coins"] == 300
 
 
 def test_version_follows_the_content(project):

@@ -12,12 +12,17 @@ func _build() -> void:
 	body.add_child(Logo.new())
 	body.add_child(_make_showcase())
 	body.add_child(_make_buttons())
+	var notice: String = SaveGame.take_notice()
+	if notice != "":
+		App.toast(notice)
 
 
 ## Nothing behind the main menu: back leaves the game (as Android expects).
+## In a browser quitting would only freeze the page, so back does nothing there.
 func on_back() -> void:
 	SaveGame.save()
-	get_tree().quit()
+	if not OS.has_feature("web"):
+		get_tree().quit()
 
 
 func _make_header_button() -> PunkButton:
@@ -68,7 +73,9 @@ func _make_buttons() -> Control:
 	column.add_child(versus)
 	var modes := HBoxContainer.new()
 	modes.add_child(_mode_button("PASS & PLAY", &"PaperButton", _start.bind(App.MODE_HOTSEAT), 0.06, -1.5))
-	modes.add_child(_mode_button("LAN BATTLE", &"GhostButton", App.goto.bind(App.LOBBY_SCENE), 0.1, -1.0))
+	# Browsers cannot host a game or use UDP, so the web build has no LAN mode.
+	if not OS.has_feature("web"):
+		modes.add_child(_mode_button("LAN BATTLE", &"GhostButton", App.goto.bind(App.LOBBY_SCENE), 0.1, -1.0))
 	column.add_child(modes)
 	var extras := HBoxContainer.new()
 	extras.add_child(_small_button("LOCKER", "locker", 0.14, -1.0))
@@ -90,7 +97,7 @@ func _mode_button(caption: String, variation: StringName, action: Callable, dela
 func _small_button(caption: String, screen: String, delay: float, tilt: float) -> PunkButton:
 	var button := _mode_button(caption, &"GhostButton", App.goto.bind("res://game/ui/screens/%s.tscn" % screen), delay, tilt)
 	button.add_theme_font_size_override(&"font_size", 36)
-	button.custom_minimum_size.y = 76
+	button.custom_minimum_size.y = UiKit.MIN_TOUCH
 	return button
 
 

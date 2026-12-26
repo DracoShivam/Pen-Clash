@@ -30,6 +30,8 @@ var _next_frame_at: float = 0.0
 var _jingles_free_at: float = 0.0
 ## Changes with every match opened or closed, so late jingles of an old match are dropped.
 var _match_serial: int = 0
+## What each player's pen wears in this match, by player index.
+var _loadouts: Array[Loadout] = []
 var _charge_tick: int = 0
 var _charge_power: float = 0.0
 var _charge_spin: float = 0.0
@@ -146,22 +148,26 @@ func _show_impact(info: ImpactInfo, is_pen_hit: bool) -> void:
 	if info.kind == &"land":
 		_stage.dust(info.position, info.strength)
 		return
-	var colors: Array[Color] = [player_color, Style.YELLOW, Style.PAPER]
-	_stage.impact_burst(info, colors)
+	var cosmetic := _get_cosmetic(info.attacker_index, CosmeticDef.Slot.HIT_EFFECT)
+	var spark_color := _cosmetic_color(cosmetic, info.attacker_index, Style.YELLOW)
+	var colors: Array[Color] = [player_color, spark_color, Style.PAPER]
+	_stage.impact_burst(info, colors, cosmetic)
 	var frame_threshold := feel.impact_frame_tip_threshold if info.is_tip_hit else feel.impact_frame_threshold
 	if is_pen_hit and info.strength >= frame_threshold:
 		_impact_frame(info.position, player_color if info.is_tip_hit else feel.impact_frame_color_a)
 	if feel.popups_enabled and info.strength >= feel.popup_min_strength and _now >= _next_popup_at:
 		_next_popup_at = _now + feel.popup_min_gap
-		_popup(info, player_color, is_pen_hit)
+		_popup(info, player_color, is_pen_hit, cosmetic)
 
 
-func _popup(info: ImpactInfo, player_color: Color, is_pen_hit: bool) -> void:
+func _popup(info: ImpactInfo, player_color: Color, is_pen_hit: bool, cosmetic: CosmeticDef) -> void:
 	var feel := Config.feel
 	var tier := _tier(info.strength)
 	var words: PackedStringArray = [feel.popup_words_weak, feel.popup_words_medium, feel.popup_words_strong][tier]
 	if not is_pen_hit:
 		words = feel.popup_words_prop
+	elif cosmetic != null and not cosmetic.hit_words.is_empty():
+		words = cosmetic.hit_words
 	elif info.is_tip_hit:
 		words = feel.popup_words_tip
 	if words.is_empty():
@@ -231,7 +237,8 @@ func _on_pen_launched(player_index: int, power01: float) -> void:
 	if _stage == null or pen == null:
 		return
 	if feel.trail_duration > 0.0:
-		_stage.trail(pen, player_index)
+		var cosmetic := _get_cosmetic(player_index, CosmeticDef.Slot.TRAIL)
+		_stage.trail(pen, player_index, cosmetic, _cosmetic_color(cosmetic, player_index, Style.player_color(player_index)))
 	if feel.speed_lines_enabled and power01 >= feel.speed_lines_min_power:
 		_stage.speed_lines(power01, Style.player_color(player_index), feel.speed_lines_duration)
 
@@ -261,6 +268,7 @@ func _on_pen_ring_out(player_index: int, position: Vector3) -> void:
 	Audio.play_sfx(&"fall_whistle")
 	if _stage != null:
 		_impact_frame(position, Style.YELLOW)
+		_show_ring_out_cosmetic(player_index, position)
 		if feel.popups_enabled:
 			_stage.ring_out_banner(feel.ring_out_text, Style.player_color(1 - player_index), feel.ko_slowmo_duration)
 
@@ -290,7 +298,18 @@ func _on_pen_fell(player_index: int) -> void:
 	Audio.play_sfx(&"floor_crash")
 	var pen := _get_pen(player_index)
 	if _stage != null and pen != null:
-		_stage.dust(pen.global_position, 1.0)
+		var cosmetic := _get_cosmetic(player_index, CosmeticDef.Slot.RING_OUT_EFFECT)
+		_stage.dust(pen.global_position, cosmetic.ring_out_size if cosmetic != null else 1.0)
+
+
+## The pen that goes over the edge shows its own effect.
+func _show_ring_out_cosmetic(player_index: int, position: Vector3) -> void:
+	var cosmetic := _get_cosmetic(player_index, CosmeticDef.Slot.RING_OUT_EFFECT)
+	if cosmetic == null:
+		return
+	var color := _cosmetic_color(cosmetic, player_index, Style.PAPER)
+	var colors: Array[Color] = [color, Style.player_color(player_index), Style.PAPER]
+	_stage.ring_out_burst(position, cosmetic, colors)
 
 
 # --- Match flow --------------------------------------------------------------------
@@ -298,6 +317,7 @@ func _on_pen_fell(player_index: int) -> void:
 func _on_match_started(match_controller: MatchController) -> void:
 	reset()
 	_match = match_controller
+	_read_loadouts(match_controller.config)
 	_match_serial += 1
 	_jingles_free_at = 0.0
 	if not _match.tree_exiting.is_connected(_on_match_closed):
@@ -309,6 +329,7 @@ func _on_match_closed(closed: MatchController) -> void:
 	if closed != _match:
 		return
 	_match = null
+	_loadouts.clear()
 	_match_serial += 1
 	_jingles_free_at = 0.0
 	reset()
@@ -333,9 +354,17 @@ func _on_round_ended(winner_index: int, _scores: PackedInt32Array) -> void:
 
 ## Slow-mo is left to run out by itself, so the winning knock-out keeps its moment.
 func _on_match_ended(winner_index: int, _scores: PackedInt32Array) -> void:
+	_play_victory_pose(winner_index)
 	Audio.stop_music()
 	_play_jingle(&"match_lose" if _is_local_defeat(winner_index) else &"match_win", MATCH_JINGLE_HOLD)
 	_after_jingles(func() -> void: Audio.play_music(MUSIC_MENU))
+
+
+func _play_victory_pose(winner_index: int) -> void:
+	var cosmetic := _get_cosmetic(winner_index, CosmeticDef.Slot.VICTORY_POSE)
+	var pen := _get_pen(winner_index)
+	if cosmetic != null and pen != null and pen.visual != null and pen.visual.has_method(&"play_victory"):
+		pen.visual.call(&"play_victory", cosmetic)
 
 
 ## true when someone on this device played and none of them won.
@@ -380,6 +409,24 @@ func _is_active() -> bool:
 
 func _get_pen(player_index: int) -> PenBody:
 	return _match.get_pen(player_index) if is_instance_valid(_match) else null
+
+
+func _read_loadouts(config: MatchConfig) -> void:
+	_loadouts.clear()
+	if config != null:
+		for player_index in config.pens.size():
+			_loadouts.append(config.get_loadout(player_index))
+
+
+## The item a player's pen wears in a slot, or null for the standard effect.
+func _get_cosmetic(player_index: int, slot: CosmeticDef.Slot) -> CosmeticDef:
+	if player_index < 0 or player_index >= _loadouts.size():
+		return null
+	return _loadouts[player_index].get_cosmetic(slot)
+
+
+func _cosmetic_color(cosmetic: CosmeticDef, player_index: int, standard: Color) -> Color:
+	return cosmetic.resolve_color(player_index, _loadouts[player_index].skin) if cosmetic != null else standard
 
 
 func _vibrate(strength: float) -> void:

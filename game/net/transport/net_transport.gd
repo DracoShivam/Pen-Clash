@@ -29,6 +29,11 @@ func open_client(_address: String, _port: int) -> MultiplayerPeer:
 	return null
 
 
+## Network address of a connected client, "" when unknown (used to limit junk connections).
+func get_peer_address(_peer: MultiplayerPeer, _peer_id: int) -> String:
+	return ""
+
+
 ## Pushes queued packets out right now (used for the goodbye message before closing).
 func flush(_peer: MultiplayerPeer) -> void:
 	pass

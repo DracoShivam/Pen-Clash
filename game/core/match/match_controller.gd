@@ -1,12 +1,13 @@
 class_name MatchController
 extends Node3D
 ## Owns one match: builds the arena and pens, runs the turn state machine, applies
-## TurnCommands, decides round and match winners. Works headless (no camera/UI needed).
+## TurnCommands. Works headless (no camera/UI needed).
 ##
 ##   IDLE -> INTRO -> AIMING -> RESOLVING -> (AIMING | ROUND_END) -> INTRO ... -> MATCH_END
 ##
 ## All timing runs in _physics_process, so results do not depend on the frame rate.
-## Rule decisions live in TurnRules; this class only sequences them.
+## The GameMode decides who scores and when it is over, TurnRules what is a legal move;
+## this class only sequences them.
 
 enum Phase { IDLE, INTRO, AIMING, RESOLVING, ROUND_END, MATCH_END }
 
@@ -20,7 +21,6 @@ signal turn_timed_out(player_index: int)
 ## A shot hit MatchRules.max_resolve_time and was cut short.
 signal resolve_timed_out()
 
-const PLAYER_COUNT := 2
 const HUMAN_CONTROLLER_PATH := "res://game/match_view/human_controller.gd"
 const REMOTE_CONTROLLER_PATH := "res://game/net/remote_controller.gd"
 ## A rescued pen is moved inward in steps this long (units) until it touches nothing.
@@ -29,11 +29,13 @@ const PEN_SEPARATION_PATH := "res://game/core/physics/pen_separation.gd"
 
 var config: MatchConfig
 var rules: MatchRules
+## Decides scoring, round ends and winners (MatchConfig.game_mode).
+var game_mode: GameMode
 var physics: PhysicsTuning
 var arena: Arena
 var pens: Array[PenBody] = []
 var controllers: Array[PlayerController] = []
-var scores: PackedInt32Array = PackedInt32Array([0, 0])
+var scores: PackedInt32Array = []
 var phase: Phase = Phase.IDLE
 var round_index: int = 0
 ## 1-based, counts turns within the current round.
@@ -44,13 +46,13 @@ var authoritative: bool = true
 ## true during the opening turns in which nobody can be knocked out (MatchRules.no_knockout_turns).
 var is_knockout_protected: bool = false
 
-var _attacks_since_reposition: PackedInt32Array = [0, 0]
+var _attacks_since_reposition: PackedInt32Array = []
 ## Physics tick each pen went out on, -1 while it is on the table.
-var _out_ticks: PackedInt64Array = [-1, -1]
-var _has_fallen: Array[bool] = [false, false]
+var _out_ticks: PackedInt64Array = []
+var _has_fallen: Array[bool] = []
 ## Where each pen was, and how it was turned, when it went over the edge.
-var _exit_spots: PackedVector3Array = [Vector3.ZERO, Vector3.ZERO]
-var _exit_yaws: PackedFloat64Array = [0.0, 0.0]
+var _exit_spots: PackedVector3Array = []
+var _exit_yaws: PackedFloat64Array = []
 ## What the current player is aiming; fired for them if their time runs out.
 var _live_aim_yaw: float = 0.0
 var _live_aim_spin: float = 0.0
@@ -71,16 +73,18 @@ var _separation: GDScript
 ## so changing the world's gravity as well would apply it twice.
 func setup(p_config: MatchConfig) -> void:
 	config = p_config
-	rules = config.rules if config.rules else Config.rules
+	rules = config.get_rules()
 	physics = config.physics if config.physics else Config.physics
 	authoritative = config.authoritative
+	_size_player_lists(MatchConfig.PLAYER_COUNT)
+	game_mode = GameMode.create(config.game_mode if config.game_mode else Catalog.default_mode(), self)
 	if ResourceLoader.exists(PEN_SEPARATION_PATH):
 		_separation = load(PEN_SEPARATION_PATH)
 	arena = Arena.build(config.arena if config.arena else Catalog.default_arena())
 	add_child(arena)
-	for i in PLAYER_COUNT:
+	for i in scores.size():
 		_add_pen(i)
-	for i in PLAYER_COUNT:
+	for i in pens.size():
 		var controller := _create_controller(config.controllers[i])
 		controllers.append(controller)
 		controller.bind(self, i)
@@ -92,6 +96,7 @@ func setup(p_config: MatchConfig) -> void:
 ## Begins round 1. On a network client this only announces the match: play is driven
 ## by apply_sync_state().
 func start() -> void:
+	game_mode.on_match_start()
 	Events.match_started.emit(self)
 	if authoritative:
 		_start_round()
@@ -104,6 +109,16 @@ func restart_round() -> void:
 	if phase == Phase.AIMING:
 		controllers[current_player].end_turn()
 	_start_round()
+
+
+func _size_player_lists(player_count: int) -> void:
+	scores.resize(player_count)
+	_attacks_since_reposition.resize(player_count)
+	_out_ticks.resize(player_count)
+	_out_ticks.fill(-1)
+	_has_fallen.resize(player_count)
+	_exit_spots.resize(player_count)
+	_exit_yaws.resize(player_count)
 
 
 func _add_pen(index: int) -> void:
@@ -183,27 +198,44 @@ func get_opponent_index(player_index: int) -> int:
 
 ## Winner of the round that just ended: player index, or -1 for a draw / still playing.
 func get_round_winner() -> int:
-	return TurnRules.round_winner(_out_ticks)
+	return game_mode.round_winner()
+
+
+## Physics tick each pen went over the edge on, -1 = on the table.
+func get_out_ticks() -> PackedInt64Array:
+	return _out_ticks
+
+
+func is_any_pen_out() -> bool:
+	return _out_ticks.count(-1) < _out_ticks.size()
+
+
+## For game modes: gives a player points and tells everyone.
+func award_points(player_index: int, points: int = 1) -> void:
+	scores[player_index] += points
+	Events.score_changed.emit(scores)
 
 
 ## Current sudden-death knockback multiplier.
 func rage_multiplier() -> float:
-	return rules.rage_for_turn(turn_number)
+	return game_mode.knockback_multiplier(turn_number)
 
 
 # --- State machine ----------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
 	if not authoritative:
-		# Only keeps the HUD countdown smooth between host updates.
+		# Only keeps the HUD countdowns smooth between host updates.
 		if phase == Phase.AIMING:
 			turn_time_left = maxf(turn_time_left - delta, 0.0)
+		_tick_mode(delta)
 		return
 	_phase_time += delta
+	_tick_mode(delta)
 	match phase:
 		Phase.INTRO:
 			if _phase_time >= rules.intro_time:
-				_begin_turn(TurnRules.first_player(round_index))
+				_begin_turn(game_mode.first_player(round_index))
 		Phase.AIMING:
 			_tick_aiming(delta)
 		Phase.RESOLVING:
@@ -211,6 +243,11 @@ func _physics_process(delta: float) -> void:
 		Phase.ROUND_END:
 			if _phase_time >= rules.round_end_delay:
 				_after_round()
+
+
+func _tick_mode(delta: float) -> void:
+	if phase == Phase.AIMING or phase == Phase.RESOLVING:
+		game_mode.tick(delta)
 
 
 func _set_phase(new_phase: Phase) -> void:
@@ -227,6 +264,7 @@ func _start_round() -> void:
 	# Everyone may reposition on their very first turn.
 	_attacks_since_reposition.fill(rules.attacks_between_repositions)
 	_reset_table()
+	game_mode.on_round_start()
 	_set_phase(Phase.INTRO)
 	Events.round_started.emit(round_index)
 
@@ -240,10 +278,11 @@ func _reset_table() -> void:
 func _begin_turn(player_index: int) -> void:
 	turn_number += 1
 	current_player = player_index
-	is_knockout_protected = rules.is_protected_turn(turn_number)
+	is_knockout_protected = game_mode.is_protected_turn(turn_number)
 	_live_aim_yaw = get_yaw_to_opponent(player_index)
 	_live_aim_spin = 0.0
-	turn_time_left = rules.turn_time
+	turn_time_left = game_mode.turn_time(player_index)
+	game_mode.on_turn_start(player_index)
 	_set_phase(Phase.AIMING)
 	Events.turn_started.emit(player_index, turn_number)
 	if rage_multiplier() > 1.0 and not _sudden_death_announced:
@@ -253,7 +292,11 @@ func _begin_turn(player_index: int) -> void:
 
 
 func _tick_aiming(delta: float) -> void:
-	if rules.turn_time <= 0.0:
+	if game_mode.is_round_over():
+		controllers[current_player].end_turn()
+		_end_round()
+		return
+	if game_mode.turn_time(current_player) <= 0.0:
 		return
 	turn_time_left = maxf(turn_time_left - delta, 0.0)
 	if turn_time_left == 0.0:
@@ -286,7 +329,16 @@ func _execute_reposition(cmd: TurnCommand) -> void:
 	pens[current_player].place(cmd.position, pens[current_player].get_yaw())
 	Events.pen_repositioned.emit(current_player, cmd.position)
 	command_executed.emit(cmd)
-	_begin_turn(get_opponent_index(current_player))
+	_finish_turn()
+
+
+## Hands over to the next player, unless the game mode says that was the last turn.
+func _finish_turn() -> void:
+	game_mode.on_turn_end(current_player)
+	if game_mode.is_round_over():
+		_end_round()
+	else:
+		_begin_turn(game_mode.next_player(current_player))
 
 
 func _begin_settling() -> void:
@@ -296,14 +348,8 @@ func _begin_settling() -> void:
 
 
 func _tick_resolving(delta: float) -> void:
-	if _is_any_pen_out():
-		_out_time += delta
-		if not _have_out_pens_fallen() and _out_time < rules.fall_wait_time:
-			return
-		if not is_knockout_protected:
-			_end_round()
-		elif _are_table_pens_settled() or _phase_time >= rules.max_resolve_time:
-			_rescue_pens()
+	if is_any_pen_out():
+		_tick_pens_out(delta)
 		return
 	_settled_time = _settled_time + delta if _are_pens_settled() else 0.0
 	var timed_out := _phase_time >= rules.max_resolve_time
@@ -316,30 +362,63 @@ func _tick_resolving(delta: float) -> void:
 		_begin_settling()
 		return
 	Events.resolve_finished.emit()
-	_begin_turn(get_opponent_index(current_player))
+	_finish_turn()
+
+
+## Someone went over the edge: let the pen fall, then either the round is decided or the
+## pen comes back and the shot settles as usual.
+func _tick_pens_out(delta: float) -> void:
+	_out_time += delta
+	if not _have_out_pens_fallen() and _out_time < rules.fall_wait_time:
+		return
+	if not is_knockout_protected and game_mode.is_round_over():
+		Events.resolve_finished.emit()
+		_end_round()
+		return
+	if not _are_table_pens_settled() and _phase_time < rules.max_resolve_time:
+		return
+	if is_knockout_protected:
+		_rescue_pens()
+	elif _out_time >= game_mode.respawn_delay():
+		_respawn_pens()
 
 
 ## Opening protection: puts every pen that went over back inside the edge it left by.
 ## The shot then settles as usual and the next turn begins.
 func _rescue_pens() -> void:
-	for i in PLAYER_COUNT:
+	for i in pens.size():
 		if _out_ticks[i] < 0:
 			continue
-		var spot := _find_rescue_spot(i)
-		_out_ticks[i] = -1
-		_has_fallen[i] = false
-		pens[i].place(spot, _exit_yaws[i])
+		var edge_spot := arena.clamp_to_table(_exit_spots[i], rules.no_knockout_edge_margin)
+		var spot := _find_free_spot(pens[i], edge_spot, _exit_yaws[i], physics.unstick_gap)
+		_put_back(i, spot, _exit_yaws[i])
 		Events.pen_rescued.emit(i, spot)
 	_begin_settling()
 
 
-## Just inside the edge where the pen left, moved towards the middle if something is there.
-func _find_rescue_spot(player_index: int) -> Vector3:
-	var pen := pens[player_index]
-	var yaw := _exit_yaws[player_index]
-	var spot := arena.clamp_to_table(_exit_spots[player_index], rules.no_knockout_edge_margin)
+## The game mode plays on after a knockout: puts every pen that went over back at its spawn.
+func _respawn_pens() -> void:
+	for i in pens.size():
+		if _out_ticks[i] < 0:
+			continue
+		var yaw := arena.get_spawn_yaw(i)
+		var spot := _find_free_spot(pens[i], arena.get_spawn_position(i), yaw, rules.reposition_min_pen_gap)
+		_put_back(i, spot, yaw)
+		Events.pen_respawned.emit(i, spot)
+	_begin_settling()
+
+
+func _put_back(player_index: int, spot: Vector3, yaw: float) -> void:
+	_out_ticks[player_index] = -1
+	_has_fallen[player_index] = false
+	pens[player_index].place(spot, yaw)
+
+
+## This spot, or the first free one on the way from it to the middle of the table.
+func _find_free_spot(pen: PenBody, wanted: Vector3, yaw: float, pen_gap: float) -> Vector3:
+	var spot := wanted
 	var middle := Vector3(arena.global_position.x, spot.y, arena.global_position.z)
-	while not arena.is_spot_free(spot, yaw, pen, physics.unstick_gap) and not spot.is_equal_approx(middle):
+	while not arena.is_spot_free(spot, yaw, pen, pen_gap) and not spot.is_equal_approx(middle):
 		spot = spot.move_toward(middle, RESCUE_STEP)
 	return spot
 
@@ -359,19 +438,16 @@ func _stop_pens() -> void:
 
 
 func _end_round() -> void:
-	Events.resolve_finished.emit()
 	var winner := get_round_winner()
-	if winner >= 0:
-		scores[winner] += 1
+	game_mode.on_round_end(winner)
 	_set_phase(Phase.ROUND_END)
 	Events.round_ended.emit(winner, scores)
 
 
 func _after_round() -> void:
-	var winner := scores.find(rules.rounds_to_win)
-	if winner >= 0:
+	if game_mode.is_match_over():
 		_set_phase(Phase.MATCH_END)
-		Events.match_ended.emit(winner, scores)
+		Events.match_ended.emit(game_mode.match_winner(), scores)
 		return
 	# A draw replays the same round number, so the same player opens it again.
 	if get_round_winner() >= 0:
@@ -387,12 +463,8 @@ func _are_table_pens_settled() -> bool:
 	return pens.all(func(pen: PenBody) -> bool: return _out_ticks[pen.player_index] >= 0 or pen.is_settled())
 
 
-func _is_any_pen_out() -> bool:
-	return _out_ticks[0] >= 0 or _out_ticks[1] >= 0
-
-
 func _have_out_pens_fallen() -> bool:
-	for i in PLAYER_COUNT:
+	for i in pens.size():
 		if _out_ticks[i] >= 0 and not _has_fallen[i]:
 			return false
 	return true
@@ -405,6 +477,8 @@ func _on_pen_out(pen: PenBody) -> void:
 		_out_ticks[pen.player_index] = Engine.get_physics_frames()
 		_exit_spots[pen.player_index] = Vector3(pen.global_position.x, 0.0, pen.global_position.z)
 		_exit_yaws[pen.player_index] = pen.get_yaw()
+		if not is_knockout_protected:
+			game_mode.on_pen_out(pen.player_index)
 	if phase == Phase.AIMING:
 		# Something (e.g. a rolling prop) pushed a pen off between shots.
 		controllers[current_player].end_turn()
@@ -429,12 +503,14 @@ func _on_aim_changed(player_index: int, yaw: float, _power01: float, spin: float
 # or closes the local player's turn. It does NOT emit anything on the Events bus: the net
 # layer forwards those from the host. Pen transforms travel via PenBody.apply_net_state().
 
-## Compact state for network sync (phase, turn, scores, timers, reposition flags).
+## Compact state for network sync (phase, turn, scores, timers, reposition flags, and what
+## the game mode adds).
 func get_sync_state() -> Dictionary:
 	return {
 		"phase": int(phase), "round": round_index, "turn": turn_number, "player": current_player,
 		"time": turn_time_left, "scores": Array(scores),
 		"attacks": Array(_attacks_since_reposition), "protected": is_knockout_protected,
+		"mode": game_mode.get_sync_state(),
 	}
 
 
@@ -442,7 +518,7 @@ func apply_sync_state(state: Dictionary) -> void:
 	var new_phase := int(state.get("phase", phase)) as Phase
 	var new_round := int(state.get("round", round_index))
 	var new_turn := int(state.get("turn", turn_number))
-	var new_player := clampi(int(state.get("player", current_player)), 0, PLAYER_COUNT - 1)
+	var new_player := clampi(int(state.get("player", current_player)), 0, pens.size() - 1)
 	var same_turn := new_round == round_index and new_turn == turn_number and new_player == current_player
 	if _client_turn_open and not (new_phase == Phase.AIMING and same_turn):
 		_client_turn_open = false
@@ -455,6 +531,7 @@ func apply_sync_state(state: Dictionary) -> void:
 	turn_time_left = float(state.get("time", turn_time_left))
 	scores = PackedInt32Array(state.get("scores", scores))
 	_attacks_since_reposition = PackedInt32Array(state.get("attacks", _attacks_since_reposition))
+	game_mode.apply_sync_state(state.get("mode", {}))
 
 	if new_phase != phase or not same_turn:
 		_set_phase(new_phase)

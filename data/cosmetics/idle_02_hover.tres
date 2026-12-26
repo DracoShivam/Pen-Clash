@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CosmeticDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/core/defs/cosmetic_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"idle_hover"
+display_name = "Hover Craft"
+slot = 2
+idle_style = 1
+idle_speed = 0.8
+idle_amount = 0.5
+unlocked_by_default = false
+price_coins = 250
+price_gems = 0
+rarity = 0

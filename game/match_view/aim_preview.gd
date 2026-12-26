@@ -79,30 +79,49 @@ class Flick:
 	var start: float
 
 
+## Lane, spin arrow and silhouettes: rebuilt only when the flick changes.
 var _shapes := FlatShapeMesh.new()
+## Built with the lane, then only slid forward every frame.
+var _chevrons := FlatShapeMesh.new()
+## Built with the lane, then only turned every frame.
+var _star := FlatShapeMesh.new()
+var _forward: Vector3 = Vector3.FORWARD
+## What the current drawing was made from.
+var _drawn_from: Array = []
 var _time: float = 0.0
 var _hit_point: Vector3
 
 
 func _ready() -> void:
 	add_child(_shapes)
+	add_child(_chevrons)
+	add_child(_star)
 	visible = false
+	Events.tuning_changed.connect(_forget_drawing)
 
 
 func _process(delta: float) -> void:
+	if not visible:
+		return
 	_time += delta
+	_chevrons.position = _forward * fmod(_time * chevron_scroll_speed, chevron_spacing)
+	_star.rotation.y = _time * star_spin_speed
 
 
-## Redraws everything for the current flick. power01 is 0 when the bow is not pulled.
+## Shows the current flick, redrawing only when something about it changed. power01 is 0 when the bow is not pulled.
 func show_flick(match_controller: MatchController, player_index: int, yaw: float, power01: float, flick_point: float) -> void:
 	var pen := match_controller.get_pen(player_index)
 	if pen == null or pen.def == null or Config.is_headless():
 		return
 	visible = true
-	var flick := _describe(match_controller, pen, yaw, power01, flick_point)
 	var opponent := match_controller.get_pen(match_controller.get_opponent_index(player_index))
+	if not needs_redraw(pen, opponent, yaw, power01, flick_point):
+		return
+	var flick := _describe(match_controller, pen, yaw, power01, flick_point)
+	_forward = flick.forward
 	var hit := _first_contact(flick, opponent)
 	_shapes.begin()
+	_chevrons.begin()
 	if flick.travel > 0.0:
 		_draw_lane(flick)
 	else:
@@ -110,9 +129,27 @@ func show_flick(match_controller: MatchController, player_index: int, yaw: float
 	if _is_spinning(flick):
 		_draw_spin_arrow(flick)
 		_draw_silhouettes(flick)
-	if hit != NO_HIT and hit <= flick.edge:
-		_draw_star(flick.travel >= hit and flick.travel > 0.0)
 	_shapes.finish()
+	_chevrons.finish()
+	_star.visible = hit != NO_HIT and hit <= flick.edge
+	if _star.visible:
+		_draw_star(flick.travel >= hit and flick.travel > 0.0)
+
+
+## Forces a redraw, e.g. after a designer changed a value live.
+func _forget_drawing() -> void:
+	_drawn_from.clear()
+
+
+## Is this flick different from the one asked about last time? Remembers the new one.
+func needs_redraw(pen: PenBody, opponent: PenBody, yaw: float, power01: float, flick_point: float) -> bool:
+	var now := [pen, pen.global_transform, yaw, power01, flick_point]
+	if opponent:
+		now.append_array([opponent, opponent.global_transform, opponent.is_out])
+	if now == _drawn_from:
+		return false
+	_drawn_from.assign(now)
+	return true
 
 
 func hide_flick() -> void:
@@ -185,12 +222,13 @@ func _draw_chevrons(f: Flick, end: float, color: Color, inked: bool) -> void:
 	var width := maxf(f.half_width * 2.0 * chevron_fill, chevron_thickness)
 	var nose := minf(width * 0.5, chevron_nose)
 	var pad := ink_width * 2.0
-	var s := f.start + fmod(_time * chevron_scroll_speed, chevron_spacing)
-	while s < end:
+	# Built at their rearmost position; _process() slides them forward by up to one spacing.
+	var s := f.start
+	while s + chevron_spacing <= end:
 		var at := f.origin + f.forward * s + _layer(LAYER_LANE + 1.0)
 		if inked:
-			_shapes.chevron(at - f.forward * ink_width, f.forward, width + pad * 2.0, nose * (1.0 + pad * 2.0 / width), chevron_thickness + pad, Style.INK)
-		_shapes.chevron(at + _layer(1.0), f.forward, width, nose, chevron_thickness, color)
+			_chevrons.chevron(at - f.forward * ink_width, f.forward, width + pad * 2.0, nose * (1.0 + pad * 2.0 / width), chevron_thickness + pad, Style.INK)
+		_chevrons.chevron(at + _layer(1.0), f.forward, width, nose, chevron_thickness, color)
 		s += chevron_spacing
 
 
@@ -229,10 +267,11 @@ func _draw_silhouettes(f: Flick) -> void:
 
 func _draw_star(reached: bool) -> void:
 	var size := star_size * (1.0 if reached else 0.6)
-	var spin := _time * star_spin_speed
-	var center := _hit_point + _layer(LAYER_STAR)
-	_shapes.star(center, size * 0.5 + ink_width, size + ink_width * 2.0, 8, spin, Style.INK)
-	_shapes.star(center + _layer(1.0), size * 0.5, size, 8, spin, Style.YELLOW if reached else Style.PAPER)
+	_star.position = _hit_point + _layer(LAYER_STAR)
+	_star.begin()
+	_star.star(Vector3.ZERO, size * 0.5 + ink_width, size + ink_width * 2.0, 8, 0.0, Style.INK)
+	_star.star(_layer(1.0), size * 0.5, size, 8, 0.0, Style.YELLOW if reached else Style.PAPER)
+	_star.finish()
 
 
 func _layer(steps: float) -> Vector3:

@@ -35,6 +35,8 @@ signal phone_passed
 @export_range(0.0, 20.0, 0.5) var rage_wobble_speed: float = 9.0
 
 const CARD_SIZE := Vector2(236, 118)
+## Smallest comfortable touch target for a thumb.
+const PAUSE_BUTTON_SIZE := Vector2(92, 88)
 const STRIP_GAP := 6.0
 const FLICK_SWEEP := "SWEEP"
 const FLICK_SWIRL := "SWIRL"
@@ -74,6 +76,7 @@ func _ready() -> void:
 	Events.round_started.connect(_on_round_started)
 	Events.turn_started.connect(_on_turn_started)
 	Events.round_ended.connect(_on_round_ended)
+	Events.score_changed.connect(func(_scores: PackedInt32Array) -> void: _show_scores())
 	Events.sudden_death_started.connect(_on_sudden_death)
 	get_viewport().size_changed.connect(_apply_safe_area)
 	_apply_safe_area()
@@ -216,6 +219,7 @@ func _process(delta: float) -> void:
 		return
 	var on_clock := _match.phase == MatchController.Phase.AIMING and _match.rules.turn_time > 0.0
 	_badge.set_time(maxf(_match.turn_time_left, 0.0) if on_clock else -1.0)
+	_badge.set_status(_match.game_mode.status_text())
 	var rage := _match.rage_multiplier()
 	_rage_box.visible = rage > 1.0
 	if _rage_box.visible:
@@ -262,9 +266,9 @@ func _build_top_bar() -> void:
 	_rage_box.offset_top = CARD_SIZE.y + 34.0
 	_rage_box.visible = false
 	_safe.add_child(_rage_box)
-	_pause_button = HudKit.button("II", Style.PAPER, 32, Vector2(76, 70))
+	_pause_button = HudKit.button("II", Style.PAPER, 36, PAUSE_BUTTON_SIZE)
 	_pause_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_pause_button.offset_left = -76.0
+	_pause_button.offset_left = -PAUSE_BUTTON_SIZE.x
 	_pause_button.offset_top = CARD_SIZE.y + 26.0
 	_pause_button.pressed.connect(pause_pressed.emit)
 	_safe.add_child(_pause_button)
@@ -325,8 +329,10 @@ func _apply_safe_area() -> void:
 	if OS.has_feature("mobile"):
 		var window := Vector2(DisplayServer.window_get_size())
 		var area := Rect2(DisplayServer.get_display_safe_area())
+		if not area.has_area():
+			area = Rect2(Vector2.ZERO, window)
 		var to_canvas := get_viewport().get_visible_rect().size / window.max(Vector2.ONE)
-		insets += Vector4(area.position.x * to_canvas.x, area.position.y * to_canvas.y,
+		insets += Vector4(maxf(area.position.x, 0.0) * to_canvas.x, maxf(area.position.y, 0.0) * to_canvas.y,
 			maxf(window.x - area.end.x, 0.0) * to_canvas.x, maxf(window.y - area.end.y, 0.0) * to_canvas.y)
 	_safe.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_safe.offset_left = insets.x
@@ -345,14 +351,14 @@ func _player_name(player_index: int) -> String:
 
 func _show_scores() -> void:
 	for i in _cards.size():
-		_cards[i].set_score(_match.scores[i], _match.rules.rounds_to_win if _match.rules else 2)
+		_cards[i].set_score(_match.scores[i], _match.game_mode.score_target(), _match.game_mode.score_label())
 
 
 func _on_round_started(round_index: int) -> void:
 	_show_scores()
 	for card in _cards:
 		card.set_active(false)
-	_banner.shout("ROUND %d" % (round_index + 1), Style.PURPLE, round_banner_time, "FIGHT!")
+	_banner.shout(_match.game_mode.round_title(round_index), Style.PURPLE, round_banner_time, "FIGHT!")
 
 
 func _on_turn_started(player_index: int, turn_number: int) -> void:
@@ -384,7 +390,7 @@ func _match_title(winner_index: int) -> String:
 		return "DRAW!"
 	if _local_seat >= 0 and not _hotseat:
 		return "YOU WIN!" if winner_index == _local_seat else "YOU LOSE!"
-	return "%s WINS!" % _player_name(winner_index).to_upper()
+	return "%s\nWINS!" % _player_name(winner_index).to_upper()
 
 
 func _pop(control: Control) -> void:

@@ -17,6 +17,8 @@ const LAYER_FLOOR := 8
 const MAX_CONTACTS := 8
 ## Damping once a pen is over the edge: almost none, so it drops fast and tumbles.
 const FALL_DAMP := 0.2
+## A contact whose normal points up at least this much means the pen lies on top of something.
+const ON_TOP_NORMAL := 0.7
 
 var def: PenDef
 var skin: SkinDef
@@ -41,8 +43,10 @@ var _has_fallen: bool = false
 var _has_landed: bool = false
 var _is_puppet: bool = false
 var _net_state: Array = []
-## Other object's instance id -> physics tick at which it may trigger an impact again.
-var _hit_ready_tick: Dictionary[int, int] = {}
+## Game time (seconds) this pen has lived. Slows down with hit-stop, unlike the tick counter.
+var _clock: float = 0.0
+## Other object's instance id -> _clock time at which it may trigger an impact again.
+var _hit_ready_time: Dictionary[int, float] = {}
 
 
 ## Builds collision + visuals from the def. Call once, before adding to the tree or right after.
@@ -100,7 +104,7 @@ func launch(yaw: float, power01: float, rage_mult: float = 1.0, spin: float = 0.
 	angular_velocity = Vector3.UP * def.launch_spin(power01, lever)
 	approach_velocity = linear_velocity
 	approach_spin = angular_velocity.y
-	_hit_ready_tick.clear()
+	_hit_ready_time.clear()
 
 
 ## Teleport (reposition / round reset). Zeroes all motion and clears is_out.
@@ -112,7 +116,7 @@ func place(pos: Vector3, yaw: float) -> void:
 	_has_fallen = false
 	_has_landed = false
 	rage = 1.0
-	_hit_ready_tick.clear()
+	_hit_ready_time.clear()
 	collision_mask |= LAYER_TABLE | LAYER_PROPS
 	_set_flat_lock(true)
 	_apply_damping()
@@ -193,13 +197,12 @@ func set_highlight(on: bool) -> void:
 
 ## Has this object's hit cooldown run out? If so, starts it again for both sides of a pen pair.
 func claim_hit(other: Node3D) -> bool:
-	var tick := Engine.get_physics_frames()
-	if tick < int(_hit_ready_tick.get(other.get_instance_id(), 0)):
+	if _clock < float(_hit_ready_time.get(other.get_instance_id(), 0.0)):
 		return false
-	var ready_tick := tick + ceili(tuning.hit_cooldown * Engine.physics_ticks_per_second)
-	_hit_ready_tick[other.get_instance_id()] = ready_tick
+	_hit_ready_time[other.get_instance_id()] = _clock + tuning.hit_cooldown
 	if other is PenBody:
-		(other as PenBody)._hit_ready_tick[get_instance_id()] = ready_tick
+		var other_pen := other as PenBody
+		other_pen._hit_ready_time[get_instance_id()] = other_pen._clock + tuning.hit_cooldown
 	return true
 
 
@@ -235,6 +238,7 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_clock += delta
 	if _is_puppet or arena == null or _has_fallen:
 		return
 	if not _over_edge and not arena.is_over_table(global_position):
@@ -257,6 +261,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		_handle_contact(state, i)
 	if not _over_edge:
 		_glide(state)
+		_slide_off_top(state)
 	state.angular_velocity = state.angular_velocity.limit_length(tuning.max_spin)
 	state.linear_velocity = state.linear_velocity.limit_length(tuning.max_pen_speed)
 	approach_velocity = state.linear_velocity
@@ -288,6 +293,24 @@ func _glide(state: PhysicsDirectBodyState3D) -> void:
 	state.angular_velocity = state.angular_velocity.move_toward(Vector3.ZERO, tuning.spin_brake * _glide_mult() * state.step)
 	if flat.length() < Config.rules.settle_linear_speed:
 		rage = 1.0
+
+
+## A pen that hopped onto a flat prop (or another pen) never rests there: it slides off
+## towards the middle of the table.
+func _slide_off_top(state: PhysicsDirectBodyState3D) -> void:
+	var speed := tuning.unstick_push_speed
+	if arena == null or Vector2(state.linear_velocity.x, state.linear_velocity.z).length() >= speed:
+		return
+	for i in state.get_contact_count():
+		var other := state.get_contact_collider_object(i) as CollisionObject3D
+		if other == null or not other.collision_layer & (LAYER_PENS | LAYER_PROPS) \
+				or state.get_contact_local_normal(i).y < ON_TOP_NORMAL:
+			continue
+		var inward := arena.global_position - global_position
+		inward.y = 0.0
+		var direction := inward.normalized() if not inward.is_zero_approx() else get_forward()
+		state.linear_velocity = Vector3(direction.x * speed, state.linear_velocity.y, direction.z * speed)
+		return
 
 
 func _go_over_edge() -> void:

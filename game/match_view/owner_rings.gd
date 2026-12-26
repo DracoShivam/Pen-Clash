@@ -15,42 +15,54 @@ extends Node3D
 @export_range(0.001, 0.05, 0.001) var lift: float = 0.006
 
 var _match: MatchController
-var _shapes := FlatShapeMesh.new()
+## One ring and one active ring per pen. Built once, then only moved, shown and scaled.
+var _rings: Array[FlatShapeMesh] = []
+var _active_rings: Array[FlatShapeMesh] = []
 var _time: float = 0.0
-
-
-func _ready() -> void:
-	add_child(_shapes)
 
 
 func setup(match_controller: MatchController) -> void:
 	_match = match_controller
 	set_process(not Config.is_headless())
+	if Config.is_headless():
+		return
+	for pen in _match.pens:
+		var inner := pen.def.length * 0.5 + ring_gap
+		var outer := inner + ring_width
+		_active_rings.append(_build_ring(outer, outer + active_width, Style.YELLOW))
+		_rings.append(_build_ring(inner, outer, Style.player_color(pen.player_index)))
 
 
 func _process(delta: float) -> void:
 	if _match == null:
 		return
 	_time += delta
-	_shapes.begin()
-	for pen in _match.pens:
+	for i in _rings.size():
+		var pen := _match.pens[i]
 		# A lifted or falling pen has no ring: it is not standing on the table.
-		var is_shown := pen.visual != null and pen.visual.visible
-		if pen.def and is_shown and not pen.is_out:
-			_draw_ring(pen)
-	_shapes.finish()
+		var is_shown := pen.visual != null and pen.visual.visible and not pen.is_out
+		var is_active := _match.phase == MatchController.Phase.AIMING and pen.player_index == _match.current_player
+		_rings[i].visible = is_shown
+		_active_rings[i].visible = is_shown and is_active
+		if not is_shown:
+			continue
+		var spot := Vector3(pen.global_position.x, 0.0, pen.global_position.z)
+		# Half steps keep the two rings from flickering into each other.
+		_rings[i].position = spot + Vector3.UP * lift * 1.5
+		_active_rings[i].position = spot
+		if is_active:
+			var radius := pen.def.length * 0.5 + ring_gap + ring_width + active_width
+			var grow := 1.0 + active_pulse * (0.5 + 0.5 * sin(_time * active_pulse_speed)) / radius
+			_active_rings[i].scale = Vector3(grow, 1.0, grow)
 
 
-func _draw_ring(pen: PenBody) -> void:
-	var center := pen.global_position
-	center.y = lift
-	var inner := pen.def.length * 0.5 + ring_gap
-	var outer := inner + ring_width
-	var above := center + Vector3.UP * lift
-	if _match.phase == MatchController.Phase.AIMING and pen.player_index == _match.current_player:
-		var active := outer + active_width + active_pulse * (0.5 + 0.5 * sin(_time * active_pulse_speed))
-		_shapes.arc(center, inner - ink_width, active + ink_width, 0.0, TAU, segments, Style.INK)
-		_shapes.arc(above, outer + ink_width, active, 0.0, TAU, segments, Style.YELLOW)
-	else:
-		_shapes.arc(center, inner - ink_width, outer + ink_width, 0.0, TAU, segments, Style.INK)
-	_shapes.arc(above, inner, outer, 0.0, TAU, segments, Style.player_color(pen.player_index))
+## An inked ring lying flat around the origin.
+func _build_ring(inner: float, outer: float, color: Color) -> FlatShapeMesh:
+	var ring := FlatShapeMesh.new()
+	ring.visible = false
+	add_child(ring)
+	ring.begin()
+	ring.arc(Vector3.UP * lift, inner - ink_width, outer + ink_width, 0.0, TAU, segments, Style.INK)
+	ring.arc(Vector3.UP * lift * 2.0, inner, outer, 0.0, TAU, segments, color)
+	ring.finish()
+	return ring

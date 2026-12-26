@@ -50,6 +50,27 @@ func test_removed_or_misspelled_fields_are_found() -> void:
 	check_eq(DataValidator.unknown_fields(text, PenDef.new()), PackedStringArray(["turn_arc_deg"]))
 
 
+func test_modes_need_a_working_script() -> void:
+	var good := GameModeDef.new()
+	good.id = &"good"
+	var missing := GameModeDef.new()
+	missing.id = &"missing"
+	missing.script_path = "res://nope.gd"
+	var wrong := GameModeDef.new()
+	wrong.id = &"wrong"
+	wrong.script_path = "res://game/core/defs/pen_def.gd"
+	var validator := _report({"modes": {"good.tres": good, "missing.tres": missing, "wrong.tres": wrong}})
+	check(not validator.report().contains("good.tres"), validator.report())
+	check_eq(validator.count(DataValidator.Severity.ERROR), 2, validator.report())
+
+
+func test_cosmetic_may_not_reuse_a_pen_id() -> void:
+	var cosmetic := CosmeticDef.new()
+	cosmetic.id = &"a"
+	var text := _report({"pens": {"a.tres": _pen(&"a")}, "cosmetics": {"c.tres": cosmetic}}).report()
+	check(text.contains("c.tres: id \"a\" is already used by a.tres in data/pens"), text)
+
+
 func test_everything_locked_is_an_error() -> void:
 	var pen := _pen(&"a")
 	pen.unlocked_by_default = false

@@ -124,27 +124,29 @@ func _on_skin_tapped(skin: SkinDef) -> void:
 
 
 func _buy_pen() -> void:
-	_after_purchase(Store.try_buy_pen(_pen()))
+	_after_purchase(Store.try_buy_pen(_pen()), _pen().price_gems)
 
 
 func _buy_skin() -> void:
 	var bought: bool = Store.try_buy_skin(_skin)
 	if bought:
 		SaveGame.set_skin_for(_pen(), _skin)
-	_after_purchase(bought)
+	_after_purchase(bought, _skin.price_gems)
 
 
-func _after_purchase(bought: bool) -> void:
+func _after_purchase(bought: bool, gems: int) -> void:
 	if bought:
 		Events.ui_sound.emit(&"confirm")
 		App.toast("IT'S YOURS!")
 		_refresh()
 	else:
 		UiKit.shake(_action_row)
-		App.toast("NOT ENOUGH COINS!")
+		App.toast(UiKit.cannot_afford_text(gems))
 
 
 func _confirm() -> void:
+	# Replace, not append: a double tap during the screen change must not add a second pen.
+	App.draft_pens.resize(_player)
 	App.draft_pens.append(_pen())
 	if _player == 0:
 		SaveGame.selected_pen_id = _pen().id

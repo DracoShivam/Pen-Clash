@@ -24,6 +24,11 @@ func get_price(_product_id: StringName) -> String:
 	return ""
 
 
+## True when this provider can really take orders. The base class cannot.
+func is_available() -> bool:
+	return false
+
+
 ## True when no real money is charged; the shop then labels everything as a test.
 func is_test() -> bool:
 	return false

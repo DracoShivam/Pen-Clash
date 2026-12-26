@@ -1,7 +1,7 @@
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from app.security import verify_join_ticket
+from app.security import match_secret, verify_join_ticket
 from tests.conftest import SERVER_SECRET, error_code, queue_match, room_match
 
 
@@ -12,7 +12,7 @@ def assert_consistent(infos, players):
         assert first[field] == second[field]
     assert (first["seat"], second["seat"]) == (0, 1)
     for info, player in zip(infos, players, strict=True):
-        args = (SERVER_SECRET, info["ticket"], info["match_id"], player.id)
+        args = (match_secret(SERVER_SECRET, info["match_id"]), info["ticket"], info["match_id"], player.id)
         assert verify_join_ticket(*args, info["seat"], time.time())
         assert not verify_join_ticket(*args, 1 - info["seat"], time.time())
 
@@ -132,10 +132,11 @@ def test_reconnect_and_live_match_limit(new_player, report):
     assert a.get("/v1/matches/current").json() == {"allocation": None}
     info, _ = room_match(a, b)
     assert a.get("/v1/matches/current").json()["allocation"] == info
-    second, _ = room_match(a, c)
     assert error_code(a.post("/v1/rooms", {})) == "match_in_progress"
     assert error_code(a.post("/v1/matchmaking/tickets", {})) == "match_in_progress"
-    assert report(second["match_id"]).status_code == 200
+    code = c.post("/v1/rooms", {}).json()["code"]
+    assert error_code(a.post(f"/v1/rooms/{code}/join")) == "match_in_progress"
+    assert report(info["match_id"]).status_code == 200
     assert a.post("/v1/rooms", {}).status_code == 200
 
 

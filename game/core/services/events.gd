@@ -13,6 +13,8 @@ signal pen_launched(player_index: int, power01: float)
 signal pen_repositioned(player_index: int, position: Vector3)
 ## All pens stopped; the shot is over.
 signal resolve_finished()
+## Somebody got a point. In some game modes this happens many times per round.
+signal score_changed(scores: PackedInt32Array)
 ## winner_index is -1 for a draw (both pens out).
 signal round_ended(winner_index: int, scores: PackedInt32Array)
 signal match_ended(winner_index: int, scores: PackedInt32Array)
@@ -26,6 +28,9 @@ signal pen_fell(player_index: int)
 ## A pen went over the edge during the protected opening turn(s): no knockout, it was
 ## put back on the table at `position` (see MatchRules.no_knockout_turns).
 signal pen_rescued(player_index: int, position: Vector3)
+
+## A knocked-out pen came back at its spawn because the game mode plays on (GameMode).
+signal pen_respawned(player_index: int, position: Vector3)
 
 # --- UI / meta ------------------------------------------------------------------
 ## kind: &"click", &"confirm", &"back", &"error", &"tick"

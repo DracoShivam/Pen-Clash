@@ -11,44 +11,56 @@ from app.config import Settings
 from app.errors import ApiError
 from app.models import Match, PlayerStats, new_id
 from app.schemas import JoinInfo, MatchResultRequest, MatchResultResponse
-from app.security import make_join_ticket
+from app.security import make_join_ticket, match_secret
 from app.services import economy, remote_config
-from app.services.allocation import GameServerAllocator
+from app.services.allocation import ServerAddress
 from app.services.catalog import Catalog
 
 ELO_SCALE = 400
+OPEN = ("allocating", "live")
 
 
-def create_match(
+def open_match(
     db: Session,
-    settings: Settings,
-    allocator: GameServerAllocator,
-    seats: tuple[str, str],
+    seats: tuple[tuple[str, str], tuple[str, str]],
     region: str,
     ranked: bool,
 ) -> Match:
-    now = time.time()
-    match_id = new_id()
-    address = allocator.allocate(match_id)
+    """Reserves a match for two (player id, network) seats. It has no server yet."""
     match = Match(
-        id=match_id,
-        status="live",
+        id=new_id(),
+        status="allocating",
         ranked=ranked,
         region=region,
-        seat0_player_id=seats[0],
-        seat1_player_id=seats[1],
-        host=address.host,
-        port=address.port,
-        ticket_expires_at=int(now) + settings.join_ticket_ttl_s,
-        created_at=now,
+        seat0_player_id=seats[0][0],
+        seat1_player_id=seats[1][0],
+        seat0_network=seats[0][1],
+        seat1_network=seats[1][1],
+        ticket_expires_at=0,
+        created_at=time.time(),
     )
-    try:
-        db.add(match)
-        db.flush()
-    except Exception:
-        allocator.release(match_id)
-        raise
+    db.add(match)
+    db.flush()
     return match
+
+
+def go_live(db: Session, settings: Settings, match_id: str, address: ServerAddress) -> bool:
+    """False when housekeeping gave up on the match in the meantime."""
+    now = time.time()
+    return bool(
+        db.execute(
+            update(Match)
+            .where(Match.id == match_id, Match.status == "allocating")
+            .values(
+                status="live",
+                host=address.host,
+                port=address.port,
+                created_at=now,
+                ticket_expires_at=int(now) + settings.join_ticket_ttl_s,
+            )
+            .execution_options(synchronize_session=False)
+        ).rowcount
+    )
 
 
 def join_info(db: Session, settings: Settings, match_id: str, player_id: str) -> JoinInfo | None:
@@ -71,27 +83,62 @@ def join_info(db: Session, settings: Settings, match_id: str, player_id: str) ->
         match_id=match.id,
         seat=seat,
         ticket=make_join_ticket(
-            settings.server_secret, match.id, player_id, seat, match.ticket_expires_at
+            match_secret(settings.server_secret, match.id),
+            match.id,
+            player_id,
+            seat,
+            match.ticket_expires_at,
         ),
     )
 
 
 def current_match_id(db: Session, player_id: str) -> str | None:
-    query = select(Match.id).where(_is_live_for(player_id)).order_by(Match.created_at.desc())
+    query = select(Match.id).where(Match.status == "live", _plays(player_id)).order_by(Match.created_at.desc())
     return db.scalar(query.limit(1))
 
 
-def require_free_slot(db: Session, settings: Settings, player_id: str) -> None:
-    """Stops one player from tying up the server fleet."""
-    live = db.scalar(select(func.count()).select_from(Match).where(_is_live_for(player_id)))
-    if live >= settings.max_live_matches_per_player:
+def require_may_play(db: Session, settings: Settings, player_id: str, network: str) -> None:
+    """Stops one player, or one address with many accounts, from tying up the fleet.
+    Exact only while the caller holds the player's lock."""
+    if _count_open(db, _plays(player_id)) >= settings.max_live_matches_per_player:
         raise ApiError(409, "match_in_progress", "Finish your current match first")
+    if not network_has_room(db, settings, network):
+        raise ApiError(409, "too_many_matches", "Too many matches from this network; try later")
+    wait = _cooldown_left(db, settings, player_id)
+    if wait > 0:
+        headers = {"Retry-After": str(int(wait) + 1)}
+        raise ApiError(409, "matchmaking_cooldown", f"Try again in {int(wait) + 1} s", headers)
 
 
-def _is_live_for(player_id: str):  # noqa: ANN202 - SQL expression
-    return (Match.status == "live") & or_(
-        Match.seat0_player_id == player_id, Match.seat1_player_id == player_id
-    )
+def network_has_room(db: Session, settings: Settings, network: str) -> bool:
+    uses = or_(Match.seat0_network == network, Match.seat1_network == network)
+    return _count_open(db, uses) < settings.max_live_matches_per_address
+
+
+def _count_open(db: Session, condition) -> int:  # noqa: ANN001 - SQL expression
+    query = select(func.count()).select_from(Match).where(Match.status.in_(OPEN), condition)
+    return db.scalar(query) or 0
+
+
+def _cooldown_left(db: Session, settings: Settings, player_id: str) -> float:
+    """Seconds to wait after several matches that nobody played to the end. We cannot tell
+    who did not show up, so the first one is free."""
+    now = time.time()
+    count, last = db.execute(
+        select(func.count(), func.max(Match.finished_at)).where(
+            Match.status == "abandoned",
+            Match.finished_at > now - settings.abandon_window_s,
+            _plays(player_id),
+        )
+    ).one()
+    if count < 2:
+        return 0.0
+    cooldown = min(settings.abandon_window_s, settings.abandon_cooldown_s * 2.0 ** (count - 2))
+    return last + cooldown - now
+
+
+def _plays(player_id: str):  # noqa: ANN202 - SQL expression
+    return or_(Match.seat0_player_id == player_id, Match.seat1_player_id == player_id)
 
 
 def elo_change(rating: int, opponent: int, score: float, k: int) -> int:
@@ -184,17 +231,30 @@ def abandon(db: Session, match_ids: list[str]) -> int:
     """Closes live matches whose server is gone. Nobody gains or loses anything."""
     if not match_ids:
         return 0
-    return _close(db, Match.id.in_(match_ids))
+    return _close(db, "abandoned", Match.id.in_(match_ids), Match.status == "live")
+
+
+def cancel(db: Session, match_ids: list[str]) -> int:
+    """Closes matches for a reason on our side, which no player is blamed for."""
+    return _close(db, "cancelled", Match.id.in_(match_ids)) if match_ids else 0
+
+
+def cancel_all_open(db: Session) -> int:
+    return _close(db, "cancelled")
 
 
 def abandon_overdue(db: Session, settings: Settings) -> int:
-    return _close(db, Match.created_at < time.time() - settings.match_max_lifetime_s)
+    now = time.time()
+    stuck = Match.created_at < now - settings.allocation_timeout_s
+    _close(db, "cancelled", Match.status == "allocating", stuck)
+    overdue = Match.created_at < now - settings.match_max_lifetime_s
+    return _close(db, "abandoned", Match.status == "live", overdue)
 
 
-def _close(db: Session, condition) -> int:  # noqa: ANN001 - SQL expression
+def _close(db: Session, status: str, *conditions) -> int:  # noqa: ANN002 - SQL expressions
     return db.execute(
         update(Match)
-        .where(Match.status == "live", condition)
-        .values(status="abandoned", finished_at=time.time())
+        .where(Match.status.in_(OPEN), *conditions)
+        .values(status=status, finished_at=time.time())
         .execution_options(synchronize_session=False)
     ).rowcount

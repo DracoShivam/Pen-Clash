@@ -29,12 +29,15 @@ static func create(caption: String, variation: StringName = &"", on_pressed: Cal
 static func create_icon(icon_glyph: StringName, variation: StringName, on_pressed: Callable) -> PunkButton:
 	var button := create("", variation, on_pressed)
 	button.glyph = icon_glyph
-	button.custom_minimum_size = Vector2(84, 76)
+	button.custom_minimum_size = Vector2.ONE * UiKit.MIN_TOUCH
 	return button
 
 
 func _ready() -> void:
 	focus_mode = Control.FOCUS_NONE
+	# A button that ignores touches is only a price tag on a bigger button.
+	if mouse_filter != Control.MOUSE_FILTER_IGNORE:
+		custom_minimum_size.y = maxf(custom_minimum_size.y, UiKit.MIN_TOUCH)
 	button_down.connect(_on_button_down)
 	var container := get_parent() as Container
 	if container:

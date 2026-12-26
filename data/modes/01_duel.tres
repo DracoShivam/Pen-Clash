@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="GameModeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/core/defs/game_mode_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"duel"
+display_name = "Duel"
+description = "Knock the other pen off the table to win the round. Best of three."
+script_path = "res://game/core/match/modes/duel_mode.gd"

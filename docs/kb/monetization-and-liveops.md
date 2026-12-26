@@ -43,7 +43,7 @@ Reward amounts are in `data/rules/default_rules.tres`.
 1. Pens are gameplay. Keep every pen earnable with coins at a fair pace.
 2. Never sell a pen for gems only.
 3. A pen that costs more must not win more. Run the simulator before pricing one.
-4. Sell looks: skins, patterns, effects.
+4. Sell looks: skins and [cosmetics](cosmetics.md) (trails, hit effects, idle animations, ring-out effects, victory poses). They cannot change a result.
 5. No hidden odds. If random rewards are ever added, publish the odds and check local law.
 
 **Not met today:** in the first simulation the paid Spinner won 59% and Bouncer 57% of bot matches, while free Classic won 42% and Needle 36%. Free Big Chonk won most, at 62%.

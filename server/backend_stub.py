@@ -1,7 +1,8 @@
 """Stand-in for the backend in net_selftest.sh: accepts one signed match result on
 127.0.0.1, checks its signature, prints it and exits. The first request is answered with
-503 on purpose, to prove the game server retries.
-Usage: PENFIGHT_SERVER_SECRET=... python3 backend_stub.py <port>
+503 on purpose, to prove the game server retries. Modes: ok (default), slow (answers after
+3 s, no 503), refuse (always 409).
+Usage: PENFIGHT_SERVER_SECRET=... python3 backend_stub.py <port> [mode]
        PENFIGHT_SERVER_SECRET=... python3 backend_stub.py ticket <match_id> <player_id> <seat>
 """
 import hashlib
@@ -13,6 +14,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 SECRET = os.environ["PENFIGHT_SERVER_SECRET"].encode()
 TICKET_LIFETIME_S = 600
+SLOW_ANSWER_S = 3
+MODE = sys.argv[2] if len(sys.argv) == 3 else "ok"
 
 
 def sign(data: bytes) -> str:
@@ -26,7 +29,11 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         Handler.requests_seen += 1
         body = self.rfile.read(int(self.headers["Content-Length"]))
-        if Handler.requests_seen == 1:
+        if MODE == "slow":
+            time.sleep(SLOW_ANSWER_S)
+        if MODE == "refuse":
+            status = 409
+        elif Handler.requests_seen == 1 and MODE == "ok":
             status = 503
         elif hmac.compare_digest(sign(body), self.headers.get("X-Signature", "")):
             status = 200

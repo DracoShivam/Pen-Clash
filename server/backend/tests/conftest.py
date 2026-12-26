@@ -22,7 +22,7 @@ from app.config import Settings
 from app.db import make_engine
 from app.main import create_app
 from app.models import Base, PlayerStats
-from app.security import hmac_hex
+from app.security import hmac_hex, match_secret
 
 SERVER_SECRET = "test-server-secret"
 ADMIN_TOKEN = "test-admin-token"
@@ -119,6 +119,8 @@ def settings(tmp_path: Path, database_url: str) -> Settings:
         rate_limit_ip_per_min=100_000,
         rate_limit_player_per_min=100_000,
         rate_limit_login_per_min=100_000,
+        rate_limit_signup_per_min=100_000,
+        max_live_matches_per_address=1000,
     )
 
 
@@ -171,10 +173,14 @@ def report(client: TestClient) -> Callable[..., Any]:
             **changes,
         }  # fmt: skip
         raw = json.dumps(result).encode()
-        headers = {"X-Signature": hmac_hex(SERVER_SECRET, raw) if signature is None else signature}
+        headers = {"X-Signature": sign(match_id, raw) if signature is None else signature}
         return on.post(f"/internal/matches/{match_id}/result", content=raw, headers=headers)
 
     return send
+
+
+def sign(match_id: str, raw: bytes) -> str:
+    return hmac_hex(match_secret(SERVER_SECRET, match_id), raw)
 
 
 def room_match(host: Api, guest: Api) -> tuple[dict[str, Any], dict[str, Any]]:

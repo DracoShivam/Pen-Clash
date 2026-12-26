@@ -8,6 +8,7 @@ extends Node
 ##   --autoplay                   a bot plays the local seat
 ##   --bare                       no match view (headless test client)
 ##   --drop-after=<seconds>       pull the plug once mid-match, to test reconnecting
+##   --leave-after=<seconds>      walk out politely once mid-match, like pressing QUIT
 ##   --quit-after-match           print "NET_RESULT ..." and exit (0 = finished, 1 = failed)
 ##   --player-id= --seat= --ticket=   join ticket from the backend
 
@@ -71,6 +72,9 @@ func _on_lobby_changed() -> void:
 
 
 func _on_match_started(_game: MatchController) -> void:
+	var leave_after := Config.get_arg("leave-after", "0").to_float()
+	if leave_after > 0.0:
+		get_tree().create_timer(leave_after).timeout.connect(_net.leave)
 	var seconds := Config.get_arg("drop-after", "0").to_float()
 	if seconds > 0.0:
 		await get_tree().create_timer(seconds).timeout
