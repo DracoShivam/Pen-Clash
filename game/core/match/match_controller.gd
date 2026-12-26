@@ -45,6 +45,8 @@ var turn_time_left: float = 0.0
 var authoritative: bool = true
 ## true during the opening turns in which nobody can be knocked out (MatchRules.no_knockout_turns).
 var is_knockout_protected: bool = false
+## Stops the clock of timed game modes, e.g. while a dropped opponent may still come back.
+var is_mode_clock_held: bool = false
 
 var _attacks_since_reposition: PackedInt32Array = []
 ## Physics tick each pen went out on, -1 while it is on the table.
@@ -246,7 +248,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _tick_mode(delta: float) -> void:
-	if phase == Phase.AIMING or phase == Phase.RESOLVING:
+	if not is_mode_clock_held and (phase == Phase.AIMING or phase == Phase.RESOLVING):
 		game_mode.tick(delta)
 
 

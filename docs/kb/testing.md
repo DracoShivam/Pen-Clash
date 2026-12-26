@@ -6,10 +6,13 @@ For engineers and designers.
 
 | What | Command |
 |---|---|
-| All tests | `tools/test.sh` |
+| Normal tests | `tools/test.sh` |
+| Long sweeps and random-input tests (`tests/slow/`) | `tools/test.sh slow` |
+| Everything | `tools/test.sh all` |
 | One area | `tools/test.sh physics` (also `match`, `bot`, `net`, `feel`, `view`, `ui`, `meta`, `art`, `devtools`) |
 | Designer data | `tools/validate.sh` |
 | Network end to end | `server/net_selftest.sh` |
+| Server crashes, shutdown, backend down | `server/tests/edge_suite.sh` |
 | Balance | `tools/sim.sh` |
 
 After adding scripts or assets, run `tools/import.sh` first. A filter that matches nothing reports 0 tests and still counts as success, so check the count.

@@ -17,7 +17,7 @@ For everyone. Ordered by what blocks a release. Honest about gaps.
 6. Fix gem pricing.
 
 ## Web build
-A browser version for a site such as itch.io is allowed later. Nothing has been uploaded, and nothing should be without the owner's go-ahead. A local web build is planned.
+`tools/export_web.sh` makes a local browser build, checked in Chrome on one computer only. Nothing has been uploaded, and nothing should be without the owner's go-ahead. Open before itch.io: try real phone browsers and Safari, and find out why the audio files sometimes fail to load. See [web-build](web-build.md).
 
 ## Later: online
 1. Connect the game to the backend. A client class exists in `game/backend/` with step-by-step wiring notes.
@@ -35,6 +35,7 @@ A browser version for a site such as itch.io is allowed later. Nothing has been 
 | Docker images, Linux server export | Never built |
 | Android and iOS packages | Never built; the Android SDK is not installed here |
 | Fun | Only bots have played full matches. Balance is for bots, not people |
+| Web build | Not tried in Safari, Firefox or a phone browser |
 | Impact effects | Checked in the Feel Lab, not captured in a live match |
 
 ## Ideas

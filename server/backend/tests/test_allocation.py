@@ -70,7 +70,7 @@ def test_spawns_with_the_agreed_arguments_and_only_the_server_secret(
     log = wait_for_text(settings.game_server_log_dir / "match1.log", "PENFIGHT_SERVER_SECRET")
     assert (
         f"args: --headless -- --server --port={address.port} --bind=127.0.0.1 "
-        "--match-id=match1 --backend-url=http://127.0.0.1:8000"
+        "--match-id=match1 --backend-url=http://127.0.0.1:8000 --start-timeout=40"
     ) in log
     assert f"PENFIGHT_SERVER_SECRET={match_secret(settings.server_secret, 'match1')}" in log
     assert "must-not-leak" not in log

@@ -1,21 +1,26 @@
-# Pen Fight dedicated server. UNTESTED: written without access to Docker or a Linux
-# export; check every step before relying on it.
-#
-# 1. In the Godot editor add a "Linux Server" export preset (Linux, x86_64, "Export as
-#    dedicated server") writing to server/build/pen-fight-server.x86_64, then:
-#      tools/gd.sh --headless --export-release "Linux Server" server/build/pen-fight-server.x86_64
-# 2. docker build -t pen-fight-server server/
-# 3. docker run --rm -p 7777:7777/udp pen-fight-server
-#    One match for a backend (the secret comes from your secret store, never the image):
-#      docker run --rm -p 7801:7777/udp -e PENFIGHT_SERVER_SECRET pen-fight-server \
-#        --match-id=abc123 --backend-url=http://backend:8000
+# Pen Fight dedicated server, one match server per container. Built and run locally on
+# 127.0.0.1 only; never published. Build context is the repository root:
+#   tools/export.sh "Linux Server" release           -> build/server/        (x86_64)
+#   tools/export.sh "Linux Server (arm64)" release   -> build/server-arm64/  (Apple Silicon)
+#   docker build -f server/Dockerfile --build-arg EXPORT_DIR=build/server-arm64 -t penfight-server:local .
+#   docker run --rm -p 127.0.0.1:7777:7777/udp penfight-server:local
+# For x86_64 leave EXPORT_DIR out and add --platform linux/amd64 to build and run.
+# One match for a backend (the secret comes from your secret store, never the image):
+#   docker run --rm -p 127.0.0.1:7801:7777/udp -e PENFIGHT_SERVER_SECRET penfight-server:local \
+#     --match-id=abc123 --backend-url=http://backend:8000
 FROM debian:bookworm-slim
+ARG EXPORT_DIR=build/server
 RUN apt-get update \
 	&& apt-get install -y --no-install-recommends ca-certificates libfontconfig1 \
 	&& rm -rf /var/lib/apt/lists/* \
 	&& useradd --system --create-home penfight
 WORKDIR /srv/pen-fight
-COPY --chown=penfight:penfight build/ serve.sh ./
+COPY --chown=penfight:penfight ${EXPORT_DIR}/ server/serve.sh ./
+# The binary is named after its architecture; give it one name for the entry point.
+# Godot looks for <binary name>.pck next to it.
+RUN mv penfight_server.x86_64 penfight_server 2>/dev/null || mv penfight_server.arm64 penfight_server
 USER penfight
 EXPOSE 7777/udp
-ENTRYPOINT ["./serve.sh", "./pen-fight-server.x86_64", "--headless", "--", "--server"]
+# Release builds buffer stdout, which would hide the log from "docker logs"; stdbuf writes
+# every line at once.
+ENTRYPOINT ["./serve.sh", "stdbuf", "-oL", "./penfight_server", "--headless", "--", "--server"]

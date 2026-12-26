@@ -97,6 +97,14 @@ func tick(_delta: float) -> void:
 	pass
 
 
+## Helper: the player with the most points, or -1 when the top score is shared.
+func leader() -> int:
+	var best := 0
+	for score in game.scores:
+		best = maxi(best, score)
+	return game.scores.find(best) if game.scores.count(best) == 1 else -1
+
+
 # --- Turn order and timing (sensible defaults) ------------------------------------------
 
 ## Who opens a round. Default: players take turns opening.

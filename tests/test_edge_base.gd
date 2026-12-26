@@ -43,8 +43,11 @@ func fail(message: String) -> void:
 		errors.append("... and more")
 
 
+## The first table stands on the world origin, like in the real game.
+@warning_ignore("integer_division")
 func table_origin(index: int) -> Vector3:
-	return Vector3(index % TABLES_PER_ROW - TABLES_PER_ROW * 0.5, 0.0, floori(float(index) / TABLES_PER_ROW)) * TABLE_SPACING
+	var column := (index + TABLES_PER_ROW / 2) % TABLES_PER_ROW - TABLES_PER_ROW / 2
+	return Vector3(column, 0.0, floori(float(index) / TABLES_PER_ROW)) * TABLE_SPACING
 
 
 ## A table with pens on it, `index` places along the bench.

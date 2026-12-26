@@ -115,7 +115,6 @@ func _shut_down(exit_code: int) -> void:
 	_is_leaving = true
 	Net.leave()
 	var give_up_ms := Time.get_ticks_msec() + int(report_patience * 1000.0)
-	while _is_reporting and Time.get_ticks_msec() < give_up_ms:
+	while (_is_reporting and Time.get_ticks_msec() < give_up_ms) or Net.is_saying_goodbye():
 		await get_tree().process_frame
-	await get_tree().create_timer(Net.FAREWELL_MS / 1000.0).timeout
 	get_tree().quit(EXIT_RESULT_UNDELIVERED if _is_reporting or _is_result_undelivered else exit_code)

@@ -21,6 +21,7 @@ func _build() -> void:
 	column.add_child(_make_sliders())
 	column.add_child(_make_player_block())
 	column.add_child(PunkButton.create("HOW TO PLAY", &"", App.goto.bind(HOW_TO_PLAY), 46))
+	column.add_child(PunkButton.create("REPLAY TUTORIAL", &"", _on_replay_tutorial_pressed, 40))
 	_reset_button = PunkButton.create("RESET SAVE", &"DangerButton", _on_reset_pressed, 40)
 	column.add_child(_reset_button)
 	column.add_child(_make_credits())
@@ -91,6 +92,11 @@ func _make_credits() -> Control:
 func _set_bus(bus: StringName, value: float) -> void:
 	if Audio.has_method(&"set_bus_volume"):
 		Audio.call(&"set_bus_volume", bus, value)
+
+
+func _on_replay_tutorial_pressed() -> void:
+	CoachMarks.forget(SaveGame)
+	App.toast("SEE YOU IN YOUR NEXT BOT MATCH!")
 
 
 ## Needs two taps so nobody wipes their save by accident.

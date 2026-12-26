@@ -1,7 +1,8 @@
 extends TestCase
 ## The client half against hosts that are silent, rude, broken or gone.
 
-const PORT := 18790
+## Every test run gets its own port, so two runs on one computer do not meet.
+var _port: int = 30000 + OS.get_process_id() % 10000
 
 var _host: RawNetHost
 var _game: MatchController
@@ -24,7 +25,7 @@ func _begin() -> void:
 func _open_host() -> void:
 	_host = RawNetHost.new()
 	add_child(_host)
-	check_eq(_host.open(PORT), OK, "fake host")
+	check_eq(_host.open(_port), OK, "fake host")
 
 
 func _note_failure() -> void:
@@ -47,7 +48,7 @@ func _finish() -> void:
 
 
 func _join() -> void:
-	Net.join("127.0.0.1", PORT)
+	Net.join("127.0.0.1", _port)
 	check(await wait_until(func() -> bool: return _host.received(NetProtocol.HELLO), 300), "client says hello")
 
 

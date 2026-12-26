@@ -43,8 +43,11 @@ const TOKEN_BYTES := 16
 ## How long a refused client stays connected so the reason can reach it.
 const KICK_DELAY_MS := 1000
 const RTT_SMOOTHING := 0.2
-## After leaving, the old connection lingers this long so the goodbye is read before the hang-up.
-const FAREWELL_MS := 300
+## After leaving, the old connection lingers until the other side has read the goodbye and hung
+## up, but at most this long. A phone that is busy loading a match reads nothing for a while.
+const FAREWELL_MAX_MS := 3000
+## The same when the app itself is being closed: the window must not hang.
+const FAREWELL_ON_QUIT_MS := 300
 
 
 ## What the host remembers about one connection.
@@ -91,6 +94,7 @@ var _transport: NetTransport
 ## The previous connection while its goodbye is travelling.
 var _farewell_peer: MultiplayerPeer
 var _farewell_until_ms: int = 0
+var _farewell_listeners: int = 0
 var _conditioner := NetConditioner.new()
 var _content_hash: String = ""
 var _choice: Dictionary = {}
@@ -134,7 +138,7 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_active():
 		leave()
-		OS.delay_msec(FAREWELL_MS)
+		OS.delay_msec(FAREWELL_ON_QUIT_MS)
 		_finish_farewell()
 
 
@@ -194,8 +198,11 @@ func leave() -> void:
 		_send(HOST_PEER, NetProtocol.BYE, {}, true, true)
 	_transport.flush(multiplayer.multiplayer_peer)
 	if stage == Stage.LOBBY or stage == Stage.IN_MATCH:
+		_finish_farewell()
 		_farewell_peer = multiplayer.multiplayer_peer
-		_farewell_until_ms = Time.get_ticks_msec() + FAREWELL_MS
+		_farewell_until_ms = Time.get_ticks_msec() + FAREWELL_MAX_MS
+		_farewell_listeners = multiplayer.get_peers().size()
+		_farewell_peer.peer_disconnected.connect(func(_id: int) -> void: _farewell_listeners -= 1)
 		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	last_error = ""
 	_end_session()
@@ -315,6 +322,11 @@ func _close_connection() -> void:
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 
 
+## true while a goodbye is still travelling; do not end the process before it is false.
+func is_saying_goodbye() -> bool:
+	return _farewell_peer != null
+
+
 func _finish_farewell() -> void:
 	if _farewell_peer:
 		_farewell_peer.close()
@@ -352,7 +364,7 @@ func _process(_delta: float) -> void:
 	_conditioner.poll()
 	if _farewell_peer:
 		_farewell_peer.poll()
-		if Time.get_ticks_msec() >= _farewell_until_ms:
+		if _farewell_listeners <= 0 or Time.get_ticks_msec() >= _farewell_until_ms:
 			_finish_farewell()
 	if stage == Stage.OFFLINE:
 		return

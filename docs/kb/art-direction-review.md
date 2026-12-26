@@ -68,15 +68,16 @@ All in `/private/tmp/claude-501/s/799064986344/scratchpad/ad/` (temporary folder
 - New `InkBurst` widget: a starburst that flips between a few drawings, like hand animation. Used on the title, pen card and result screens.
 - Title: the hero pen shoots in with overshoot. Result: the winner's pen in 3D; long winner names break onto two lines.
 - Stickers shrink when they get close to the camera, so K.O. confetti no longer fills the screen.
+- Pen previews frame the barrel's thickness too, so short stages no longer cut off the ends.
 - Lobby: neutral arrows, YELLOW READY. Locker: cosmetic tiles are no longer cut at the left edge.
 - Aspect ratios 9:16 and 9:20 checked for title, pen select, match HUD and result: nothing clipped. Notches were not simulated.
 
-After screenshots: `c15.png` (lane), `c16.png` (title, pen select, lobby), `c17.png` and `c18.png` (aspect ratios, result), `c20.png` and `c21.png` (cosmetics, shop, mode picker), `ov2.png` (whole match).
+After screenshots: `c15.png` (lane), `c16.png` (title, pen select, lobby), `c17.png` and `c18.png` (aspect ratios, result), `c23.png` (final locker and title), `c20.png` and `c21.png` (cosmetics, shop, mode picker), `ov2.png` (whole match).
 
 ## Remaining visual debt, in priority order
 
 1. Look at everything on a real phone: small HUD text, halftone size, outline weight, notches, and the stencil halo on Android GPUs (only checked on a Mac).
-2. Web build: the pen halo uses the stencil buffer; check it in the Compatibility renderer.
+2. Web build: the pen halo uses the stencil buffer; check it in the Compatibility renderer. A windowed attempt with that renderer produced no screenshot in time, so it is unverified.
 3. Several unlockable skins use raspberry or aqua as the main colour. Ring and halo still show the owner, but the pen body can suggest the other player.
 4. View the remaining cosmetics in a match.
 5. Fewer, fatter page lines on the backdrop books.

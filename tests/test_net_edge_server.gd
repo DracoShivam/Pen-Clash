@@ -3,7 +3,8 @@ extends TestCase
 ## RawNetClient sends whatever a test wants. Every test also proves the server is still up
 ## and its state is still consistent.
 
-const PORT := 18777
+## Every test run gets its own port, so two runs on one computer do not meet.
+var _port: int = 20000 + OS.get_process_id() % 10000
 const SECRET := "edge-secret"
 const FAR_FUTURE := 4102444800
 
@@ -24,7 +25,7 @@ func _open_server() -> void:
 	Config.rules.round_end_delay = 0.2
 	Net.match_launcher = func(config: MatchConfig) -> void: _game = BareMatch.start(self, config)
 	Net.match_finished.connect(_on_finished)
-	check_eq(Net.host(PORT, true, "127.0.0.1"), OK, "host")
+	check_eq(Net.host(_port, true, "127.0.0.1"), OK, "host")
 
 
 func _on_finished(result: Dictionary) -> void:
@@ -60,7 +61,7 @@ func _connect_client() -> RawNetClient:
 	var client := RawNetClient.new()
 	add_child(client)
 	_clients.append(client)
-	client.open(PORT)
+	client.open(_port)
 	check(await wait_until(client.is_open, 300), "client could not connect")
 	return client
 
@@ -210,7 +211,10 @@ func test_commands_that_must_not_play() -> void:
 	var pen: Vector3 = _game.pens[0].global_position
 	var foe: Vector3 = _game.pens[1].global_position
 	pair[1].send(NetProtocol.COMMAND, _command(TurnCommand.attack(0, 0.0, 1.0)))
-	for spot: Vector3 in [Vector3(50, 0, 0), foe, Vector3(99, 99, 99)]:
+	var props := _game.arena.find_children("*", "RigidBody3D", true, false)
+	check(not props.is_empty(), "this test needs a table with a prop")
+	var book: Vector3 = (props[0] as Node3D).global_position
+	for spot: Vector3 in [Vector3(50, 0, 0), foe, book]:
 		pair[0].send(NetProtocol.COMMAND, _command(TurnCommand.reposition(0, spot)))
 	var old := TurnCommand.attack(0, 0.0, 1.0).to_dict()
 	pair[0].send(NetProtocol.COMMAND, old)
@@ -327,6 +331,7 @@ func test_clocks_stand_still_while_waiting() -> void:
 	await wait_until(func() -> bool: return Net.lobby.seats[0].peer_id == 0, 300)
 	var held := _game.turn_time_left
 	await wait_physics(240)
+	check(_game.is_mode_clock_held, "a timed mode's clock waits too")
 	check(_is_aiming() and _game.turn_number == 1, "no timeout while the player is away")
 	check_near(_game.turn_time_left, held, 0.05, "timer")
 	await _join(_token(pair[0]))

@@ -3,11 +3,11 @@ extends UiScreen
 
 ## Picture id, heading, text. Edit the wording here.
 const STEPS: Array = [
-	[&"aim", "1. AIM", "Drag to orbit the camera: that is the angle your flick goes. The pen stays how it lies, so hit it side-on to sweep or end-on to spear."],
-	[&"spin", "2. FLICK POINT", "Slide the finger along the pen strip. Middle flicks fly straight, flicks near an end spin like a helicopter."],
-	[&"power", "3. PULL", "Drag the PULL! knob down like a bow. More pull, more power. Let go to flick!"],
-	[&"move", "4. OR MOVE", "Tap MOVE to pick your pen up and drop it anywhere, same facing. You must attack next turn."],
-	[&"win", "5. KNOCK 'EM OFF", "Fall off the table and you lose the round. Stay on, stay loud."],
+	[&"aim", "1. DRAG TO AIM", "Swipe to turn. Your flick goes where you look. The pen stays how it lies: hit it side-on to sweep, end-on to spear."],
+	[&"spin", "2. PICK WHERE TO FLICK", "Slide along the pen strip, from TAIL to TIP. The middle slides, the ends spin like a helicopter."],
+	[&"power", "3. PULL BACK AND LET GO", "Drag the PULL! knob down like a bow. Longer pull, harder flick."],
+	[&"move", "4. STUCK? TAP MOVE", "Pick your pen up and drop it anywhere, same facing. It uses your turn. Not twice in a row!"],
+	[&"win", "5. KNOCK THEM OFF", "Knock them off the table to win the round. No knockouts on the first turn."],
 ]
 
 

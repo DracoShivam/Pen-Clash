@@ -10,7 +10,7 @@ extends Node
 
 ## The player is logged in (first login, or again after the session was lost).
 signal logged_in(player_id: String)
-## The session ended and logging in again failed. Show "offline" and keep playing locally.
+## The session ended and the server refused a new login. Show "offline" and keep playing locally.
 signal session_lost
 ## Sent on every poll of wait_for_match(), for a "searching..." label.
 signal queue_updated(waited_seconds: float, rating_window: int)
@@ -19,12 +19,14 @@ signal _renewed(success: bool)
 
 const ERROR_OFF := "backend_off"
 const ERROR_OFFLINE := "offline"
+const ERROR_INSECURE := "insecure_url"
 const ERROR_NOT_LOGGED_IN := "not_logged_in"
 const RETRY_STATUSES: Array[int] = [0, 429, 502, 503, 504]
 const DEVICE_ID_BYTES := 32
 const IDEMPOTENCY_KEY_BYTES := 16
 
-## Server address without a trailing slash. Empty = off. Must be https:// outside development.
+## Server address without a trailing slash. Empty = off. Must be https://, except in debug
+## builds and on this computer.
 @export var base_url: String = ""
 ## Seconds to wait for one answer.
 @export_range(1.0, 30.0, 0.5) var request_timeout: float = 8.0
@@ -46,13 +48,24 @@ var _is_renewing: bool = false
 
 
 func _ready() -> void:
-	if base_url == "":
+	# Exported games always use their own address, never one from the command line.
+	if base_url == "" and OS.is_debug_build():
 		base_url = Config.get_arg("backend-url")
 	base_url = base_url.trim_suffix("/")
 
 
 func is_enabled() -> bool:
 	return base_url != ""
+
+
+## The device id is the account's password, so it must never travel unencrypted.
+static func is_url_allowed(url: String, is_debug: bool) -> bool:
+	if url.begins_with("https://") or (is_debug and url.begins_with("http://")):
+		return true
+	for local: String in ["http://127.0.0.1", "http://localhost"]:
+		if url == local or url.begins_with(local + ":") or url.begins_with(local + "/"):
+			return not url.contains("@")
+	return false
 
 
 func is_logged_in() -> bool:
@@ -228,6 +241,8 @@ func _send(
 ) -> BackendReply:
 	if not is_enabled():
 		return BackendReply.failure(ERROR_OFF, "No backend is configured")
+	if not is_url_allowed(base_url, OS.is_debug_build()):
+		return BackendReply.failure(ERROR_INSECURE, "The backend address must start with https://")
 	var delay := retry_delay
 	var reply: BackendReply
 	for attempt in attempts:
@@ -276,13 +291,15 @@ func _renew_session() -> bool:
 	)
 	if not reply.ok:
 		reply = await _send(HTTPClient.METHOD_POST, "/v1/auth/guest", {"device_id": _device_id})
+	# No connection or a busy server does not end the session; the next call tries again.
+	var is_refused := not reply.ok and reply.status not in RETRY_STATUSES
 	if reply.ok:
 		_store_session(reply.data)
-	else:
+	elif is_refused:
 		_access_token = ""
 	_is_renewing = false
 	_renewed.emit(reply.ok)
-	if not reply.ok:
+	if is_refused:
 		session_lost.emit()
 	return reply.ok
 

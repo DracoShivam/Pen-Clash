@@ -19,9 +19,8 @@ var _drops: PackedInt32Array = [0, 0]
 ## When each seat last got a full resync, and which seats are waiting for one.
 var _resync_ms: PackedInt64Array = [0, 0]
 var _resync_wanted: Array[bool] = [false, false]
-## Turn timer and game mode clocks as they were when waiting began; both stand still meanwhile.
+## The turn timer as it was when waiting for a dropped player began; it stands still meanwhile.
 var _held_turn_time: float = 0.0
-var _held_mode_state: Dictionary = {}
 var _timeouts_in_a_row: PackedInt32Array = [0, 0]
 var _is_over: bool = false
 var _is_forfeit: bool = false
@@ -48,10 +47,10 @@ func _physics_process(_delta: float) -> void:
 	if _is_over:
 		return
 	var now := Time.get_ticks_msec()
+	game.is_mode_clock_held = not _grace_deadlines.is_empty()
 	if not _grace_deadlines.is_empty():
 		if game.phase == MatchController.Phase.AIMING:
 			game.turn_time_left = _held_turn_time
-			game.game_mode.apply_sync_state(_held_mode_state)
 		for seat: int in _grace_deadlines.keys():
 			if now > _grace_deadlines[seat]:
 				forfeit(seat, "did_not_return")
@@ -116,12 +115,7 @@ func _open_turn(seat: int) -> void:
 	if _is_remote(seat) and game.game_mode.turn_time(seat) > 0.0:
 		var delay_s: float = (net.get_seat_rtt_ms(seat) + _settings().interpolation_delay_ms) / 1000.0
 		game.turn_time_left += clampf(delay_s, _settings().latency_grace, _settings().latency_grace_max)
-	_hold_clocks()
-
-
-func _hold_clocks() -> void:
 	_held_turn_time = game.turn_time_left
-	_held_mode_state = game.game_mode.get_sync_state()
 
 
 ## is_full marks the answer to a resync: the client may have missed events before it.
@@ -239,7 +233,7 @@ func _on_seat_dropped(seat: int, can_return: bool) -> void:
 		forfeit.call_deferred(seat, "dropped_too_often")
 		return
 	if _grace_deadlines.is_empty():
-		_hold_clocks()
+		_held_turn_time = game.turn_time_left
 	_grace_deadlines[seat] = Time.get_ticks_msec() + grace_ms
 	_send_state()
 

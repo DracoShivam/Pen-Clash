@@ -1,6 +1,6 @@
 # Online service client
 
-`BackendClient` talks to `server/backend`. It is **off** unless the game starts with `--backend-url=...` (or `base_url` is set), and nothing in the game uses it yet: offline, pass-and-play and LAN are unaffected.
+`BackendClient` talks to `server/backend`. It is **off** unless `base_url` is set (or, in debug builds only, the game starts with `--backend-url=...`). Exported games refuse addresses that are not `https://`, and nothing in the game uses it yet: offline, pass-and-play and LAN are unaffected.
 
 Try it:
 

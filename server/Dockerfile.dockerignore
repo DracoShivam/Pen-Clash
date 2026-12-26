@@ -1,0 +1,5 @@
+# Used by "docker build -f server/Dockerfile .": send only what the image copies.
+*
+!build/server
+!build/server-arm64
+!server/serve.sh

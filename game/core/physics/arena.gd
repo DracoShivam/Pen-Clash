@@ -12,6 +12,8 @@ const FALLBACK_PROP_SIZE := Vector3(0.8, 0.5, 1.2)
 const ROUND_TABLE_SEGMENTS := 64
 ## Keeps the "is this spot free" probe from touching the table top itself.
 const PROBE_LIFT := 0.02
+## Rounding slack: a spot clamped to the edge (a dragged pen) must still count as on the table.
+const EDGE_TOLERANCE := 0.0001
 
 var def: ArenaDef
 
@@ -38,8 +40,8 @@ static func build(arena_def: ArenaDef) -> Arena:
 func is_over_table(world_pos: Vector3, margin: float = 0.0) -> bool:
 	var p := _to_table(world_pos)
 	if _is_round():
-		return p.length() <= maxf(_table_radius() - margin, 0.0)
-	var half := _half_size(margin)
+		return p.length() <= maxf(_table_radius() - margin, 0.0) + EDGE_TOLERANCE
+	var half := _half_size(margin) + Vector2.ONE * EDGE_TOLERANCE
 	return absf(p.x) <= half.x and absf(p.y) <= half.y
 
 
@@ -69,7 +71,7 @@ func distance_to_edge(from: Vector3, dir: Vector3) -> float:
 	for axis in 2:
 		if not is_zero_approx(flat_dir[axis]):
 			distance = minf(distance, (half[axis] * signf(flat_dir[axis]) - p[axis]) / flat_dir[axis])
-	return distance
+	return maxf(distance, 0.0)
 
 
 ## Start position of a player's pen, on the table top.
@@ -99,6 +101,7 @@ func reset_props() -> void:
 		_props[i].linear_velocity = Vector3.ZERO
 		_props[i].angular_velocity = Vector3.ZERO
 		_props[i].transform = _prop_starts[i]
+		_props[i].force_update_transform()
 
 
 ## Would a pen-shaped capsule, fattened by `gap`, touch anything on these layers?

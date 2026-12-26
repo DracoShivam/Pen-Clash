@@ -88,6 +88,16 @@ case_lan_host_quits() {
   expect "event=hosting" "$DIR/HOST.log" 30 "phone hosts"; client ONE
   expect "NET_RESULT .*winner=1" "$DIR/ONE.log" 40 "the guest wins when the host walks out"
 }
+case_lan_host_quits_while_loading() { # the guest runs the real screens, so the scene change is real
+  "$GD" --headless res://game/net/net_test_scene.tscn -- --bare --host --bind=127.0.0.1 --port="$PORT" --net-log \
+    --auto-ready --autoplay --name=HOST --leave-after=0.05 >"$DIR/HOST.log" 2>&1 & PIDS+=($!)
+  expect "event=hosting" "$DIR/HOST.log" 30 "phone hosts"
+  "$GD" --headless res://game/net/lobby_screen.tscn -- --join=127.0.0.1 --port="$PORT" --net-log \
+    --auto-ready --autoplay --name=GUEST >"$DIR/GUEST.log" 2>&1 & PIDS+=($!)
+  expect "event=match_starting" "$DIR/GUEST.log" 40 "the match was loading"
+  expect "The host closed the game" "$DIR/GUEST.log" 15 "the guest is told"
+  sleep 3
+}
 case_backend_down() {
   ticket_match; expect "event=result_report attempt=3 status=0" "$DIR/server.log" 60 "keeps trying"
   kill -TERM "$SERVER"; expect_exit "$SERVER" 4 12

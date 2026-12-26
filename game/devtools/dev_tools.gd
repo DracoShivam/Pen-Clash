@@ -137,7 +137,8 @@ func _open_from_args() -> void:
 func _take_shot(path: String) -> void:
 	var delay := Config.get_arg("shot-delay", str(DEFAULT_SHOT_DELAY)).to_float()
 	await get_tree().create_timer(delay, true, false, true).timeout
-	await RenderingServer.frame_post_draw
+	# Drawn on demand: a covered window is never redrawn, so waiting for a frame can hang.
+	RenderingServer.force_draw()
 	var error := get_viewport().get_texture().get_image().save_png(path)
 	if error != OK:
 		push_error("Screenshot failed: %s" % error_string(error))

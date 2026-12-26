@@ -166,6 +166,17 @@ func test_tie_goes_to_the_next_knockout() -> void:
 	check_eq(_match.game_mode.match_winner(), 1)
 
 
+func test_clock_stands_still_while_held() -> void:
+	await _start_idle()
+	_match.is_mode_clock_held = true
+	var before: float = _match.game_mode.get_sync_state()["clock"]
+	await wait_physics(30)
+	check_near(_match.game_mode.get_sync_state()["clock"], before)
+	_match.is_mode_clock_held = false
+	await wait_physics(30)
+	check(_match.game_mode.get_sync_state()["clock"] < before, "runs again")
+
+
 func test_turn_limit_ends_even_a_tie() -> void:
 	await _start_idle()
 	_mode.max_turns = 2

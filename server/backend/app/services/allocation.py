@@ -124,6 +124,7 @@ class LocalProcessAllocator:
             f"--bind={settings.game_server_bind}",
             f"--match-id={match_id}",
             f"--backend-url={settings.backend_url}",
+            f"--start-timeout={settings.match_start_timeout_s}",
         ]
         environment = {key: os.environ[key] for key in CHILD_ENV_ALLOWLIST if key in os.environ}
         environment["PENFIGHT_SERVER_SECRET"] = match_secret(settings.server_secret, match_id)

@@ -9,6 +9,7 @@ extends Node3D
 ##   --shot-frames=N  wait N physics ticks (120/s)    --autoplay  a bot plays the human seats
 ##   --shot-power=0..1 --shot-point=-1..1 --shot-turn=degrees  hold this flick
 ##   --shot-mode=reposition|pass|pause|result
+##   --tutorial[=aim|point|pull|move]  force the first-match tutorial (see tutorial/coach_marks.gd)
 ##   --mode=hotseat   both seats on this device (standalone default match only)
 
 ## Hotseat: cover the screen between turns so the phone can be handed over.
@@ -57,6 +58,7 @@ func _ready() -> void:
 		config = _default_config()
 	if Config.has_arg("autoplay"):
 		_hand_seats_to_bots()
+	var coach := CoachMarks.prepare(config)
 	match_controller = MatchController.new()
 	match_controller.name = "MatchController"
 	add_child(match_controller)
@@ -68,6 +70,9 @@ func _ready() -> void:
 	_input.setup(match_controller, _ghost)
 	_rings.setup(match_controller)
 	_hud.setup(match_controller, _local_seat, _hotseat)
+	if coach:
+		add_child(coach)
+		coach.begin(match_controller, _hud, _local_seat)
 	match_controller.start()
 	var shot_path := Config.get_arg("view-shot", Config.get_arg("shot"))
 	if shot_path != "":
@@ -372,7 +377,8 @@ func _take_screenshot(path: String) -> void:
 		_input.aim_yaw += deg_to_rad(float(Config.get_arg("shot-turn", "0")))
 	if Config.has_arg("shot-mode") or Config.has_arg("shot-power"):
 		await _wait_ticks(SHOT_SETTLE_FRAMES)
-	await RenderingServer.frame_post_draw
+	# Drawn on demand: a covered window is never redrawn, so waiting for a frame can hang.
+	RenderingServer.force_draw()
 	get_viewport().get_texture().get_image().save_png(path)
 	get_tree().quit()
 

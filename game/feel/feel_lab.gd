@@ -191,6 +191,7 @@ func _take_shot() -> void:
 	fire(StringName(Config.get_arg("case", "strong")))
 	var delay := float(Config.get_arg("delay", str(shot_delay)))
 	await get_tree().create_timer(delay, true, false, true).timeout
-	await RenderingServer.frame_post_draw
+	# Drawn on demand: a covered window is never redrawn, so waiting for a frame can hang.
+	RenderingServer.force_draw()
 	var error := get_viewport().get_texture().get_image().save_png(Config.get_arg("shot"))
 	get_tree().quit(0 if error == OK else 1)

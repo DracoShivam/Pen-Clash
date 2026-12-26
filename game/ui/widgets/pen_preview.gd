@@ -101,7 +101,11 @@ func _frame_pen() -> void:
 	# The pen lies along Z; turn it to face right, then slant it up.
 	_slant.basis = Basis(Vector3.BACK, slant) * Basis(Vector3.UP, -PI * 0.5)
 	var aspect := size.x / size.y
-	var needed := maxf(length * sin(absf(slant)), length * cos(slant) / aspect)
+	# The barrel's thickness counts too, or short stages cut off the ends.
+	var thickness := _pen.radius * 2.0
+	var tall := length * sin(absf(slant)) + thickness * cos(slant)
+	var wide := length * cos(slant) + thickness * sin(absf(slant))
+	var needed := maxf(tall, wide / aspect)
 	_camera.position.z = needed / fill * 0.5 / tan(deg_to_rad(CAMERA_FOV * 0.5))
 
 

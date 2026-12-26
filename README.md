@@ -2,7 +2,15 @@
 
 A loud, arcadey 1v1 pen duel for phones, in portrait. Flick your pen, knock the other one off the desk. Built with Godot 4.8.
 
-Modes: versus bot, pass and play, and LAN. A dedicated game server and a backend exist in `server/` but are not deployed, and the game is not connected to the backend yet.
+**Start here**
+
+| You are | Read |
+|---|---|
+| Engineer | [Quickstart](docs/QUICKSTART.md), then the [codebase tour](docs/CODEBASE.md) |
+| Game designer | [Designer guide](docs/DESIGNER_GUIDE.md) |
+| Anyone else | [Knowledge base](docs/kb/README.md) |
+
+Modes: versus bot, pass and play, and LAN. Two rule sets: Duel and Knockout Rush. A dedicated game server and a backend exist in `server/` but are not deployed, and the game is not connected to the backend yet.
 
 ## Run it
 1. Install Godot 4.8.
@@ -29,5 +37,3 @@ Press F1 in a match to tune it live.
 | `tools/`, `addons/` | Designer and build tools |
 | `server/` | Dedicated game server and backend |
 | `docs/` | Documentation |
-
-Start with the [knowledge base](docs/kb/README.md). Designers: go straight to the [designer guide](docs/kb/designer-guide.md).

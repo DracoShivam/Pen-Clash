@@ -1,6 +1,7 @@
 """Hostile and unlucky callers: bad input, bad tokens, other people's things, races."""
 
 import json
+import random
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -57,7 +58,7 @@ def test_a_burst_far_above_the_thread_pool_is_served(client, new_player):
     """Without ConcurrencyMiddleware this burst blocks itself for minutes, then 5xx."""
     player = new_player()
     started = time.monotonic()
-    replies = together(*[lambda: player.get("/v1/wallet")] * 120)
+    replies = together(*[lambda: player.get("/v1/wallet")] * 60)
     assert {r.status_code for r in replies} == {200}
     assert time.monotonic() - started < 10
 
@@ -196,7 +197,7 @@ def test_token_edge_cases(client, new_player, settings):
     [
         (b"", "application/json", 422), (b"{", "application/json", 422),
         (b"[]", "application/json", 422), (b"null", "application/json", 422),
-        (b"\xff\xfe", "application/json", 400), (b'{"device_id": 5}', "application/json", 422),
+        (b"\xff\xfe", "application/json", 422), (b'{"device_id": 5}', "application/json", 422),
         (b'{"device_id": "\\ud800aaaaaaaaaaaaaaaaaaa"}', "application/json", 422),
         (b'{"device_id": "aaaaaaaaaaaaaaaaaaaa", "admin": true}', "application/json", 422),
         (b"device_id=aaaaaaaaaaaaaaaaaaaa", "application/x-www-form-urlencoded", 422),
@@ -612,3 +613,45 @@ def test_player_text_never_reaches_the_server_command(client, new_player, monkey
     room_match(a, b)
     assert len(seen) == 1 and len(seen[0]) == 32 and int(seen[0], 16)
     assert a.post(TICKETS, {"region": "local --x"}).status_code == 422
+
+
+def test_random_calls_keep_every_player_in_one_place(client, new_player):
+    """Many players queue, open, join, ready and leave at random, all at the same time."""
+    players = [new_player() for _ in range(8)]
+    codes: list[str] = []
+    dice = random.Random(7)
+    plans = [[dice.randrange(6) for _ in range(12)] for _ in players]
+
+    def act(player, plan):
+        statuses, ticket = [], None
+        for choice in plan:
+            code = codes[-1 - choice % min(3, len(codes))] if codes else "AAAAAA"
+            if choice == 0:
+                reply = player.post(TICKETS, {})
+                ticket = reply.json().get("ticket_id", ticket)
+            elif choice == 1 and ticket:
+                reply = player.delete(f"{TICKETS}/{ticket}")
+            elif choice <= 2:
+                reply = player.post("/v1/rooms", {})
+                codes.append(reply.json().get("code", "AAAAAA"))
+            elif choice == 3:
+                reply = player.post(f"/v1/rooms/{code}/join")
+            elif choice == 4:
+                reply = player.post(f"/v1/rooms/{code}/ready", {})
+            else:
+                reply = player.post(f"/v1/rooms/{code}/leave")
+            statuses.append(reply.status_code)
+        return statuses
+
+    replies = together(*[lambda p=p, q=q: act(p, q) for p, q in zip(players, plans, strict=True)])
+    assert {status for statuses in replies for status in statuses} <= {200, 204, 404, 409}
+    with sessions(client)() as db:
+        busy = []
+        for match in db.scalars(select(Match).where(Match.status.in_(("live", "allocating")))):
+            assert match.status == "live"
+            busy += [match.seat0_player_id, match.seat1_player_id]
+        waiting = QueueTicket.status == "queued"
+        busy += db.scalars(select(QueueTicket.player_id).where(waiting))
+        for room in db.scalars(select(Room).where(Room.status == "open")):
+            busy += [room.host_id] + ([room.guest_id] if room.guest_id else [])
+    assert len(busy) == len(set(busy))

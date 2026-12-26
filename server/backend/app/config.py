@@ -77,6 +77,8 @@ class Settings(BaseModel):
     game_server_log_dir: Path = BACKEND_ROOT / ".run" / "logs"
     backend_url: str = "http://127.0.0.1:8000"
     match_max_lifetime_s: float = 900.0
+    # A game server nobody plays on gives up this fast, so no-shows hold it only briefly.
+    match_start_timeout_s: int = 40
     match_release_grace_s: float = 8.0
     sweep_interval_s: float = 2.0
 

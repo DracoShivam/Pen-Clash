@@ -22,8 +22,11 @@ func is_match_over() -> bool:
 	return match_winner() >= 0
 
 
+## Reads the live rules, so rounds_to_win can be tuned mid-match. If it is lowered while the
+## score is level, one more round decides.
 func match_winner() -> int:
-	return game.scores.find(game.rules.rounds_to_win)
+	var best := leader()
+	return best if best >= 0 and game.scores[best] >= game.rules.rounds_to_win else -1
 
 
 func score_target() -> int:

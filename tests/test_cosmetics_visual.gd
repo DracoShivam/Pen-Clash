@@ -97,3 +97,28 @@ func test_every_cosmetic_effect_fires() -> void:
 	stage.clear()
 	check(stage.get_child_count() > 0, "stage survives")
 	stage.free()
+
+
+func test_locker_section_buys_equips_and_falls_back_to_the_bundle() -> void:
+	SaveGame.reset()
+	var pen: PenDef = Catalog.get_pen(&"needle")
+	var picker := CosmeticPicker.new()
+	add_child(picker)
+	for slot: CosmeticDef.Slot in CosmeticDef.Slot.values():
+		picker.show_pen(pen)
+		picker._open_slot(slot)
+		for cosmetic: CosmeticDef in Catalog.cosmetics_in_slot(slot):
+			if cosmetic.price_gems > 0:
+				continue
+			SaveGame.add_coins(cosmetic.price_coins)
+			picker._on_tile_pressed(cosmetic, picker)
+			check_eq(SaveGame.get_loadout(pen).get_cosmetic(slot), cosmetic, "%s bought and worn" % cosmetic.id)
+	var skin: SkinDef = Catalog.get_skin(&"needle_deep_ink")
+	SaveGame.unlock(skin.id)
+	SaveGame.set_skin_for(pen, skin)
+	picker._open_slot(CosmeticDef.Slot.TRAIL)
+	picker._on_tile_pressed(skin.bundled_cosmetics[0], picker)
+	check_eq(SaveGame.get_equipped_cosmetic(pen.id, CosmeticDef.Slot.TRAIL), null, "the skin's own trail clears the slot")
+	check_eq(SaveGame.get_loadout(pen).get_cosmetic(CosmeticDef.Slot.TRAIL), skin.bundled_cosmetics[0], "and is worn")
+	picker.free()
+	SaveGame.reset()

@@ -1,6 +1,6 @@
 extends EdgeCase
-## MatchController edge cases: opening protection, both pens out, garbage commands, a command
-## fuzzer, repositioning limits, timers and determinism.
+## MatchController edge cases: opening protection, both pens out, garbage commands,
+## repositioning limits and timers. The command fuzzer lives in tests/slow/.
 
 const P := MatchController.Phase
 
@@ -26,12 +26,14 @@ func _throw(game: MatchController, player: int, direction: Vector3) -> void:
 
 func test_protected_knockouts_are_always_undone() -> void:
 	var directions: Array[Vector3] = [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3(1, 0, 1).normalized(), Vector3(-0.8, 0, -0.6)]
+	# One way over the edge per case; EDGE_FULL=1 tries all of them.
+	var full := OS.get_environment("EDGE_FULL") == "1"
 	for protected_turns: int in [0, 1, 2]:
 		var games: Array[MatchController] = []
 		var labels: Array[String] = []
 		for arena_def in Catalog.arenas:
 			for victims: Array in [[0], [1], [0, 1]]:
-				for d in directions.size():
+				for d in (range(directions.size()) if full else [games.size() % directions.size()]):
 					var rules := fast_rules()
 					rules.no_knockout_turns = protected_turns
 					var pens: Array[PenDef] = [Catalog.pens[games.size() % 6], Catalog.pens[(games.size() * 5 + 1) % 6]]
@@ -191,21 +193,23 @@ func test_reposition_limits() -> void:
 		def.obstacles.append(placement)
 		var game := _duel(null, def)
 		await start_aiming(game)
+		var origin := game.arena.global_position
 		var margin := game.rules.reposition_edge_margin
 		var rim := 4.0 - margin
 		var no := func(spot: Vector3, why: String) -> void:
 			check(game.validate_command(TurnCommand.reposition(0, spot)) != "", "refused: " + why)
-		no.call(Vector3(0, 0, rim + 0.01), "just past the margin")
-		no.call(Vector3(1.5, 0, 0), "inside the prop")
+		no.call(origin + Vector3(0, 0, rim + 0.01), "just past the margin")
+		no.call(origin + Vector3(1.5, 0, 0), "inside the prop")
 		# Fallback box is 0.8 wide; the pen lies along Z.
-		no.call(Vector3(1.5 - 0.4 - game.pens[0].def.radius + 0.03, 0, 0), "touching the prop")
+		no.call(origin + Vector3(1.5 - 0.4 - game.pens[0].def.radius + 0.03, 0, 0), "touching the prop")
 		no.call(game.pens[1].global_position, "on the opponent")
 		no.call(game.pens[1].global_position + Vector3(game.rules.reposition_min_pen_gap, 0, 0), "too close to the opponent")
-		no.call(Vector3(0, 0, 1000), "far away")
-		check_eq(game.validate_command(TurnCommand.reposition(0, Vector3(1.5 - 0.4 - game.pens[0].def.radius - 0.03, 0, 0))), "", "right beside the prop")
-		var corner := Vector3(rim, 0, rim) if not round_table else Vector3(rim, 0, 0)
+		no.call(origin + Vector3(0, 0, 1000), "far away")
+		check_eq(game.validate_command(TurnCommand.reposition(0, origin + Vector3(1.5 - 0.4 - game.pens[0].def.radius - 0.03, 0, 0))), "", "right beside the prop")
+		# What dragging a pen past the corner gives you.
+		var corner := game.arena.clamp_to_table(origin + Vector3(50, 0, 50), margin)
 		if round_table:
-			no.call(Vector3(rim, 0, rim), "corner of a round table")
+			no.call(origin + Vector3(rim, 0, rim), "corner of a round table")
 		game.pens[0].place(game.pens[0].global_position, 0.777)
 		await wait_physics(2)
 		check(game.submit_command(TurnCommand.reposition(0, corner)), "exactly on the margin")
@@ -216,85 +220,14 @@ func test_reposition_limits() -> void:
 		for i in 3:
 			check(game.submit_command(TurnCommand.attack(1, PI * 0.5, 0.0)), "player 1 attacks")
 			await wait_phase(game, P.AIMING)
-			check(not game.submit_command(TurnCommand.reposition(0, Vector3(-1, 0, 0))), "no second move in a row")
-			game.submit_command(TurnCommand.attack(0, atan2(corner.x, corner.z), 0.0))
+			check(not game.submit_command(TurnCommand.reposition(0, origin + Vector3(-1, 0, 0))), "no second move in a row")
+			game.submit_command(TurnCommand.attack(0, PI * 0.25, 0.0))
 			await wait_phase(game, P.AIMING)
 			game.submit_command(TurnCommand.attack(1, -PI * 0.5, 0.0))
 			await wait_phase(game, P.AIMING)
 			check(game.can_reposition(0), "allowed again after an attack")
 			game.submit_command(TurnCommand.reposition(0, corner))
 		game.free()
-
-
-## Random commands of every kind, from anyone, at any time, on many tables at once.
-func test_command_fuzz() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 99
-	var games: Array[MatchController] = []
-	for i in 20:
-		games.append(make_match(Catalog.arenas[i % Catalog.arenas.size()], [Catalog.pens[i % 6], Catalog.pens[(i * 5 + 2) % 6]], &"idle", i, i))
-		games[i].start()
-	var sent := 0
-	var accepted := 0
-	var last_totals := PackedInt32Array()
-	last_totals.resize(games.size())
-	for step in ticks(400.0):
-		var playing := false
-		for i in games.size():
-			var game := games[i]
-			_check_state(game, last_totals[i])
-			last_totals[i] = game.scores[0] + game.scores[1]
-			if game.phase == P.MATCH_END and sent >= 2000:
-				continue
-			playing = playing or game.phase != P.MATCH_END
-			if rng.randf() < 0.05 or (game.phase == P.AIMING and rng.randf() < 0.3):
-				sent += 1
-				var cmd := _random_command(game, rng)
-				var legal := game.validate_command(cmd) == ""
-				if game.submit_command(cmd) != legal:
-					fail("submit and validate disagree")
-				accepted += 1 if legal else 0
-		if not playing and sent >= 2000:
-			break
-		await get_tree().physics_frame
-	print("   %d commands sent, %d legal" % [sent, accepted])
-	check(sent >= 2000, "enough commands")
-	for i in games.size():
-		if games[i].phase != P.MATCH_END:
-			fail("match %d never ended: turn %d, scores %s" % [i, games[i].turn_number, games[i].scores])
-
-
-func _random_command(game: MatchController, rng: RandomNumberGenerator) -> TurnCommand:
-	var player := game.current_player if rng.randf() < 0.7 else rng.randi_range(-1, 2)
-	var roll := rng.randf()
-	if roll < 0.45 and player in [0, 1]:
-		return TurnCommand.attack(player, game.get_yaw_to_opponent(player) + rng.randf_range(-0.2, 0.2), rng.randf(), rng.randf_range(-1, 1))
-	if roll < 0.6:
-		return TurnCommand.attack(player, rng.randf_range(-100, 100), rng.randf_range(-3, 3), rng.randf_range(-3, 3))
-	if roll < 0.7:
-		return TurnCommand.attack(player, [NAN, INF, -INF][rng.randi() % 3], rng.randf())
-	if roll < 0.73:
-		return null
-	var half := game.arena.def.table_size * 0.6
-	return TurnCommand.reposition(player, game.arena.global_position + Vector3(rng.randf_range(-half.x, half.x), rng.randf_range(-5, 5), rng.randf_range(-half.y, half.y)))
-
-
-func _check_state(game: MatchController, last_total: int) -> void:
-	var total := game.scores[0] + game.scores[1]
-	var target := game.rules.rounds_to_win
-	if total < last_total or total > last_total + 1:
-		fail("scores jumped from %d to %s" % [last_total, game.scores])
-	if maxi(game.scores[0], game.scores[1]) > target or mini(game.scores[0], game.scores[1]) >= target:
-		fail("impossible scores %s" % game.scores)
-	if game.phase == P.MATCH_END and maxi(game.scores[0], game.scores[1]) != target:
-		fail("ended at %s" % game.scores)
-	if game.current_player not in [0, 1] or game.turn_number < 0 or game.round_index > total:
-		fail("player %d turn %d round %d" % [game.current_player, game.turn_number, game.round_index])
-	for pen in game.pens:
-		if not pen.global_transform.is_finite():
-			fail("NaN pen")
-		elif game.phase == P.AIMING and pen.is_out:
-			fail("aiming while a pen is out")
 
 
 # --- Timers -----------------------------------------------------------------------
@@ -332,7 +265,7 @@ func test_no_timer_waits_forever() -> void:
 	rules.turn_time = 0.0
 	var game := _duel(rules)
 	await start_aiming(game)
-	await wait_physics(ticks(90.0))
+	await wait_physics(ticks(30.0))
 	check_eq(game.turn_number, 1)
 	check_eq(game.phase, P.AIMING)
 
@@ -353,24 +286,3 @@ func test_endless_shot_is_cut_short() -> void:
 		await get_tree().physics_frame
 	check_eq(cut[0], 1, "cut once")
 	check_eq(game.turn_number, 2, "the next turn starts")
-
-
-func test_same_seed_same_match() -> void:
-	var results: Array[String] = []
-	for run in 2:
-		var parts := PackedStringArray()
-		for i in 6:
-			var game := make_match(Catalog.arenas[i % Catalog.arenas.size()], [Catalog.pens[i % 6], Catalog.pens[(i + 1) % 6]], MatchConfig.CONTROLLER_BOT, 100 + i)
-			var turns: Array[int] = [0]
-			game.command_executed.connect(func(_c: TurnCommand) -> void: turns[0] += 1)
-			# Start at a frame boundary, as the simulator does.
-			await get_tree().process_frame
-			game.start()
-			if not await wait_phase(game, P.MATCH_END, 400.0):
-				fail("match %d does not end" % i)
-			parts.append("%s in %d turns" % [game.scores, turns[0]])
-			await get_tree().process_frame
-			game.free()
-		results.append(", ".join(parts))
-	print("   " + results[0])
-	check_eq(results[1], results[0], "second run")

@@ -7,6 +7,8 @@ extends Control
 @export_range(200.0, 680.0, 1.0) var hero_text_width: float = 520.0
 ## How far a corner sticker is moved from its place in the column.
 @export var corner_nudge: Vector2 = Vector2(170.0, -74.0)
+## Space kept free above and below the content; taller content is scaled down to fit.
+@export_range(0.0, 200.0, 1.0) var fit_margin: float = 44.0
 
 ## Room for the winning pen on the result screen.
 @export var pen_stage_size: Vector2 = Vector2(600.0, 340.0)
@@ -41,6 +43,7 @@ func _ready() -> void:
 	_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_column.add_theme_constant_override(&"separation", 34)
 	center.add_child(_column)
+	center.sort_children.connect(_shrink_to_fit)
 	# Containers straighten their children on every layout pass, so lean them again after it.
 	_column.sort_children.connect(_apply_tilts)
 
@@ -142,3 +145,10 @@ func _apply_tilts() -> void:
 		item.rotation = _tilts[item]
 	for item: Control in _nudges:
 		item.position += _nudges[item]
+
+
+## Long headlines on short screens must not push the buttons out of reach.
+func _shrink_to_fit() -> void:
+	var room := size.y - fit_margin * 2.0
+	_column.pivot_offset = _column.size * 0.5
+	_column.scale = Vector2.ONE * clampf(room / maxf(_column.size.y, 1.0), 0.1, 1.0)

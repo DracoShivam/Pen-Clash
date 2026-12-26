@@ -49,10 +49,24 @@ func test_exact_edge_counts_as_table() -> void:
 	var arena := Arena.build(_plain())
 	add_child(arena)
 	check(arena.is_over_table(Vector3(3.5, 0, 5.0)), "corner itself is table")
-	check(not arena.is_over_table(Vector3(3.5001, 0, 0)))
+	check(not arena.is_over_table(Vector3(3.501, 0, 0)))
 	check_near(arena.distance_to_edge(Vector3(3.5, 0, 0), Vector3.RIGHT), 0.0)
 	check(is_finite(arena.distance_to_edge(Vector3(3.5, 0, 0), Vector3.FORWARD)))
 	check_eq(arena.distance_to_edge(Vector3.ZERO, Vector3.ZERO), INF, "no direction")
+
+
+## Dragging a pen past the edge clamps it; the clamped spot itself has to be legal.
+func test_clamped_spots_are_on_the_table() -> void:
+	for arena_def in Catalog.arenas:
+		var arena := Arena.build(arena_def)
+		add_child(arena)
+		var refused := 0
+		for i in 720:
+			for margin: float in [0.0, 0.3, 0.6]:
+				var spot := arena.clamp_to_table(Vector3.FORWARD.rotated(Vector3.UP, i * 0.0087) * 50.0, margin)
+				refused += 0 if arena.is_over_table(spot, margin) else 1
+		check_eq(refused, 0, "%s: refused rim spots" % arena_def.id)
+		arena.free()
 
 
 func test_pushable_prop_can_push_a_pen_off() -> void:
@@ -200,56 +214,3 @@ func test_lever_agrees_everywhere() -> void:
 			for point: float in [-1.0, -0.4, 0.5, 1.0]:
 				var yaw := direction * 0.8
 				check_near(FlickMath.lever(point, pen.get_yaw(), yaw), pen.flick_lever(yaw, point), 0.001, "aim preview")
-
-
-## 200 random exchanges for every pair of pens: nothing glued, nothing endless.
-func test_random_exchanges_never_stick() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 23
-	var lanes: Array[Dictionary] = []
-	for a in Catalog.pens.size():
-		for b in range(a, Catalog.pens.size()):
-			for copy in 10:
-				lanes.append({"table": make_table(_plain(), [Catalog.pens[a], Catalog.pens[b]], lanes.size()), "left": 20, "time": -1.0, "still": 0.0, "passes": 0, "turn": 0})
-	var tuning := Config.physics
-	var running := true
-	while running:
-		running = false
-		for lane in lanes:
-			if int(lane.left) <= 0:
-				continue
-			running = true
-			var pens: Array[PenBody] = (lane.table as Table).pens
-			if float(lane.time) < 0.0:
-				for i in 2:
-					if pens[i].is_out:
-						pens[i].place((lane.table as Table).arena.get_spawn_position(i), rng.randf_range(-PI, PI))
-				lane.turn = 1 - int(lane.turn)
-				var shooter := pens[int(lane.turn)]
-				var to_foe := pens[1 - int(lane.turn)].global_position - shooter.global_position
-				shooter.launch(atan2(-to_foe.x, -to_foe.z) + rng.randf_range(-0.15, 0.15), rng.randf(), 1.0, rng.randf_range(-1.0, 1.0))
-				lane.time = 0.0
-				lane.still = 0.0
-				lane.passes = 0
-				continue
-			lane.time = float(lane.time) + 1.0 / 120.0
-			lane.still = float(lane.still) + 1.0 / 120.0 if pens[0].is_settled() and pens[1].is_settled() else 0.0
-			var label := "%s vs %s" % [pens[0].def.id, pens[1].def.id]
-			if float(lane.time) > Config.rules.max_resolve_time:
-				fail(label + " grinds on forever")
-			elif float(lane.still) < Config.rules.settle_hold_time:
-				continue
-			elif int(lane.passes) < Config.rules.max_unstick_passes and PenSeparation.nudge_apart(pens, tuning):
-				lane.passes = int(lane.passes) + 1
-				lane.time = 0.0
-				lane.still = 0.0
-				continue
-			elif not pens[0].is_out and not pens[1].is_out and PenSeparation.surface_gap(pens[0], pens[1]) < tuning.unstick_gap:
-				fail("%s left glued, gap %.3f" % [label, PenSeparation.surface_gap(pens[0], pens[1])])
-			for pen in pens:
-				var problem := pen_problem(pen, (lane.table as Table).arena)
-				if problem != "":
-					fail("%s: pen %d %s" % [label, pen.player_index, problem])
-			lane.left = int(lane.left) - 1
-			lane.time = -1.0
-		await get_tree().physics_frame

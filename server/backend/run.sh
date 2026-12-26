@@ -6,7 +6,7 @@ PYTHON=.venv/bin/python
 
 setup() {
   [ -x "$PYTHON" ] || python3 -m venv .venv
-  "$PYTHON" -m pip install --quiet --disable-pip-version-check -r requirements-dev.txt
+  "$PYTHON" -m pip install --quiet --disable-pip-version-check -r requirements-dev.txt -c constraints.txt
 }
 
 command="${1:-help}"

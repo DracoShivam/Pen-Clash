@@ -10,7 +10,7 @@ signal loadout_changed
 const SLOT_CAPTIONS: Array[String] = ["TRAIL", "HIT", "IDLE", "K.O.", "WIN"]
 const TAB_HEIGHT := 60.0
 const TAB_FONT_SIZE := 30
-const TILE_SIZE := Vector2(156, 164)
+const TILE_SIZE := Vector2(156, 196)
 const LEAN_INSET := 18
 const NAME_FONT_SIZE := 20
 const STATE_FONT_SIZE := 24

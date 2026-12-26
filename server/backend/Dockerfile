@@ -1,14 +1,15 @@
 # Backend image. Build context: server/backend. Run ./run.sh catalog first so that
-# catalog.json matches the game data. NOT built or tested yet (nothing may be deployed).
+# catalog.json matches the game data. Built and run locally only; never deployed.
 FROM python:3.14-slim
 
 # Refuses to start until real secrets, Postgres and a fleet allocator are configured.
 ENV PENFIGHT_ENV=production
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
-WORKDIR /srv
+# Same depth as in the repository: app/config.py derives the project root from it.
+WORKDIR /srv/server/backend
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt constraints.txt ./
+RUN pip install --no-cache-dir -r requirements.txt -c constraints.txt
 
 COPY app ./app
 COPY catalog.json .

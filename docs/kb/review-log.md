@@ -105,3 +105,9 @@ Independent code reviews are in .superpowers/sdd/reviews/ (net, backend, client)
 
 - [12:15] [important] [economy] match_root.gd `_pay_coins` pays coins_per_ring_out for every point. In Knockout Rush the score has no ceiling, so a match against the easy bot can pay far more than a Duel -> give the mode its own reward in `rules_override` or cap the bonus.
 - [12:15] [minor] [net] net_content_hash.gd fingerprints pens, arenas, rules and physics but not data/modes/ -> a client without the host's mode would silently show a Duel; add modes to the fingerprint.
+
+## Pass 10 (after the independent reviews; each line checked in the code)
+
+- [12:26] Closed: mock store in release builds (store.gd now uses it only when test purchases are allowed); damaged saves (backup file, checked writes); `rounds_to_win` lowered mid-match (duel_mode.gd uses `>=`); how-to-play text; modes in the content fingerprint; reconnect stalling (one grace budget per seat) and resync abuse in match_net_host.gd; backend production default, player locks and database timeouts.
+- [12:26] Still open: ETC2/ASTC import setting in project.godot; no FLASHES switch for players; vibration has no minimum gap; props ignore PhysicsTuning.gravity; minimum shot power is checked only in the client's input code; backdrop models each have their own materials.
+- [12:26] Verified by the reviewer in a scratch copy of the project: the Quickstart "first change", the designer guide's Brick example, new_pen.sh, new_arena.sh, quick launch with --game-mode, host and join on one machine, shot.sh, and a Knockout Rush simulation.

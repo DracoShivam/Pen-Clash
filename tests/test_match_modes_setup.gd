@@ -56,6 +56,26 @@ func test_duel_parity() -> void:
 	check_eq(mode.match_winner(), 1)
 
 
+func test_lowering_rounds_to_win_mid_match() -> void:
+	var game := _match_with(null)
+	game.rules = game.rules.duplicate()
+	game.rules.rounds_to_win = 3
+	game.scores = PackedInt32Array([1, 2])
+	check(not game.game_mode.is_match_over())
+	game.rules.rounds_to_win = 1
+	check_eq(game.game_mode.match_winner(), 1, "the leader wins, not the first seat past the target")
+	game.scores = PackedInt32Array([1, 1])
+	check(not game.game_mode.is_match_over(), "level: one more round decides")
+
+
+func test_broken_mode_script_plays_the_duel() -> void:
+	var def := GameModeDef.new()
+	def.script_path = "res://game/core/match/turn_rules.gd"
+	check(_match_with(def).game_mode is DuelMode, "not a GameMode")
+	def.script_path = ""
+	check(_match_with(def).game_mode is DuelMode, "no script")
+
+
 func test_rules_come_from_the_config_then_the_mode() -> void:
 	var rush := Catalog.get_mode(&"knockout_rush")
 	var config := MatchConfig.new()

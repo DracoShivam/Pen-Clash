@@ -76,6 +76,36 @@ func test_backend_matches_do_not_pay_locally() -> void:
 	await wait_physics(2)
 
 
+## A reposition confirmed by a real tap used to snap straight back to the old spot.
+func test_placing_a_pen_reaches_the_physics_engine_at_once() -> void:
+	var arena := Arena.build(Catalog.default_arena())
+	add_child(arena)
+	var pen := PenBody.new()
+	pen.setup(Catalog.default_pen(), 0, null, Config.physics, arena)
+	add_child(pen)
+	await wait_physics(3)
+	pen.place(Vector3(1.0, 0.0, 2.0), 0.5)
+	var known: Transform3D = PhysicsServer3D.body_get_state(pen.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM)
+	check_near(known.origin.x, 1.0, 0.001, "x known to physics")
+	check_near(known.origin.z, 2.0, 0.001, "z known to physics")
+	pen.queue_free()
+	arena.queue_free()
+
+
+## The MENU button used to hang below the screen when the winner's name took two lines.
+func test_tall_overlays_shrink_to_fit_the_screen() -> void:
+	var overlay := OverlayPanel.new()
+	add_child(overlay)
+	overlay.open()
+	for i in 14:
+		overlay.add_button("BUTTON", Style.YELLOW, func() -> void: pass)
+	for i in 3:
+		await get_tree().process_frame
+	var bounds: Rect2 = overlay._column.get_global_transform() * Rect2(Vector2.ZERO, overlay._column.size)
+	check(overlay.size.y > 0.0 and bounds.end.y <= overlay.size.y and bounds.position.y >= 0.0, "%s in %s" % [bounds, overlay.size])
+	overlay.queue_free()
+
+
 func _new_save(text: String) -> Node:
 	var file := FileAccess.open(TEMP_PATH, FileAccess.WRITE)
 	file.store_string(text)

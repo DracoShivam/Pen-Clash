@@ -127,6 +127,9 @@ func place(pos: Vector3, yaw: float) -> void:
 	var spot := Transform3D(Basis(Vector3.UP, yaw), Vector3(pos.x, def.radius, pos.z))
 	if is_inside_tree():
 		global_transform = spot
+		# Tell the physics engine now. Otherwise a move made by a button press is undone:
+		# the engine reports the old spot back before it has heard about the new one.
+		force_update_transform()
 	else:
 		transform = spot
 

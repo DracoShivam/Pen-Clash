@@ -5,8 +5,6 @@ extends GameMode
 ## wins. A shot already under way still counts. On a tie, play goes on with sudden-death
 ## knockback until someone leads after a shot.
 
-const DRAW := -1
-
 ## Seconds of play left in the round.
 var _clock: float = 0.0
 var _turns_played: int = 0
@@ -44,11 +42,11 @@ func tick(delta: float) -> void:
 func is_round_over() -> bool:
 	if def.max_turns > 0 and _turns_played >= def.max_turns:
 		return true
-	return _is_time_up() and _leader() != DRAW
+	return _is_time_up() and leader() >= 0
 
 
 func round_winner() -> int:
-	return _leader()
+	return leader()
 
 
 ## There is only one round.
@@ -57,7 +55,7 @@ func is_match_over() -> bool:
 
 
 func match_winner() -> int:
-	return _leader()
+	return leader()
 
 
 ## Normal hits until overtime, then the sudden-death ramp from its first step.
@@ -77,7 +75,7 @@ func round_title(_round_index: int) -> String:
 
 func status_text() -> String:
 	if _is_time_up():
-		return "LAST SHOT" if _leader() != DRAW else "NEXT KO WINS"
+		return "LAST SHOT" if leader() >= 0 else "NEXT KO WINS"
 	var seconds := ceili(_clock)
 	@warning_ignore("integer_division")
 	return "%d:%02d" % [seconds / 60, seconds % 60]
@@ -95,11 +93,3 @@ func apply_sync_state(state: Dictionary) -> void:
 ## A round without a time limit is only ended by max_turns.
 func _is_time_up() -> bool:
 	return def.time_limit > 0.0 and _clock <= 0.0
-
-
-## Player with the most points, or DRAW when the top score is shared.
-func _leader() -> int:
-	var best := 0
-	for score in game.scores:
-		best = maxi(best, score)
-	return game.scores.find(best) if game.scores.count(best) == 1 else DRAW
