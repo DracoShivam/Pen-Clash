@@ -8,6 +8,8 @@ const BUS_MUSIC := &"Music"
 ## Most sounds that can play at once; the oldest is cut when exceeded.
 const VOICES := 16
 const MUSIC_FADE_TIME := 0.35
+## Metadata key remembering which sound a player is on.
+const VOICE_ID := &"sfx_id"
 const SILENT_DB := -60.0
 
 var library: SfxLibrary
@@ -47,6 +49,13 @@ func play_sfx(id: StringName, volume_db: float = 0.0, pitch: float = 1.0) -> voi
 	var player := _voices[_next_voice]
 	_next_voice = (_next_voice + 1) % _voices.size()
 	_start(player, entry, volume_db, pitch)
+
+
+## Cuts a sound short wherever it is playing.
+func stop_sfx(id: StringName) -> void:
+	for player in _voices:
+		if player.playing and player.get_meta(VOICE_ID, &"") == id:
+			player.stop()
 
 
 ## Starts a repeating sound, or just retunes its pitch if it is already playing.
@@ -122,6 +131,7 @@ func _start(player: AudioStreamPlayer, entry: SfxEntry, volume_db: float, pitch:
 	player.stream = entry.pick_stream()
 	player.volume_db = entry.volume_db + volume_db
 	player.pitch_scale = maxf(0.05, pitch * (1.0 + randf_range(-entry.pitch_jitter, entry.pitch_jitter)))
+	player.set_meta(VOICE_ID, entry.id)
 	player.play()
 
 

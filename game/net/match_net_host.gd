@@ -67,6 +67,9 @@ func _on_game_event(...args: Array) -> void:
 	match event_name:
 		&"round_started", &"pen_repositioned":
 			_send_snapshot(true, true)
+		&"pen_rescued":
+			# Deferred: whoever emits this may still be about to move the pen.
+			_send_snapshot.call_deferred(true, true)
 		&"turn_started":
 			_open_turn(args[0])
 		&"resolve_finished":

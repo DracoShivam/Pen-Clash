@@ -3,10 +3,19 @@ extends Control
 ## Full-screen overlay with a title, lines of text and stacked buttons. Used for pause,
 ## match result and "pass the phone". Works while the game is paused.
 
+## Width in pixels a headline's text may take (of 720).
+@export_range(200.0, 680.0, 1.0) var hero_text_width: float = 520.0
+## How far a corner sticker is moved from its place in the column.
+@export var corner_nudge: Vector2 = Vector2(170.0, -74.0)
+
+const HERO_FONT_SIZE := 170
+
 var _backdrop := HudBackdrop.new()
 var _column := VBoxContainer.new()
 ## item -> lean in radians
 var _tilts: Dictionary[Control, float] = {}
+## item -> offset from its place in the column
+var _nudges: Dictionary[Control, Vector2] = {}
 
 
 func _ready() -> void:
@@ -43,6 +52,7 @@ func open_burst(color: Color) -> void:
 
 func _clear() -> void:
 	_tilts.clear()
+	_nudges.clear()
 	for child in _column.get_children():
 		_column.remove_child(child)
 		child.queue_free()
@@ -54,16 +64,29 @@ func close() -> void:
 
 
 ## A big line of text on a tilted coloured sticker.
-func add_title(text: String, fill: Color, font_size: int = 64) -> void:
+func add_title(text: String, fill: Color, font_size: int = 64, outline: int = Style.OUTLINE_NORMAL) -> void:
 	var sticker := PanelContainer.new()
 	sticker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sticker.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var box := Style.box(fill)
-	box.set_content_margin_all(30)
+	var box := Style.box(fill, Style.UI_SKEW, outline)
+	box.set_content_margin_all(minf(font_size * 0.4, 36.0))
 	sticker.add_theme_stylebox_override(&"panel", box)
 	var text_color := Style.text_on(fill)
 	sticker.add_child(HudKit.label(text, font_size, text_color, text_color == Style.PAPER))
 	_add(sticker, true)
+
+
+## The one headline of the screen: as big as fits, with the heavy outline.
+func add_hero(text: String, fill: Color) -> void:
+	var width := HudKit.display_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, HERO_FONT_SIZE).x
+	var font_size := mini(HERO_FONT_SIZE, int(HERO_FONT_SIZE * hero_text_width / maxf(width, 1.0)))
+	add_title(text, fill, font_size, Style.OUTLINE_HERO)
+
+
+## A small sticker slapped over the lower right corner of the item above it.
+func add_corner_sticker(text: String, fill: Color, font_size: int) -> void:
+	add_title(text, fill, font_size)
+	_nudges[_column.get_child(-1) as Control] = corner_nudge
 
 
 func add_line(text: String, color: Color = Style.PAPER, font_size: int = 40) -> void:
@@ -89,3 +112,5 @@ func _add(item: Control, tilted: bool) -> void:
 func _apply_tilts() -> void:
 	for item: Control in _tilts:
 		item.rotation = _tilts[item]
+	for item: Control in _nudges:
+		item.position += _nudges[item]

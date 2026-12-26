@@ -9,7 +9,7 @@ const PROP_LAYER := 4
 ## Events the host repeats on every client, so HUD, sound and feel work unchanged there.
 const RELAYED_EVENTS: Array[StringName] = [
 	&"round_started", &"turn_started", &"sudden_death_started", &"pen_launched", &"pen_repositioned",
-	&"impact", &"pen_ring_out", &"pen_fell", &"resolve_finished", &"round_ended", &"match_ended",
+	&"impact", &"pen_ring_out", &"pen_fell", &"pen_rescued", &"resolve_finished", &"round_ended", &"match_ended",
 ]
 
 var net: Node

@@ -15,7 +15,7 @@ RUN apt-get update \
 	&& rm -rf /var/lib/apt/lists/* \
 	&& useradd --system --create-home penfight
 WORKDIR /srv/pen-fight
-COPY --chown=penfight:penfight build/ ./
+COPY --chown=penfight:penfight build/ serve.sh ./
 USER penfight
 EXPOSE 7777/udp
-ENTRYPOINT ["./pen-fight-server.x86_64", "--headless", "--", "--server"]
+ENTRYPOINT ["./serve.sh", "./pen-fight-server.x86_64", "--headless", "--", "--server"]

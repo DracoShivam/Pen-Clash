@@ -15,4 +15,5 @@ think_time_max = 1.2
 yaw_samples = 31
 spin_samples = 5
 power_samples = 8
-good_shot_score = 0.45
+end_flick_taste = 0.5
+good_shot_score = 0.7

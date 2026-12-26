@@ -1,13 +1,13 @@
 class_name FlickFinger
 extends Node3D
-## Chunky cartoon finger that shows where the pen gets flicked. It slides along the pen
-## with spin, draws back with power and wears the player's colour. Built from simple
+## Chunky cartoon finger that shows where the pen gets flicked. It sits on the
+## chosen flick point, draws back with power and wears the player's colour. Built from simple
 ## shapes so it needs no model file.
 
 ## Gap between the fingertip and the pen before pulling.
 @export_range(0.0, 1.0, 0.01) var rest_gap: float = 0.12
 ## Extra distance the finger draws back at full pull.
-@export_range(0.0, 3.0, 0.05) var draw_back: float = 0.75
+@export_range(0.0, 3.0, 0.05) var draw_back: float = 0.4
 @export_range(0.05, 0.5, 0.01) var finger_radius: float = 0.12
 @export_range(0.2, 2.0, 0.05) var finger_length: float = 0.7
 ## Height of the finger above the table.
@@ -44,8 +44,8 @@ func _ready() -> void:
 	_add_part(nail, _nail_material, Vector3(0.0, finger_radius * 0.75, finger_radius * 1.1), Vector3.ZERO)
 
 
-## Places the finger behind `pen` for a flick along flick_yaw.
-func show_flick(pen: PenBody, player_index: int, flick_yaw: float, power01: float, spin: float) -> void:
+## Puts the finger on the chosen part of `pen`, on the side opposite the flick direction.
+func show_flick(pen: PenBody, player_index: int, flick_yaw: float, power01: float, flick_point: float) -> void:
 	if Config.is_headless():
 		return
 	visible = true
@@ -53,21 +53,21 @@ func show_flick(pen: PenBody, player_index: int, flick_yaw: float, power01: floa
 	_cuff_material.albedo_color = Style.player_color(player_index)
 	_nail_material.albedo_color = Style.player_color(player_index)
 	var forward := FlickMath.direction(flick_yaw)
-	var right := forward.cross(Vector3.UP)
-	var along := FlickMath.direction(pen.get_yaw())
-	if along.dot(right) < 0.0:
-		along = -along
-	var half := pen.def.length * 0.5
-	var sideways := along.dot(right)
+	var along := FlickMath.direction(pen.get_yaw()) * pen.def.length * 0.5
+	var contact := along * flick_point
 	# Side-on the finger follows the barrel; end-on it can only push the back end.
-	var on_barrel := spin * half * along.dot(forward)
-	var behind_end := -half * absf(along.dot(forward))
-	var depth := lerpf(behind_end, on_barrel, smoothstep(0.2, 0.6, sideways))
-	var lateral := spin * maxf(half * sideways, pen.def.radius)
+	var squareness := absf(sin(flick_yaw - pen.get_yaw()))
+	var behind_end := -absf(along.dot(forward)) - contact.dot(forward)
+	var slip := lerpf(behind_end, 0.0, smoothstep(0.2, 0.6, squareness))
 	var gap := pen.def.radius + rest_gap + draw_back * power01 + sin(_time * poke_speed) * poke_amount * (1.0 - power01)
-	var spot := pen.global_position + right * lateral + forward * (depth - gap)
+	var spot := pen.global_position + contact + forward * (slip - gap)
 	spot.y = height
 	global_transform = Transform3D(Basis(Vector3.UP, flick_yaw), spot)
+
+
+## Middle of the finger, for picking it up on screen.
+func get_grab_position() -> Vector3:
+	return global_transform * Vector3(0.0, 0.0, finger_length * 0.5)
 
 
 func hide_flick() -> void:

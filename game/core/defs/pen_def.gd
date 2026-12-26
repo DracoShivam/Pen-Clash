@@ -24,8 +24,9 @@ extends Resource
 @export_range(4.0, 40.0, 0.5) var max_launch_speed: float = 18.0
 ## Speed at the weakest allowed pull.
 @export_range(0.5, 10.0, 0.5) var min_launch_speed: float = 3.0
-## Spin (radians/second) a full off-centre flick gives. About 6.3 = one turn per second.
-@export_range(0.0, 40.0, 0.5) var flick_spin: float = 14.0
+## Spin (radians/second) from a full-power flick on the very end of the pen, square to
+## it. About 6.3 = one turn per second. Pens should SPIN: this is the look of pen fight.
+@export_range(0.0, 60.0, 0.5) var flick_spin: float = 24.0
 ## Fraction of launch speed lost at full spin (an off-centre flick trades distance for spin).
 @export_range(0.0, 0.8, 0.05) var spin_speed_cost: float = 0.35
 
@@ -63,12 +64,15 @@ extends Resource
 @export_enum("Common", "Rare", "Epic", "Legendary") var rarity: int = 0
 
 
-## Launch speed for a pull amount in 0..1 and a spin amount in -1..1.
-func launch_speed(power01: float, spin: float = 0.0) -> float:
+## Launch speed for a pull amount in 0..1. `lever` (0..1) is how off-centre the flick
+## is (|flick point| x how square the flick is to the pen): spin costs distance.
+func launch_speed(power01: float, lever: float = 0.0) -> float:
 	var straight := lerpf(min_launch_speed, max_launch_speed, clampf(power01, 0.0, 1.0))
-	return straight * (1.0 - spin_speed_cost * clampf(absf(spin), 0.0, 1.0))
+	return straight * (1.0 - spin_speed_cost * clampf(absf(lever), 0.0, 1.0))
 
 
 ## Spin speed (radians/second, positive = counter-clockwise seen from above) for a flick.
-func launch_spin(power01: float, spin: float) -> float:
-	return flick_spin * clampf(spin, -1.0, 1.0) * lerpf(0.4, 1.0, clampf(power01, 0.0, 1.0))
+## `signed_lever` in -1..1 = flick point x sine of the angle from the pen's facing to the
+## flick direction (the physics owner computes it from the real geometry).
+func launch_spin(power01: float, signed_lever: float) -> float:
+	return flick_spin * clampf(signed_lever, -1.0, 1.0) * lerpf(0.5, 1.0, clampf(power01, 0.0, 1.0))

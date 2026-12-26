@@ -13,6 +13,13 @@ extends Resource
 ## Pause after a round is decided, before the next round or the results.
 @export_range(0.0, 6.0, 0.1) var round_end_delay: float = 2.0
 
+@export_group("Opening Protection")
+## Turns at the start of each round during which nobody can be knocked out. A pen that goes
+## over the edge is put back just inside the edge where it left. 0 = no protection.
+@export_range(0, 6, 1) var no_knockout_turns: int = 1
+## How far inside the edge a protected pen is put back.
+@export_range(0.0, 2.0, 0.05) var no_knockout_edge_margin: float = 0.6
+
 @export_group("Reposition")
 @export var reposition_enabled: bool = true
 ## Attack turns a player must take before repositioning again (1 = never twice in a row).
@@ -46,6 +53,11 @@ extends Resource
 @export var coins_win: int = 50
 @export var coins_loss: int = 15
 @export var coins_per_ring_out: int = 10
+
+
+## Is this turn number (1-based) one where nobody can be knocked out?
+func is_protected_turn(turn_number: int) -> bool:
+	return turn_number <= no_knockout_turns
 
 
 ## Knockback multiplier for a given turn number (1-based).

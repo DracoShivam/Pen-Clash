@@ -118,6 +118,7 @@ The most useful knobs, with starting suggestions. Allowed limits for every field
 | `ring_out_push` | Shove off the edge | 2 to 5 | Falling pens fly sideways |
 | `turn_time` | Seconds per turn, 0 = no limit | 15 to 30 | Waiting |
 | `attacks_between_repositions` | Attacks needed before moving again | 1 to 2 | Players feel trapped |
+| `no_knockout_turns` | Opening turns where nobody can be knocked out | 0 to 2 | Early shots feel pointless |
 | `sudden_death_turn` | When hits start growing | 8 to 14 | Slow rounds drag on |
 | `rage_per_turn` | How fast they grow | 0.1 to 0.25 | A coin flip |
 

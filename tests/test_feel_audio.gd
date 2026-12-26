@@ -4,7 +4,7 @@ extends TestCase
 const REQUIRED: Array[StringName] = [
 	&"hit_light", &"hit_medium", &"hit_heavy", &"hit_tip", &"hit_prop", &"launch_whoosh",
 	&"charge_loop", &"charge_tick", &"reposition_pick", &"reposition_drop", &"ring_out_stinger",
-	&"fall_whistle", &"floor_crash", &"turn_start", &"round_start", &"round_win", &"match_win",
+	&"fall_whistle", &"rescue_boing", &"floor_crash", &"turn_start", &"round_start", &"round_win", &"match_win",
 	&"match_lose", &"sudden_death_alarm", &"countdown_beep", &"ui_click", &"ui_confirm", &"ui_back",
 	&"ui_error", &"ui_tick", &"coin", &"unlock", &"music_menu", &"music_battle"]
 

@@ -33,7 +33,7 @@ One pen class. Lives in: `data/pens/`.
 |---|---|---|---|
 | `max_launch_speed` | `18.0` | 4.0 to 40.0 | Speed (units/second) at 100% pull. |
 | `min_launch_speed` | `3.0` | 0.5 to 10.0 | Speed at the weakest allowed pull. |
-| `flick_spin` | `14.0` | 0.0 to 40.0 | Spin (radians/second) a full off-centre flick gives. About 6.3 = one turn per second. |
+| `flick_spin` | `24.0` | 0.0 to 60.0 | Spin (radians/second) from a full-power flick on the very end of the pen, square to it. About 6.3 = one turn per second. Pens should SPIN: this is the look of pen fight. |
 | `spin_speed_cost` | `0.35` | 0.0 to 0.8 | Fraction of launch speed lost at full spin (an off-centre flick trades distance for spin). |
 
 ### PenDef: Combat
@@ -174,6 +174,13 @@ Turn, reposition, sudden death and reward rules. Lives in: `data/rules/default_r
 | `intro_time` | `1.2` | 0.0 to 5.0 | Pause before each round's first turn ("ROUND 1 - FIGHT!"). | default |
 | `round_end_delay` | `2.0` | 0.0 to 6.0 | Pause after a round is decided, before the next round or the results. | default |
 
+### MatchRules: Opening Protection
+
+| Field | Default | Range | What it does | Shipped |
+|---|---|---|---|---|
+| `no_knockout_turns` | `1` | 0 to 6 | Turns at the start of each round during which nobody can be knocked out. A pen that goes over the edge is put back just inside the edge where it left. 0 = no protection. | default |
+| `no_knockout_edge_margin` | `0.6` | 0.0 to 2.0 | How far inside the edge a protected pen is put back. | default |
+
 ### MatchRules: Reposition
 
 | Field | Default | Range | What it does | Shipped |
@@ -226,7 +233,7 @@ Knockback and anti-stick, shared by all pens. Lives in: `data/physics/default_ph
 | Field | Default | Range | What it does | Shipped |
 |---|---|---|---|---|
 | `knockback_bonus` | `1.4` | 0.0 to 5.0 | Extra shove added on top of the physics engine's own bounce. This is the "oomph". | default |
-| `impact_speed_for_max` | `16.0` | 2.0 to 40.0 | Closing speed (units/s) that counts as a full-strength (1.0) impact. | default |
+| `impact_speed_for_max` | `16.0` | 2.0 to 40.0 | Closing speed (units/s) that counts as a full-strength (1.0) impact. | `20.0` |
 | `min_impact_speed` | `0.8` | 0.0 to 5.0 | Impacts slower than this are ignored (no bonus, no feel event). | default |
 | `normal_vs_travel_blend` | `0.35` | 0.0 to 1.0 | 0 = victim flies along the attacker's travel direction, 1 = along the contact normal. | default |
 | `tip_hit_alignment` | `0.8` | 0.0 to 1.0 | Spear hits only: how closely (dot product) a pen must travel along its own length to earn its tip_bonus. | default |
@@ -252,11 +259,12 @@ Knockback and anti-stick, shared by all pens. Lives in: `data/physics/default_ph
 
 | Field | Default | Range | What it does | Shipped |
 |---|---|---|---|---|
-| `knockback_soft_cap` | `13.0` | 0.0 to 40.0 | Diminishing returns on huge hits: the launch speed an average victim approaches but never passes. Lower = longer matches, higher = one-hit knockouts. 0 = no limit. Power, weight and sudden death raise or lower it per hit. | `6.5` |
+| `knockback_soft_cap` | `13.0` | 0.0 to 40.0 | Diminishing returns on huge hits: the launch speed an average victim approaches but never passes. Lower = longer matches, higher = one-hit knockouts. 0 = no limit. Power, weight and sudden death raise or lower it per hit. | `6.4` |
 | `tip_zone` | `0.6` | 0.0 to 1.0 | Spear hits only: how close to its leading end the pen must connect (0 = anywhere in the front half, 1 = only the very point). | default |
-| `spin_per_speed` | `0.7` | 0.0 to 4.0 | Spin (radians/s) given to a victim per unit of closing speed on a fully off-centre hit. | default |
+| `spin_per_speed` | `1.2` | 0.0 to 4.0 | Spin (radians/s) given to a victim per unit of closing speed on a fully off-centre hit. | default |
 | `attacker_spin_keep` | `0.4` | 0.0 to 1.0 | Fraction of its spin the attacker keeps after a hit (low = the flick is spent on the victim, high = keeps whirling). | default |
-| `max_spin` | `36.0` | 2.0 to 60.0 | Fastest any pen may spin (radians/s). | default |
+| `attacker_spin_reaction` | `0.5` | 0.0 to 2.0 | How strongly the hit twirls the attacker back (fraction of the victim-style spin). Sends BOTH pens whirling. | default |
+| `max_spin` | `42.0` | 2.0 to 60.0 | Fastest any pen may spin (radians/s). | default |
 | `pop_threshold` | `0.5` | 0.0 to 1.0 | Impact strength above which the victim gets the upward hop. | default |
 | `hit_cooldown` | `0.12` | 0.02 to 0.5 | Seconds before the same two objects can trigger another impact. | default |
 | `prop_shove_bonus` | `0.6` | 0.0 to 3.0 | Extra shove a pushable prop gets when a pen hits it (fraction of the hit's momentum). | default |
@@ -346,29 +354,31 @@ How big hits feel. Never changes who wins. Lives in: `data/feel/default_feel.tre
 |---|---|---|---|---|
 | `popups_enabled` | `true` | on / off | Master switch for comic words. | default |
 | `popup_width_weak` | `0.35` | 0.1 to 1.0 | Widest a weak and a strong word (with its starburst) may get, as a share of screen width. | default |
-| `popup_width_strong` | `0.7` | 0.1 to 1.0 | (undocumented) | default |
+| `popup_width_strong` | `0.7` | 0.1 to 1.0 | Widest a strong word may be, as a share of the screen width. | default |
 | `popup_words_weak` | `["TIK!", "TAP!", "CLACK!"]` | PackedStringArray | Comic words by strength tier (weak to strong). | default |
 | `popup_words_medium` | `["WHACK!", "SMACK!", "THWAP!", "BAM!"]` | PackedStringArray | Words for medium hits. | default |
 | `popup_words_strong` | `["KABOOM!", "SMAAASH!", "KRAK-OW!"]` | PackedStringArray | Words for the strongest hits. | default |
 | `popup_medium_threshold` | `0.35` | 0.0 to 1.0 | Hit strength where medium words begin. | default |
 | `popup_strong_threshold` | `0.7` | 0.0 to 1.0 | Hit strength where strong words begin. | default |
 | `popup_words_tip` | `["SHUNK!", "ZING!", "SKEWERED!"]` | PackedStringArray | Words for tip-first hits and for hits on obstacles. | default |
-| `popup_words_prop` | `["BONK!", "DONK!", "CLONK!"]` | PackedStringArray | (undocumented) | default |
+| `popup_words_prop` | `["BONK!", "DONK!", "CLONK!"]` | PackedStringArray | Words for hitting an object. | default |
+| `popup_words_rescue` | `["NOPE!", "SAVED!", "TOO EARLY!"]` | PackedStringArray | Words when a pen is put back on the table (nobody can be knocked out on the opening turn). | default |
+| `rescue_size` | `0.6` | 0.0 to 1.0 | Size of the rescue word and its puff, on the same 0..1 scale as a hit. | default |
 | `popup_min_strength` | `0.1` | 0.0 to 1.0 | Hits weaker than this show no word. | default |
 | `popup_min_gap` | `0.12` | 0.0 to 1.0 | Minimum seconds between two words. | default |
 | `popup_duration` | `0.6` | 0.2 to 2.0 | How long a word stays on screen (seconds). | default |
 | `popup_size_min` | `72` | 20 to 300 | Letter height of the weakest and strongest words (pixels on a 720 wide screen). | default |
-| `popup_size_max` | `128` | 20 to 300 | (undocumented) | default |
+| `popup_size_max` | `128` | 20 to 300 | Text size of the biggest word. | default |
 | `ring_out_text` | `"RING OUT!"` | String | Text slammed across the screen when a pen goes over the edge. | default |
 | `particles_at_max` | `27` | 0 to 200 | Stars and splats at full strength. | default |
 | `particle_size` | `0.6` | 0.05 to 2.0 | Size of the biggest star/bolt/splat (world units, 1 = about 10 cm). | default |
 | `shock_ring_radius` | `2.6` | 0.0 to 8.0 | Radius the table shock ring reaches at strength 1 (world units). | default |
-| `shock_ring_duration` | `0.22` | 0.05 to 1.0 | (undocumented) | default |
+| `shock_ring_duration` | `0.22` | 0.05 to 1.0 | How long the ring on the table lasts (seconds). | default |
 | `trail_duration` | `0.3` | 0.0 to 1.0 | Coloured streak behind a launched pen: how long it lingers (seconds) and how wide it is. | default |
-| `trail_width` | `0.14` | 0.0 to 1.0 | (undocumented) | default |
+| `trail_width` | `0.14` | 0.0 to 1.0 | Width of the ribbon behind a flicked pen. | default |
 | `speed_lines_enabled` | `true` | on / off | Speed lines on or off. | default |
 | `speed_lines_min_power` | `0.4` | 0.0 to 1.0 | Launches weaker than this pull show no full-screen speed lines. | default |
-| `speed_lines_duration` | `0.2` | 0.0 to 1.0 | (undocumented) | default |
+| `speed_lines_duration` | `0.2` | 0.0 to 1.0 | How long speed lines stay (seconds). | default |
 
 ### FeelConfig: Audio
 
@@ -379,7 +389,7 @@ How big hits feel. Never changes who wins. Lives in: `data/feel/default_feel.tre
 | `pitch_jitter` | `0.06` | 0.0 to 0.5 | Random pitch variation so repeats do not sound identical. | default |
 | `hit_volume_weak_db` | `-12.0` | -40.0 to 0.0 | Volume of the weakest hit in decibels (the strongest plays at 0). | default |
 | `charge_pitch_min` | `0.8` | 0.5 to 3.0 | Pitch of the charging hum at no pull and at full pull. | default |
-| `charge_pitch_max` | `2.0` | 0.5 to 3.0 | (undocumented) | default |
+| `charge_pitch_max` | `2.0` | 0.5 to 3.0 | Pitch of the charging hum at full pull. | default |
 | `charge_spin_wobble` | `0.08` | 0.0 to 0.5 | Pitch wobble of the charging hum when the shot has full spin (0 = none). | default |
 | `charge_spin_wobble_rate` | `7.0` | 0.5 to 20.0 | Wobbles per second at full spin. | default |
 | `charge_ticks` | `10` | 0 to 40 | Number of ratchet clicks over a full pull. | default |
@@ -412,7 +422,8 @@ AI difficulty. Lives in: `data/bots/`.
 | Field | Default | Range | What it does |
 |---|---|---|---|
 | `yaw_samples` | `21` | 5 to 91 | Aim directions considered per turn, fanned around the opponent. More = finds better shots, costs CPU. |
-| `spin_samples` | `3` | 1 to 9 | Spin amounts considered per direction. 1 = never spins, 3 = left/none/right, 5 = also half spins. |
+| `end_flick_taste` | `0.5` | 0.0 to 1.0 | Chance per turn (0..1) that the bot is in the mood for a helicopter: it then favours flicking its pen near an end over a slightly better plain shove. |
+| `spin_samples` | `3` | 1 to 9 | Flick points along the pen considered per direction. 1 = middle only, 3 = tail/middle/tip, 5 = also halfway points. |
 | `power_samples` | `6` | 2 to 12 | Pull amounts considered per direction. |
-| `good_shot_score` | `0.35` | 0.0 to 1.0 | With a shot scoring at least this, the bot always attacks. Below it, it may reposition if that helps. A likely ring-out scores about 1, a glancing tap about 0.2. |
+| `good_shot_score` | `0.6` | 0.0 to 1.0 | With a shot scoring at least this, the bot always attacks. Below it, it may reposition if that helps. A likely ring-out scores about 1, a glancing tap about 0.2. |
 

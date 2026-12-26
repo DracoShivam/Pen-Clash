@@ -15,7 +15,7 @@ func test_match_scene_runs_headless() -> void:
 	await wait_physics(2)
 
 
-func test_orbit_is_free_and_pull_sets_power_and_spin() -> void:
+func test_orbit_is_free_and_pull_sets_power() -> void:
 	var view := _spawn_match()
 	var input: TurnInput = view.get_node("TurnInput")
 	if not await wait_until(func() -> bool: return input.mode == TurnInput.Mode.AIM, 600):
@@ -30,11 +30,9 @@ func test_orbit_is_free_and_pull_sets_power_and_spin() -> void:
 	check_near(pen.get_yaw(), facing, 0.001, "the pen must not turn while aiming")
 	input.is_on_pull_handle = func(_point: Vector2) -> bool: return true
 	_touch(input, Vector2(360, 900), true)
-	_drag(input, Vector2(360, 900), Vector2(input.spin_dead_zone * 0.9, input.pull_distance), false)
+	_drag(input, Vector2(360, 900), Vector2(200.0, input.pull_distance), false)
 	check_near(input.power01, 1.0, 0.001, "full pull")
-	check_near(input.spin, 0.0, 0.001, "dead zone gives no spin")
-	_drag(input, Vector2(360, 900), Vector2(input.spin_dead_zone + input.spin_distance, input.pull_distance), false)
-	check_near(input.spin, 1.0, 0.001, "far right pull gives full spin")
+	check_near(input.flick_point, input.default_flick_point, 0.001, "pulling sideways must not move the flick point")
 	_touch(input, Vector2(360, 900 + input.pull_distance), false)
 	check_eq(input.mode, TurnInput.Mode.OFF, "control is given up after firing")
 	check_eq(view.match_controller.phase, MatchController.Phase.RESOLVING, "shot is resolving")
@@ -81,6 +79,59 @@ func test_pull_gesture_reaches_the_bow_through_the_hud() -> void:
 	check_near(input.power01, 1.0, 0.01, "dragging down charges")
 	view.queue_free()
 	await wait_physics(2)
+
+
+func test_pen_strip_chooses_and_remembers_the_flick_point() -> void:
+	var view := _spawn_match()
+	var input: TurnInput = view.get_node("TurnInput")
+	if not await wait_until(func() -> bool: return input.mode == TurnInput.Mode.AIM, 600):
+		print("SKIP  no human turn yet (MatchController still a stub)")
+		view.queue_free()
+		return
+	await wait_physics(4)
+	var strip: PenStrip = view.find_children("*", "PenStrip", true, false)[0]
+	var yaw := input.aim_yaw
+	_drag(input, strip.get_global_rect().get_center(), Vector2.ZERO)
+	check_near(input.flick_point, 0.0, 0.001, "tapping the middle")
+	_drag(input, strip.get_global_rect().get_center(), Vector2(strip.size.x, 0.0))
+	check_near(absf(input.flick_point), 1.0, 0.001, "dragging to an end")
+	check_near(input.aim_yaw, yaw, 0.001, "the strip must not orbit the camera")
+	var chosen := input.flick_point
+	input.begin(input.player_index)
+	check_near(input.flick_point, chosen, 0.001, "remembered next turn")
+	view.queue_free()
+	await wait_physics(2)
+
+
+## Needs a window (the finger is not drawn headless): tools/gd.sh --script res://tests/run_tests.gd -- view
+func test_dragging_the_world_finger_moves_the_flick_point() -> void:
+	if Config.is_headless():
+		print("SKIP  the world finger needs a window")
+		return
+	var view := _spawn_match()
+	var input: TurnInput = view.get_node("TurnInput")
+	var finger: FlickFinger = view.get_node("FlickFinger")
+	var camera: Camera3D = view.get_node("CameraRig/Camera3D")
+	check(await wait_until(func() -> bool: return input.mode == TurnInput.Mode.AIM and finger.visible, 900), "no human turn")
+	await wait_physics(120)
+	var pen := view.match_controller.get_pen(input.player_index)
+	var yaw := input.aim_yaw
+	var before := input.flick_point
+	var from := camera.unproject_position(finger.get_grab_position())
+	var start_hit: Vector3 = input.screen_to_table.call(from)
+	var to := camera.unproject_position(start_hit - pen.get_forward() * pen.def.length * 0.25)
+	_drag(input, from, to - from)
+	check_near(input.flick_point, before - 0.5, 0.03, "a quarter pen length is half a unit of flick point")
+	check_near(input.aim_yaw, yaw, 0.001, "dragging the finger must not orbit")
+	view.queue_free()
+	await wait_physics(2)
+
+
+func test_lever_matches_the_real_twist() -> void:
+	# Pen facing away, pushed to the left at its tip: turns counter-clockwise.
+	check_near(FlickMath.lever(1.0, 0.0, PI * 0.5), 1.0, 0.001, "tip, square")
+	check_near(FlickMath.lever(-1.0, 0.0, PI * 0.5), -1.0, 0.001, "tail, square")
+	check_near(FlickMath.lever(1.0, 0.7, 0.7), 0.0, 0.001, "spear never spins")
 
 
 func test_back_opens_and_closes_pause() -> void:

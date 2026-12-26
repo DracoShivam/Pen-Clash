@@ -2,7 +2,7 @@ class_name SimMatchup
 extends RefCounted
 ## Counters for one ordered pen matchup (pen A sits in seat 0 and opens rounds 1 and 3).
 
-## Flicks with less spin than this count as straight.
+## Flicks at least this far from the middle of the pen count as end flicks.
 const SPIN_THRESHOLD := 0.1
 
 var pen_a: PenDef
@@ -19,6 +19,7 @@ var _attacks: int = 0
 var _repositions: int = 0
 var _spin_attacks: int = 0
 var _hits: int = 0
+var _rescues: int = 0
 var _self_ring_outs: int = 0
 var _resolve_timeouts: int = 0
 var _resolve_ticks: int = 0
@@ -40,12 +41,14 @@ func watch(match_controller: MatchController) -> void:
 	_match.phase_changed.connect(_on_phase)
 	_match.resolve_timed_out.connect(func() -> void: _resolve_timeouts += 1)
 	Events.impact.connect(_on_impact)
+	Events.pen_rescued.connect(_on_rescued)
 
 
 ## Records the result once the match is over (or was given up as a stall).
 func finish(match_controller: MatchController) -> void:
 	_match = null
 	Events.impact.disconnect(_on_impact)
+	Events.pen_rescued.disconnect(_on_rescued)
 	if match_controller.phase != MatchController.Phase.MATCH_END:
 		return
 	_matches += 1
@@ -69,6 +72,7 @@ func to_dict() -> Dictionary:
 		"reposition_rate": _repositions / maxf(_turns, 1.0),
 		"spin_usage_rate": _spin_attacks / maxf(_attacks, 1.0),
 		"avg_hits_per_round": _hits / rounds,
+		"rescues_per_round": _rescues / rounds,
 		"self_ring_out_rate": _self_ring_outs / rounds,
 		"opener_round_win_rate": _opener_round_wins / rounds,
 		"stalls": stalls, "resolve_timeouts": _resolve_timeouts,
@@ -90,6 +94,10 @@ func _on_command(cmd: TurnCommand) -> void:
 func _on_impact(info: ImpactInfo) -> void:
 	if info.kind == &"pen":
 		_hits += 1
+
+
+func _on_rescued(_player_index: int, _position: Vector3) -> void:
+	_rescues += 1
 
 
 func _on_phase(phase: MatchController.Phase) -> void:

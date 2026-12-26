@@ -54,7 +54,7 @@ Coins are sold for money and buy pens, so a paying player gets options sooner. T
 |---|---|
 | Google or Apple billing | A `StoreProvider` given to `Store.set_provider()`. Steps: [game/meta/README.md](../../game/meta/README.md) |
 | Receipt checks | `server/backend/`, `POST /v1/iap/validate`. Google and Apple checks are **stubs** |
-| Server-side wallet | Exists in the backend with a ledger. The game does not use it yet |
+| Server-side wallet | Exists in the backend with a ledger. A client class exists; the game does not use it yet |
 | Live tuning | `Config.apply_overrides()`; the backend serves matching data at `/v1/config` with experiment variants. The game does not fetch it yet |
 | Analytics | Listen to `Events.analytics_event`. Purchases are reported; match events are not |
 | Rewarded ads | Planned; the suggested shape is in `game/meta/README.md` |

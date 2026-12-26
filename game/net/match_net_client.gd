@@ -17,9 +17,11 @@ var _waiting_seats: Array = []
 func _ready() -> void:
 	_timeline.delay_ms = _settings().interpolation_delay_ms
 	_timeline.interval_ms = 1000.0 / _settings().snapshot_rate_hz
-	for prop in props:
-		prop.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
-		prop.freeze = true
+	# Static, not kinematic: the physics engine writes a kinematic body's previous position
+	# back onto the node, which makes teleports flicker.
+	for body: RigidBody3D in game.pens + props:
+		body.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
+		body.freeze = true
 	net.match_message.connect(_on_match_message)
 	net.resumed.connect(_request_resync)
 	net.disconnected.connect(_on_session_lost)
@@ -146,9 +148,9 @@ func _reopen_local_turn() -> void:
 ## can say who would have won, except when the host walked out: then we win.
 func _on_session_lost() -> void:
 	_play_until(INF)
-	if _is_over or not is_inside_tree():
+	if _is_over or net.last_error == "":
 		return
 	_is_over = true
-	var winner: int = game.config.controllers.find(net.local_controller) if net.host_said_goodbye else -1
+	var winner: int = game.config.controllers.find(net.local_controller) if net.host_gave_up else -1
 	game.apply_sync_state({"phase": MatchController.Phase.MATCH_END})
 	_emit_event(&"match_ended", [winner, game.scores])

@@ -10,17 +10,31 @@ You do one of two things:
 
 | Action | How it works |
 |---|---|
-| **Flick** | Orbit the camera to choose any direction. The pen keeps its facing, so it may slide sideways, end-first or in between. Pull back for power. Slide the pull sideways to flick nearer an end: more spin, less speed |
+| **Flick** | Choose **where** on the pen to flick (tail, middle, tip), **which way** by orbiting the camera, and **how hard** by pulling back. The pen keeps its facing. A middle flick slides it flat. A flick near an end, square to the pen, spins it like a helicopter blade and costs some distance |
 | **Reposition** | Pick the pen up and put it anywhere legal, facing unchanged. You must attack before doing it again |
 
 Facing matters: a pen lying across your line sweeps a wide path, and one lying along it is a narrow spear. Most hits should be sweeps and spins. Spears are a rare speciality.
+
+## Controls
+
+| Action | Touch | Keyboard (testing) |
+|---|---|---|
+| Direction | Drag anywhere to orbit | A/D or left/right |
+| Camera height | Drag up or down | W/S or up/down |
+| Flick point | Drag the finger marker, on the pen or on the pen strip. It sticks to tail, middle and tip | Q/E |
+| Power | Drag the pull handle down, let go to fire | Hold Space |
+| Cancel a pull | Let go near the start | Let go early |
+| Reposition | MOVE, drag, DROP | R, then Enter. Backspace cancels |
+
+The flick point starts slightly towards the tip, so even a first flick spins a little. Sensitivity and pull length are fields on the input node in `game/match_view/match.tscn`.
 
 ## Match flow
 1. Round intro. Players alternate who opens each round.
 2. Turns, with a 20-second timer. When it runs out the pen fires a weak shot by itself.
 3. The shot plays out until both pens rest.
 4. A pen whose centre crosses the edge is out.
-5. Both out: the one that went out last wins. Exactly together: the round is replayed.
+5. **Opening protection:** on the first turn of a round nobody can be knocked out. A pen that goes over is put back just inside the edge.
+6. Both out: the one that went out last wins. Exactly together: the round is replayed.
 
 A reposition is allowed on a player's very first turn. It must be at least 0.3 units from the edge and 0.8 from the other pen.
 
@@ -33,6 +47,7 @@ A reposition is allowed on a player's very first turn. It must be at least 0.3 u
 | Un-stick nudge | Pens resting too close are pushed apart before the next turn |
 | Reposition | A way out of any bad spot |
 | Turn timer | No endless thinking |
+| Opening protection | Rounds cannot end on the first shot |
 | Sudden death | From turn 10, knockback grows 15% per turn, up to 3x |
 
 **Gap:** nothing forces contact. Two passive players can still go on forever.
@@ -74,6 +89,7 @@ A bot tries many shots, estimates each result and picks the best. If none is goo
 ## Open questions
 1. What ends a passive match: a turn limit, or a shrinking table?
 2. Is a reposition on turn one good for the second player, or does it cancel the opening?
-3. How is spin explained to a new player? There is no tutorial.
-4. Should repeated timeouts lose the round in pass-and-play?
-5. Should paid or grindable pens be sidegrades only? See [monetization](monetization-and-liveops.md).
+3. Is the "How to play" screen enough, or does spin need an interactive tutorial?
+4. Who should open each round? Player 1 opens rounds 1 and 3. The opening shot cannot win, so player 2 gets the first shot that can. Which seat gains from that is not measured yet.
+5. Should repeated timeouts lose the round in pass-and-play?
+6. Should paid or grindable pens be sidegrades only? See [monetization](monetization-and-liveops.md).

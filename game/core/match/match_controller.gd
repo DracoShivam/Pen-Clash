@@ -23,6 +23,8 @@ signal resolve_timed_out()
 const PLAYER_COUNT := 2
 const HUMAN_CONTROLLER_PATH := "res://game/match_view/human_controller.gd"
 const REMOTE_CONTROLLER_PATH := "res://game/net/remote_controller.gd"
+## A rescued pen is moved inward in steps this long (units) until it touches nothing.
+const RESCUE_STEP := 0.25
 const PEN_SEPARATION_PATH := "res://game/core/physics/pen_separation.gd"
 
 var config: MatchConfig
@@ -39,11 +41,16 @@ var turn_number: int = 0
 var current_player: int = 0
 var turn_time_left: float = 0.0
 var authoritative: bool = true
+## true during the opening turns in which nobody can be knocked out (MatchRules.no_knockout_turns).
+var is_knockout_protected: bool = false
 
 var _attacks_since_reposition: PackedInt32Array = [0, 0]
 ## Physics tick each pen went out on, -1 while it is on the table.
 var _out_ticks: PackedInt64Array = [-1, -1]
 var _has_fallen: Array[bool] = [false, false]
+## Where each pen was, and how it was turned, when it went over the edge.
+var _exit_spots: PackedVector3Array = [Vector3.ZERO, Vector3.ZERO]
+var _exit_yaws: PackedFloat64Array = [0.0, 0.0]
 ## What the current player is aiming; fired for them if their time runs out.
 var _live_aim_yaw: float = 0.0
 var _live_aim_spin: float = 0.0
@@ -88,6 +95,15 @@ func start() -> void:
 	Events.match_started.emit(self)
 	if authoritative:
 		_start_round()
+
+
+## Replays the current round from the spawns without changing the score (dev tools, sandbox).
+func restart_round() -> void:
+	if not authoritative or phase == Phase.IDLE or phase == Phase.MATCH_END:
+		return
+	if phase == Phase.AIMING:
+		controllers[current_player].end_turn()
+	_start_round()
 
 
 func _add_pen(index: int) -> void:
@@ -149,16 +165,6 @@ func validate_command(cmd: TurnCommand) -> String:
 ## Is this player's reposition off cooldown? (Does not check whose turn it is.)
 func can_reposition(player_index: int) -> bool:
 	return TurnRules.can_reposition(rules, _attacks_since_reposition[player_index])
-
-
-## Deprecated: there is no aim arc any more. Same as the pen's current facing.
-func get_turn_base_yaw(player_index: int) -> float:
-	return pens[player_index].get_yaw()
-
-
-## Deprecated: a flick may go in any direction. Returns the yaw wrapped to -PI..PI.
-func clamp_aim_yaw(_player_index: int, wanted_yaw: float) -> float:
-	return wrapf(wanted_yaw, -PI, PI)
 
 
 ## Yaw (radians) of a flick from this player's pen straight at the opponent's.
@@ -234,6 +240,7 @@ func _reset_table() -> void:
 func _begin_turn(player_index: int) -> void:
 	turn_number += 1
 	current_player = player_index
+	is_knockout_protected = rules.is_protected_turn(turn_number)
 	_live_aim_yaw = get_yaw_to_opponent(player_index)
 	_live_aim_spin = 0.0
 	turn_time_left = rules.turn_time
@@ -291,8 +298,12 @@ func _begin_settling() -> void:
 func _tick_resolving(delta: float) -> void:
 	if _is_any_pen_out():
 		_out_time += delta
-		if _have_out_pens_fallen() or _out_time >= rules.fall_wait_time:
+		if not _have_out_pens_fallen() and _out_time < rules.fall_wait_time:
+			return
+		if not is_knockout_protected:
 			_end_round()
+		elif _are_table_pens_settled() or _phase_time >= rules.max_resolve_time:
+			_rescue_pens()
 		return
 	_settled_time = _settled_time + delta if _are_pens_settled() else 0.0
 	var timed_out := _phase_time >= rules.max_resolve_time
@@ -306,6 +317,31 @@ func _tick_resolving(delta: float) -> void:
 		return
 	Events.resolve_finished.emit()
 	_begin_turn(get_opponent_index(current_player))
+
+
+## Opening protection: puts every pen that went over back inside the edge it left by.
+## The shot then settles as usual and the next turn begins.
+func _rescue_pens() -> void:
+	for i in PLAYER_COUNT:
+		if _out_ticks[i] < 0:
+			continue
+		var spot := _find_rescue_spot(i)
+		_out_ticks[i] = -1
+		_has_fallen[i] = false
+		pens[i].place(spot, _exit_yaws[i])
+		Events.pen_rescued.emit(i, spot)
+	_begin_settling()
+
+
+## Just inside the edge where the pen left, moved towards the middle if something is there.
+func _find_rescue_spot(player_index: int) -> Vector3:
+	var pen := pens[player_index]
+	var yaw := _exit_yaws[player_index]
+	var spot := arena.clamp_to_table(_exit_spots[player_index], rules.no_knockout_edge_margin)
+	var middle := Vector3(arena.global_position.x, spot.y, arena.global_position.z)
+	while not arena.is_spot_free(spot, yaw, pen, physics.unstick_gap) and not spot.is_equal_approx(middle):
+		spot = spot.move_toward(middle, RESCUE_STEP)
+	return spot
 
 
 ## Pushes pens that came to rest touching each other apart. true = wait for them to settle again.
@@ -347,6 +383,10 @@ func _are_pens_settled() -> bool:
 	return pens.all(func(pen: PenBody) -> bool: return pen.is_settled())
 
 
+func _are_table_pens_settled() -> bool:
+	return pens.all(func(pen: PenBody) -> bool: return _out_ticks[pen.player_index] >= 0 or pen.is_settled())
+
+
 func _is_any_pen_out() -> bool:
 	return _out_ticks[0] >= 0 or _out_ticks[1] >= 0
 
@@ -363,6 +403,8 @@ func _on_pen_out(pen: PenBody) -> void:
 		return
 	if _out_ticks[pen.player_index] < 0:
 		_out_ticks[pen.player_index] = Engine.get_physics_frames()
+		_exit_spots[pen.player_index] = Vector3(pen.global_position.x, 0.0, pen.global_position.z)
+		_exit_yaws[pen.player_index] = pen.get_yaw()
 	if phase == Phase.AIMING:
 		# Something (e.g. a rolling prop) pushed a pen off between shots.
 		controllers[current_player].end_turn()
@@ -392,7 +434,7 @@ func get_sync_state() -> Dictionary:
 	return {
 		"phase": int(phase), "round": round_index, "turn": turn_number, "player": current_player,
 		"time": turn_time_left, "scores": Array(scores),
-		"attacks": Array(_attacks_since_reposition),
+		"attacks": Array(_attacks_since_reposition), "protected": is_knockout_protected,
 	}
 
 
@@ -409,6 +451,7 @@ func apply_sync_state(state: Dictionary) -> void:
 	round_index = new_round
 	turn_number = new_turn
 	current_player = new_player
+	is_knockout_protected = bool(state.get("protected", is_knockout_protected))
 	turn_time_left = float(state.get("time", turn_time_left))
 	scores = PackedInt32Array(state.get("scores", scores))
 	_attacks_since_reposition = PackedInt32Array(state.get("attacks", _attacks_since_reposition))

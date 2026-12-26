@@ -108,6 +108,11 @@ func ring_out_banner(text: String, color: Color, duration: float) -> void:
 	_banner.slam(text, color, duration, get_viewport().get_visible_rect().size, _font)
 
 
+func cancel_ring_out() -> void:
+	_banner.stop()
+	_frame.visible = false
+
+
 func trail(pen: PenBody, player_index: int) -> void:
 	if player_index >= 0 and player_index < _trails.size():
 		_trails[player_index].follow(pen, Style.player_color(player_index))

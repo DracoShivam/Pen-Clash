@@ -72,6 +72,11 @@ func test_teleport_does_not_slide() -> void:
 	check(shown.is_cut)
 
 
+func test_relayed_events_exist() -> void:
+	for event_name in MatchNetSync.RELAYED_EVENTS:
+		check(Events.has_signal(event_name), "Events.%s is gone" % event_name)
+
+
 func test_rate_limiter() -> void:
 	var limiter := NetRateLimiter.new(10.0, 5.0, 0)
 	var passed := 0

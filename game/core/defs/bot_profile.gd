@@ -19,10 +19,14 @@ extends Resource
 @export_group("Search")
 ## Aim directions considered per turn, fanned around the opponent. More = finds better shots, costs CPU.
 @export_range(5, 91, 2) var yaw_samples: int = 21
-## Spin amounts considered per direction. 1 = never spins, 3 = left/none/right, 5 = also half spins.
+## Chance per turn (0..1) that the bot is in the mood for a helicopter: it then favours
+## flicking its pen near an end over a slightly better plain shove.
+@export_range(0.0, 1.0, 0.05) var end_flick_taste: float = 0.5
+## Flick points along the pen considered per direction. 1 = middle only,
+## 3 = tail/middle/tip, 5 = also halfway points.
 @export_range(1, 9, 2) var spin_samples: int = 3
 ## Pull amounts considered per direction.
 @export_range(2, 12, 1) var power_samples: int = 6
 ## With a shot scoring at least this, the bot always attacks. Below it, it may reposition
 ## if that helps. A likely ring-out scores about 1, a glancing tap about 0.2.
-@export_range(0.0, 1.0, 0.05) var good_shot_score: float = 0.35
+@export_range(0.0, 1.0, 0.05) var good_shot_score: float = 0.6

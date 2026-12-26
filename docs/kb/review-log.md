@@ -40,3 +40,32 @@ Status of code below is as read at 11:26, while owners were migrating.
 - [11:26] [important] [online] lobby_state.gd `apply_choice` accepts any existing pen or skin without an ownership check, and net_match_setup.gd `find_skin` lets any skin go on any pen -> on the dedicated server, put the owned loadout in the signed ticket or have the server fetch it.
 - [11:26] [important] [economy] backend services/matches.py `_pay_rewards` pays the winner in full on a forfeit, and private rooms pay like ranked -> two accounts can farm coins by quitting on repeat. Add a minimum match length, a daily cap, or lower room rewards.
 - [11:26] [minor] [online] ENet traffic is not encrypted, so join tickets and session tokens travel in the clear -> enable DTLS before public servers.
+
+## Pass 3 (after the flick migration landed)
+
+Closed since pass 2, confirmed by reading the code:
+
+- [11:39] Closed: `turn_arc_deg` is gone from data and code, and the validator now reports unknown fields. `launch` keeps the facing and applies spin.
+- [11:39] Closed: spin is validated in net_protocol.gd `parse_command` and turn_rules.gd `validate`, and travels in the AIM message.
+- [11:39] Closed: impact_solver.gd measures speed at the touching point; a spear counts with either end first.
+
+New or still open:
+
+- [11:39] [important] [tests] A full `tools/test.sh` run gave 124 tests, 3 failed, while owners were still editing: test_match_flow `test_cannot_reposition_twice_in_a_row` ("Something is in the way"), test_physics_pens `test_broadside_sweep_hits_hard` (victim moved 1.94) and `test_heavy_beats_light` (tank to needle 3.10 against 2.16 the other way) -> retune or correct before release.
+- [11:39] [important] [design] Player 1 opens rounds 1 and 3 of a best of three (turn_rules.gd `first_player`), and the view owner filmed a bot match in which every round ended on turn 1. If openers can win at once, player 1 has the edge -> have the loser of the last round open, randomise the first opener, or cap power on turn 1. Measure "First shooter wins" on every arena.
+- [11:39] [important] [balance] tools/sim/results/summary.md still holds pre-flick numbers -> rerun before anyone tunes from it.
+- [11:39] [important] [export] project.godot still lacks `rendering/textures/vram_compression/import_etc2_astc=true`.
+- [11:39] [important] [monetization] store.gd still installs the free-granting mock store unconditionally.
+- [11:39] [important] [online] game/backend/backend_client.gd now exists with a README, but nothing in the game uses it. Online play is not reachable for players.
+- [11:39] [important] [online/security] Result signatures (server/result_reporter.gd, backend api/internal.py) cover the body but not the match id, and all servers share one secret (the backend README says so too) -> derive a secret per match before launch.
+- [11:39] [minor] [balance] Tank slides 5.7 units at full power (test output) while Big League pens start 9.1 apart -> it cannot reach the opponent on turn one there; check that it is still fun.
+- [11:39] [minor] [cleanup] game/net/_probe.gd is a throwaway attack script inside the shipped game folder -> move to tests/ or delete.
+- [11:39] [minor] [server] server/Dockerfile expects server/build/pen-fight-server.x86_64, while export_presets.cfg writes build/server/penfight_server.x86_64 -> align the paths.
+- [11:39] [minor] [match] match_controller.gd `_after_round` still uses an exact match on `rounds_to_win`.
+
+## Pass 4 (flick point and opening protection)
+
+- [11:44] [important] [design] Opening protection (no_knockout_turns = 1) swaps the edge around: player 1's opening shot cannot win, player 2's reply can, and in a best of three player 1 opens twice. The opener also risks nothing by firing at full power -> compare no_knockout_turns 1 and 2 in the simulator by "First shooter wins", then decide.
+- [11:44] [important] [docs] turn_command.gd keeps the name `spin` for what is now the flick point -> acceptable, since the name is in the network message, but rename it before the first public protocol version.
+- [11:44] [minor] [accessibility] The flick now asks for three inputs plus reposition in portrait -> watch first-time players. The flick point starts at 0.35 (slightly towards the tip), so even a first flick spins.
+- [11:45] [minor] [match] match_controller.gd `_find_rescue_spot` gives up at the table's middle even when a prop stands there (Clutterbomb's mug, Big League's cup) -> fall back to the pen's spawn point.

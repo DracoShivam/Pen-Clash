@@ -12,7 +12,7 @@ Use it after changing a pen, an arena, the rules or the physics tuning.
 | `--matches=N` | 20 | Matches per ordered matchup (A vs B and B vs A are both played) |
 | `--pens=all` or ids | all | Comma-separated pen ids |
 | `--arena=id`, ids or `all` | first arena | Where to play |
-| `--bot=easy/normal/hard` | normal | Who plays both seats |
+| `--bot=easy/normal/hard` | normal | Who plays both seats. Also accepts the path of a draft `.tres` profile |
 | `--bot-b=id` | same as `--bot` | A different bot for player 2, to check that hard really beats easy |
 | `--out=folder` | tools/sim/results | Where the results go |
 | `--jobs=N` | 4 | How many copies of the game to run at once |

@@ -5,12 +5,15 @@ extends RefCounted
 ## same numbers the physics uses, and keeps the best one. If none is good it may move.
 ##
 ## A pen keeps its facing when flicked, so what matters is the lane it sweeps: side-on
-## that lane is as wide as the pen is long, end-first it is a narrow spear.
+## that lane is as wide as the pen is long, end-first it is a narrow spear. Flicked near an
+## end while side-on, it whirls: a wide sweep with a fast far end, at the cost of distance.
 
 ## Scoring weights. A clean, certain ring-out is worth about 1.
 const WEIGHT_RING_OUT := 0.75
 const WEIGHT_CENTRED_HIT := 0.25
 const WEIGHT_SELF_RISK := 2.0
+## Score bonus for whirling shots when the bot is in the mood (BotProfile.end_flick_taste).
+const END_FLICK_BONUS := 0.3
 const MISS_SCORE := -0.1
 ## Hitting a prop first is worse than a plain miss: the pen bounces who knows where.
 const BLOCKED_SCORE := -0.5
@@ -20,8 +23,14 @@ const SQUARE_HIT_TRUST := 0.7
 const PUSH_SAFETY := 1.4
 ## A hit at the very end of the opponent still pushes it this fraction as far.
 const OFF_CENTRE_PUSH := 0.6
+## While nobody can be knocked out: a push over this fraction of the way to the edge is
+## wasted, and a good push is worth this share of a ring-out.
+const PROTECTED_PUSH_LIMIT := 0.9
+const PROTECTED_PUSH_VALUE := 0.5
+## The flick must be at least this off-centre (0..1) for the pen to count as whirling.
+const WHIRL_LEVER := 0.5
 ## Share of a spinning pen's end speed that adds to the hit on average.
-const SPIN_HIT_SHARE := 0.3
+const SPIN_HIT_SHARE := 0.5
 ## Directions tried: this far (radians) either side of straight at the opponent.
 const AIM_FAN := 0.8
 ## Extra room (units) the bot wants between its stopping point and the edge.
@@ -41,7 +50,7 @@ const REPOSITION_MIN_GAIN := 0.25
 
 ## The best turn this bot can think of.
 static func decide(match_controller: MatchController, player: int, profile: BotProfile, rng: RandomNumberGenerator) -> TurnCommand:
-	var best := _best_shot(match_controller, player, profile)
+	var best := _best_shot(match_controller, player, profile, rng)
 	if best.score < profile.good_shot_score and match_controller.can_reposition(player) \
 			and rng.randf() < profile.reposition_willingness:
 		var spot := _best_reposition(match_controller, player)
@@ -52,7 +61,7 @@ static func decide(match_controller: MatchController, player: int, profile: BotP
 
 ## Same as decide() but never repositions.
 static func decide_attack(match_controller: MatchController, player: int, profile: BotProfile, rng: RandomNumberGenerator) -> TurnCommand:
-	return _with_error(player, _best_shot(match_controller, player, profile), profile, rng)
+	return _with_error(player, _best_shot(match_controller, player, profile, rng), profile, rng)
 
 
 static func _with_error(player: int, shot: Shot, profile: BotProfile, rng: RandomNumberGenerator) -> TurnCommand:
@@ -64,59 +73,56 @@ static func _with_error(player: int, shot: Shot, profile: BotProfile, rng: Rando
 
 # --- Attacking --------------------------------------------------------------------------
 
-static func _best_shot(match_controller: MatchController, player: int, profile: BotProfile) -> Shot:
+static func _best_shot(match_controller: MatchController, player: int, profile: BotProfile, rng: RandomNumberGenerator) -> Shot:
 	var me := match_controller.get_pen(player)
 	var foe := match_controller.get_pen(match_controller.get_opponent_index(player))
 	var straight_yaw := match_controller.get_yaw_to_opponent(player)
+	var whirl_bonus := END_FLICK_BONUS if rng.randf() < profile.end_flick_taste else 0.0
 	var best := Shot.new()
-	for spin in _spin_options(profile.spin_samples):
-		var travels := _travel_per_power(me, spin, profile.power_samples)
+	for flick_point in _flick_points(profile.spin_samples, rng):
 		for i in profile.yaw_samples:
 			var yaw := straight_yaw + lerpf(-AIM_FAN, AIM_FAN, float(i) / float(profile.yaw_samples - 1))
-			var line := _read_line(match_controller, me, foe, yaw, spin, profile.aim_error_deg)
-			for p in travels.size():
-				var power := float(p) / float(travels.size() - 1)
-				var score := _score_shot(match_controller, me, foe, line, power, travels[p], profile.caution)
+			var line := _read_line(match_controller, me, foe, yaw, flick_point, profile.aim_error_deg)
+			var bonus := whirl_bonus * line.hit_chance if line.lever >= WHIRL_LEVER else 0.0
+			for p in profile.power_samples:
+				var power := float(p) / float(profile.power_samples - 1)
+				var score := _score_shot(match_controller, me, foe, line, power, profile.caution) + bonus
 				if score > best.score:
 					best.score = score
 					best.yaw = yaw
 					best.power = power
-					best.spin = spin
+					best.spin = flick_point
 	return best
 
 
-## Evenly spread spin amounts, always including "no spin" first so ties stay straight.
-static func _spin_options(count: int) -> PackedFloat64Array:
-	var options := PackedFloat64Array([0.0])
+## Evenly spread flick points (-1 tail .. 1 tip), the middle first so ties stay simple.
+## Which end is tried first is random, so the bot does not always whirl the same way.
+static func _flick_points(count: int, rng: RandomNumberGenerator) -> PackedFloat64Array:
+	var points := PackedFloat64Array([0.0])
 	var per_side := floori(count / 2.0)
+	var first_end := 1.0 if rng.randf() < 0.5 else -1.0
 	for i in range(1, per_side + 1):
-		var amount := float(i) / float(per_side)
-		options.append(amount)
-		options.append(-amount)
-	return options
-
-
-static func _travel_per_power(me: PenBody, spin: float, samples: int) -> PackedFloat64Array:
-	var out := PackedFloat64Array()
-	for p in samples:
-		out.append(me.slide_distance(me.def.launch_speed(float(p) / float(samples - 1), spin)))
-	return out
+		var amount := first_end * float(i) / float(per_side)
+		points.append(amount)
+		points.append(-amount)
+	return points
 
 
 ## Everything about a direction that does not depend on power.
-static func _read_line(match_controller: MatchController, me: PenBody, foe: PenBody, yaw: float, spin: float, aim_error_deg: float) -> ShotLine:
+static func _read_line(match_controller: MatchController, me: PenBody, foe: PenBody, yaw: float, flick_point: float, aim_error_deg: float) -> ShotLine:
 	var line := ShotLine.new()
-	line.spin = spin
 	var dir := Vector3.FORWARD.rotated(Vector3.UP, yaw)
 	var to_foe := foe.global_position - me.global_position
 	to_foe.y = 0.0
 	var along := to_foe.dot(dir)
 	var off_line := absf(to_foe.cross(dir).y)
+	# Same geometry as the physics: an end flick only whirls when square to the pen.
+	line.lever = absf(flick_point) * absf(me.get_forward().cross(dir).y)
 	# A spinning pen turns as it slides, so its lane grows towards its full length.
-	var my_half_width := lerpf(_half_width(me, dir), me.def.length * 0.5, absf(spin))
+	var my_half_width := lerpf(_half_width(me, dir), me.def.length * 0.5, line.lever)
 	var reach := my_half_width + _half_width(foe, dir)
 	var doubt := BASE_DOUBT + absf(along) * tan(deg_to_rad(aim_error_deg))
-	line.is_spear = absf(me.get_forward().dot(dir)) >= match_controller.physics.tip_hit_alignment and is_zero_approx(spin)
+	line.is_spear = absf(me.get_forward().dot(dir)) >= match_controller.physics.tip_hit_alignment
 	line.centring = clampf(1.0 - off_line / reach, 0.0, 1.0)
 	line.contact_distance = maxf(along - _half_depth(me, dir) - _half_depth(foe, dir), 0.0)
 	line.my_edge = match_controller.arena.distance_to_edge(me.global_position, dir)
@@ -127,16 +133,21 @@ static func _read_line(match_controller: MatchController, me: PenBody, foe: PenB
 	return line
 
 
-static func _score_shot(match_controller: MatchController, me: PenBody, foe: PenBody, line: ShotLine, power: float, travel: float, caution: float) -> float:
+static func _score_shot(match_controller: MatchController, me: PenBody, foe: PenBody, line: ShotLine, power: float, caution: float) -> float:
+	var launch_speed := me.def.launch_speed(power, line.lever)
+	var travel := me.slide_distance(launch_speed)
 	var safe_edge := line.my_edge - EDGE_COMFORT
 	var miss_risk := _overshoot(travel, safe_edge)
 	if line.hit_chance <= 0.0 or travel <= line.contact_distance:
 		return (BLOCKED_SCORE if line.is_blocked else MISS_SCORE) - WEIGHT_SELF_RISK * caution * miss_risk
 	# With linear damping, speed drops in proportion to the distance already covered.
-	var closing := me.def.launch_speed(power, line.spin) * (1.0 - line.contact_distance / travel)
-	closing += absf(me.def.launch_spin(power, line.spin)) * me.def.length * 0.5 * SPIN_HIT_SHARE
+	var end_speed := absf(me.def.launch_spin(power, line.lever)) * me.def.length * 0.5
+	var closing := (launch_speed + end_speed * SPIN_HIT_SHARE) * (1.0 - line.contact_distance / travel)
 	var push := _estimated_push(match_controller, me, foe, closing, line.is_spear)
-	var ring_out := clampf(push * lerpf(OFF_CENTRE_PUSH, 1.0, line.centring) / maxf(line.foe_edge * PUSH_SAFETY, 0.1), 0.0, 1.0)
+	var pushed := push * lerpf(OFF_CENTRE_PUSH, 1.0, line.centring) / maxf(line.foe_edge, 0.1)
+	var ring_out := clampf(pushed / PUSH_SAFETY, 0.0, 1.0)
+	if match_controller.is_knockout_protected:
+		ring_out = pushed * PROTECTED_PUSH_VALUE if pushed <= PROTECTED_PUSH_LIMIT else 0.0
 	# Square hits stop the attacker; glancing ones barely slow it down.
 	var speed_kept := lerpf(1.0, me.def.recoil_keep, line.centring * SQUARE_HIT_TRUST)
 	var after_hit := line.contact_distance + (travel - line.contact_distance) * speed_kept
@@ -227,13 +238,15 @@ static func _spot_value(match_controller: MatchController, me: PenBody, foe: Pen
 class Shot:
 	var yaw: float = 0.0
 	var power: float = 0.0
+	## Flick point along the pen, -1 tail .. 1 tip (TurnCommand.spin).
 	var spin: float = 0.0
 	var score: float = -INF
 
 
 ## What lies along one flick direction.
 class ShotLine:
-	var spin: float = 0.0
+	## 0 = slides straight, 1 = whirls as fast as this pen can.
+	var lever: float = 0.0
 	## A prop is in the way.
 	var is_blocked: bool = false
 	## 0..1 chance to touch the opponent, given lane width and aim error.

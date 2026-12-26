@@ -79,7 +79,7 @@ Source of the decisions: `docs/DESIGN.md`, `docs/STYLE.md` and the project owner
 - **Options:** keep dart aiming (decision 2); let the pen be flicked in any direction while keeping its facing.
 - **Decision:** the flick model.
   - The pen keeps its facing. The player orbits the camera to choose any of 360 degrees.
-  - Pull sets power. Sliding the pull sideways flicks nearer an end, adding spin at the cost of some speed.
+  - Pull sets power. An off-centre flick adds spin at the cost of some speed. (The first version set this by sliding the pull sideways; see decision 19.)
   - Hits use the speed of the point that touches, so a spinning end hits hard.
   - End-first "spear" hits still exist as a rare speciality, rewarded by `tip_bonus`.
 - **Contract changes:** `PenDef.turn_arc_deg` removed; `PenDef.flick_spin` and `PenDef.spin_speed_cost` added; `TurnCommand.spin` added; `Events.aim_changed` carries spin.
@@ -89,3 +89,19 @@ Source of the decisions: `docs/DESIGN.md`, `docs/STYLE.md` and the project owner
 - **Context:** the owner asked for good, industry-standard server logic and for multiplayer development principles to be followed.
 - **Decision:** two parts. A hardened host-authoritative game server (the Godot project run headless) plays matches; a FastAPI backend in `server/backend/` handles the services around them.
 - **Consequences:** two deployables and two languages. Nothing is deployed; see [multiplayer and server](multiplayer-and-server.md) for what exists.
+
+## 19. Explicit flick point and more spin (owner change, 2026-12-26 11:40)
+- **Context:** spinning, tumbling pens are the signature look. Two flat slabs sliding into each other is the failure case.
+- **Decision:** the player picks where along the pen the finger hits, from tail through middle to tip. This is a third choice next to direction and power.
+- **How it works:** `TurnCommand.spin` now means the flick point, -1 (tail) to 1 (tip). Spin = `flick_spin` x flick point x how square the flick is to the pen. `flick_spin` values were raised.
+- **Consequences:** one more thing to teach and to fit on a phone screen. Flicking the end of a pen along its own length gives no spin, by design.
+
+## 20. No knock-outs on the opening turn (owner change, 2026-12-26 11:40)
+- **Context:** in a filmed bot match every round ended on turn 1.
+- **Decision:** on the first turn of a round (`MatchRules.no_knockout_turns`, default 1) a pen that goes over the edge is put back just inside it, facing unchanged, and play continues.
+- **Consequences:** the opener can no longer win at once. The opener's first shot also carries no risk, and player two gets the first shot that can knock out. Watch "First shooter wins" in simulations.
+
+## 21. The pencil-case colour script
+- **Context:** the owner asked for a strong colour direction that does not look machine-made.
+- **Decision:** the same ten colour names, retuned to school-desk colours: ballpoint blue, raspberry, eraser aqua, pencil yellow, warm paper. `PURPLE` and `PURPLE_DEEP` are now blue and navy.
+- **Consequences:** names such as `PURPLE` no longer describe the hue. The shared theme stores colours, so rerun `theme_builder.gd` after any change in `Style`.

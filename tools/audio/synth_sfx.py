@@ -165,6 +165,15 @@ def charge_loop():
     return clip((body + 0.6 * fifth) * trem * 0.4, 1.5) * 0.6
 
 
+def boing():
+    """Springy cartoon bounce: pitch wobbles hard, settling as it fades."""
+    t = t_axis(0.55)
+    freq = 230 + 260 * t / 0.55 + 150 * np.sin(2 * np.pi * 13 * t) * np.exp(-4 * t)
+    phase = np.cumsum(freq) / SR
+    tone = np.sin(2 * np.pi * phase) + 0.45 * np.sin(4 * np.pi * phase) + 0.2 * np.sin(6 * np.pi * phase)
+    return clip(mix((tone * decay(0.55, 6, 0.004), 0.7, 0), (hit(0.2, 1.2), 0.5, 0)), 1.6)
+
+
 def fall_whistle():
     t = t_axis(0.95)
     freq = 2100 * np.exp(-1.5 * t) + 25 * np.sin(2 * np.pi * 7 * t)
@@ -321,6 +330,7 @@ SOUNDS = {
     "sfx/reposition_pick": lambda: clip(sweep(260, 780, 0.13, "tri", 2) * decay(0.13, 14), 1.8),
     "sfx/reposition_drop": lambda: clip(mix((sweep(520, 170, 0.12, "tri") * decay(0.12, 18), 0.7, 0), (hit(0.3, 0.9), 0.9, 0.05)), 1.6),
     "sfx/ring_out_stinger": ring_out_stinger,
+    "sfx/rescue_boing": boing,
     "sfx/fall_whistle": fall_whistle,
     "sfx/floor_crash": floor_crash,
     "sfx/turn_start": lambda: tune([76, 83], 0.07, 0.2),

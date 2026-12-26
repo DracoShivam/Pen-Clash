@@ -30,7 +30,7 @@ All sounds are listed in `data/feel/sfx_library.tres`. Each entry has an id, one
 | Hits | `hit_light`, `hit_medium`, `hit_heavy`, `hit_tip`, `hit_prop` |
 | Flick | `charge_loop`, `charge_tick`, `launch_whoosh` |
 | Reposition | `reposition_pick`, `reposition_drop` |
-| Falling | `ring_out_stinger`, `fall_whistle`, `floor_crash` |
+| Falling | `ring_out_stinger`, `fall_whistle`, `floor_crash`, `rescue_boing` |
 | Match | `turn_start`, `round_start`, `round_win`, `match_win`, `match_lose`, `sudden_death_alarm`, `countdown_beep` |
 | Menus | `ui_click`, `ui_confirm`, `ui_back`, `ui_error`, `ui_tick`, `coin`, `unlock` |
 | Music | `music_menu`, `music_battle` |

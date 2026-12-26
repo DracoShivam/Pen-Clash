@@ -5,11 +5,11 @@ For everyone. Ordered by what blocks a release. Honest about gaps.
 ## Now: make the core trustworthy
 1. Rebalance all six pens for the flick model with `tools/sim.sh --matches=100`.
 2. Playtest on real phones. All tuning so far is from bots and desktop.
-3. Add an ending for passive matches.
+3. Add an ending for passive matches, and check that the opening player has no unfair edge.
 4. Fix critical and important entries in the [review log](review-log.md).
 
 ## Next: a soft launch
-1. First-time tutorial: direction, pull, spin, reposition.
+1. Interactive first match. A "How to play" screen exists; nothing teaches by doing.
 2. Performance pass on a low-end Android phone.
 3. Remove the test store from release builds.
 4. Final package id, signing, store page, privacy policy.
@@ -17,7 +17,7 @@ For everyone. Ordered by what blocks a release. Honest about gaps.
 6. Fix gem pricing.
 
 ## Later: online
-1. Connect the game to the backend.
+1. Connect the game to the backend. A client class exists in `game/backend/` with step-by-step wiring notes.
 2. Verified loadouts, encrypted game traffic, a real server fleet.
 3. Ranked seasons, room codes with friends, reconnect after an app restart.
 4. Real purchases with receipt checks.

@@ -45,11 +45,13 @@ extends Resource
 ## Spear hits only: how close to its leading end the pen must connect (0 = anywhere in the front half, 1 = only the very point).
 @export_range(0.0, 1.0, 0.05) var tip_zone: float = 0.6
 ## Spin (radians/s) given to a victim per unit of closing speed on a fully off-centre hit.
-@export_range(0.0, 4.0, 0.05) var spin_per_speed: float = 0.7
+@export_range(0.0, 4.0, 0.05) var spin_per_speed: float = 1.2
 ## Fraction of its spin the attacker keeps after a hit (low = the flick is spent on the victim, high = keeps whirling).
 @export_range(0.0, 1.0, 0.05) var attacker_spin_keep: float = 0.4
+## How strongly the hit twirls the attacker back (fraction of the victim-style spin). Sends BOTH pens whirling.
+@export_range(0.0, 2.0, 0.05) var attacker_spin_reaction: float = 0.5
 ## Fastest any pen may spin (radians/s).
-@export_range(2.0, 60.0, 1.0) var max_spin: float = 36.0
+@export_range(2.0, 60.0, 1.0) var max_spin: float = 42.0
 ## Impact strength above which the victim gets the upward hop.
 @export_range(0.0, 1.0, 0.05) var pop_threshold: float = 0.5
 ## Seconds before the same two objects can trigger another impact.

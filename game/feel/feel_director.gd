@@ -28,6 +28,8 @@ var _now: float = 0.0
 var _next_popup_at: float = 0.0
 var _next_frame_at: float = 0.0
 var _jingles_free_at: float = 0.0
+## Changes with every match opened or closed, so late jingles of an old match are dropped.
+var _match_serial: int = 0
 var _charge_tick: int = 0
 var _charge_power: float = 0.0
 var _charge_spin: float = 0.0
@@ -45,6 +47,7 @@ func _ready() -> void:
 	Events.pen_repositioned.connect(_on_pen_repositioned)
 	Events.pen_ring_out.connect(_on_pen_ring_out)
 	Events.pen_fell.connect(_on_pen_fell)
+	Events.pen_rescued.connect(_on_pen_rescued)
 	Events.match_started.connect(_on_match_started)
 	Events.round_started.connect(_on_round_started)
 	Events.turn_started.connect(_on_turn_started)
@@ -262,6 +265,24 @@ func _on_pen_ring_out(player_index: int, position: Vector3) -> void:
 			_stage.ring_out_banner(feel.ring_out_text, Style.player_color(1 - player_index), feel.ko_slowmo_duration)
 
 
+## The pen is put back on the table: call off the knock-out drama and boing instead.
+func _on_pen_rescued(player_index: int, position: Vector3) -> void:
+	_dilator.cancel()
+	_shaker.reset()
+	_jingles_free_at = _now
+	Audio.stop_sfx(&"ring_out_stinger")
+	Audio.stop_sfx(&"fall_whistle")
+	Audio.play_sfx(&"rescue_boing")
+	if _stage == null:
+		return
+	var feel := Config.feel
+	_stage.cancel_ring_out()
+	_stage.dust(position, feel.rescue_size)
+	if feel.popups_enabled and not feel.popup_words_rescue.is_empty():
+		var word := feel.popup_words_rescue[randi() % feel.popup_words_rescue.size()]
+		_stage.popup(word, position, feel.rescue_size, Style.player_color(player_index), Style.YELLOW, Style.PAPER)
+
+
 func _on_pen_fell(player_index: int) -> void:
 	if not _is_active():
 		return
@@ -277,6 +298,8 @@ func _on_pen_fell(player_index: int) -> void:
 func _on_match_started(match_controller: MatchController) -> void:
 	reset()
 	_match = match_controller
+	_match_serial += 1
+	_jingles_free_at = 0.0
 	if not _match.tree_exiting.is_connected(_on_match_closed):
 		_match.tree_exiting.connect(_on_match_closed.bind(_match))
 	Audio.play_music(MUSIC_BATTLE)
@@ -286,6 +309,8 @@ func _on_match_closed(closed: MatchController) -> void:
 	if closed != _match:
 		return
 	_match = null
+	_match_serial += 1
+	_jingles_free_at = 0.0
 	reset()
 	Audio.play_music(MUSIC_MENU)
 
@@ -328,6 +353,8 @@ func _is_local_defeat(winner_index: int) -> bool:
 
 ## Queues a jingle behind the ones already playing.
 func _play_jingle(id: StringName, hold: float) -> void:
+	if Config.is_headless():
+		return
 	_after_jingles(func() -> void: Audio.play_sfx(id))
 	_jingles_free_at = maxf(_jingles_free_at, _now) + hold
 
@@ -338,10 +365,10 @@ func _after_jingles(action: Callable) -> void:
 	if delay <= 0.0:
 		action.call()
 		return
-	var owner_match := _match
+	var serial := _match_serial
 	var timer := get_tree().create_timer(delay, true, false, true)
 	timer.timeout.connect(func() -> void:
-		if owner_match == _match:
+		if serial == _match_serial:
 			action.call())
 
 

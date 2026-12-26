@@ -17,6 +17,7 @@ func _make(my_spot: Vector3, my_yaw: float, foe_spot: Vector3, foe_yaw: float = 
 	config.bot_profile = _perfect()
 	config.rules = MatchRules.new()
 	config.rules.intro_time = 0.0
+	config.rules.no_knockout_turns = 0
 	_match = MatchController.new()
 	add_child(_match)
 	_match.setup(config)
@@ -69,7 +70,9 @@ func test_aim_error_stays_within_limit() -> void:
 	await _make(Vector3(0, 0, -1), 0.0, Vector3(0, 0, -4))
 	var sloppy := _perfect()
 	sloppy.aim_error_deg = 10.0
-	var exact := BotBrain._best_shot(_match, PLAYER, sloppy)
+	# Middle flicks only, so every decision has the same exact answer before the error.
+	sloppy.spin_samples = 1
+	var exact := BotBrain._best_shot(_match, PLAYER, sloppy, _rng)
 	for i in 50:
 		var cmd := BotBrain.decide_attack(_match, PLAYER, sloppy, _rng)
 		check(absf(angle_difference(exact.yaw, cmd.yaw)) <= deg_to_rad(10.01), "error within aim_error_deg")
@@ -85,3 +88,23 @@ func test_repositions_away_from_the_edge() -> void:
 	check_eq(cmd.type, TurnCommand.Type.REPOSITION)
 	check_eq(_match.validate_command(cmd), "", "the spot is legal")
 	check(_match.arena.is_over_table(cmd.position, 1.0), "well inside the table")
+
+
+func test_does_not_waste_a_ring_out_on_a_protected_turn() -> void:
+	await _make(Vector3(0, 0, -1), PI * 0.5, Vector3(0, 0, -4))
+	var middle_only := _perfect()
+	middle_only.spin_samples = 1
+	var lethal := BotBrain._best_shot(_match, PLAYER, middle_only, _rng)
+	_match.is_knockout_protected = true
+	var gentle := BotBrain._best_shot(_match, PLAYER, middle_only, _rng)
+	check(gentle.score < lethal.score, "a knockout is worth less while protected")
+
+
+func test_uses_end_flicks_when_side_on() -> void:
+	await _make(Vector3(0, 0, 1.5), PI * 0.5, Vector3(0, 0, -1.5))
+	var normal := Catalog.get_bot(&"normal")
+	var end_flicks := 0
+	for i in 60:
+		if absf(BotBrain.decide_attack(_match, PLAYER, normal, _rng).spin) > 0.5:
+			end_flicks += 1
+	check(end_flicks >= 20, "at least a third of flicks, got %d of 60" % end_flicks)

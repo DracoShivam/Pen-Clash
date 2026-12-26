@@ -42,6 +42,8 @@ const TOKEN_BYTES := 16
 ## How long a refused client stays connected so the reason can reach it.
 const KICK_DELAY_MS := 1000
 const RTT_SMOOTHING := 0.2
+## After leaving, the old connection lingers this long so the goodbye is read before the hang-up.
+const FAREWELL_MS := 300
 
 
 ## What the host remembers about one connection.
@@ -61,12 +63,14 @@ var stage: Stage = Stage.OFFLINE
 var lobby := LobbyState.new()
 ## Seat played on this device: 0, 1, or -1 (offline or dedicated server).
 var local_seat: int = -1
+## Port of the current or last session.
+var port: int = DEFAULT_PORT
 ## Human-readable reason for the last failure or disconnect.
 var last_error: String = ""
 ## true on the headless dedicated server (both seats are remote).
 var is_dedicated: bool = false
-## Client: the last session ended because the host left on purpose.
-var host_said_goodbye: bool = false
+## Client: the last session ended because the hosting player walked out (not a server restart).
+var host_gave_up: bool = false
 ## When set, called with the MatchConfig instead of opening the normal match scene.
 var match_launcher: Callable
 ## Who plays the local seat; automated tests put a bot here.
@@ -77,12 +81,14 @@ var ticket_secret: String = ""
 var join_auth: Dictionary = {}
 
 var _transport: NetTransport
+## The previous connection while its goodbye is travelling.
+var _farewell_peer: MultiplayerPeer
+var _farewell_until_ms: int = 0
 var _conditioner := NetConditioner.new()
 var _content_hash: String = ""
 var _choice: Dictionary = {}
 var _peers: Dictionary[int, PeerInfo] = {}
 var _address: String = ""
-var _port: int = DEFAULT_PORT
 var _token: String = ""
 var _host_seen_ms: int = 0
 var _host_rtt_ms: float = 0.0
@@ -117,14 +123,19 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_active():
 		leave()
+		OS.delay_msec(FAREWELL_MS)
+		_finish_farewell()
 
 
 # --- Public API -------------------------------------------------------------------
 
 ## Opens a game others can join. dedicated = nobody plays on this device.
 ## bind_address limits who can reach it ("127.0.0.1" = this device only).
-func host(port: int = DEFAULT_PORT, dedicated: bool = false, bind_address: String = "*") -> Error:
+func host(p_port: int = DEFAULT_PORT, dedicated: bool = false, bind_address: String = "*") -> Error:
 	leave()
+	# The port may be the one we just left.
+	_finish_farewell()
+	port = p_port
 	_transport = _make_transport()
 	var peer := _transport.open_host(port, LobbyState.SEAT_COUNT + SPARE_CONNECTIONS, bind_address)
 	if peer == null:
@@ -147,11 +158,11 @@ func host(port: int = DEFAULT_PORT, dedicated: bool = false, bind_address: Strin
 
 
 ## Joins a host. Listen to `connected` / `connection_failed` for the outcome.
-func join(address: String, port: int = DEFAULT_PORT) -> Error:
+func join(address: String, p_port: int = DEFAULT_PORT) -> Error:
 	leave()
-	host_said_goodbye = false
+	host_gave_up = false
 	_address = address.strip_edges()
-	_port = port
+	port = p_port
 	_content_hash = NetContentHash.compute()
 	stage = Stage.CONNECTING
 	var error := _open_connection(settings.connect_timeout)
@@ -166,10 +177,14 @@ func leave() -> void:
 	if not is_active():
 		return
 	if is_host():
-		_broadcast(NetProtocol.BYE, {})
+		_broadcast(NetProtocol.BYE, {"gave_up": not is_dedicated})
 	elif stage != Stage.CONNECTING and stage != Stage.RECONNECTING:
 		_send(HOST_PEER, NetProtocol.BYE, {}, true, true)
 	_transport.flush(multiplayer.multiplayer_peer)
+	if stage == Stage.LOBBY or stage == Stage.IN_MATCH:
+		_farewell_peer = multiplayer.multiplayer_peer
+		_farewell_until_ms = Time.get_ticks_msec() + FAREWELL_MS
+		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	last_error = ""
 	_end_session()
 
@@ -255,7 +270,7 @@ func _make_transport() -> NetTransport:
 
 func _open_connection(timeout: float) -> Error:
 	_transport = _make_transport()
-	var peer := _transport.open_client(_address, _port)
+	var peer := _transport.open_client(_address, port)
 	if peer == null:
 		return _transport.last_error
 	multiplayer.multiplayer_peer = peer
@@ -269,6 +284,12 @@ func _close_connection() -> void:
 	if multiplayer.multiplayer_peer:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+
+
+func _finish_farewell() -> void:
+	if _farewell_peer:
+		_farewell_peer.close()
+	_farewell_peer = null
 
 
 func _end_session() -> void:
@@ -295,6 +316,10 @@ func _fail(reason: String) -> void:
 
 func _process(_delta: float) -> void:
 	_conditioner.poll()
+	if _farewell_peer:
+		_farewell_peer.poll()
+		if Time.get_ticks_msec() >= _farewell_until_ms:
+			_finish_farewell()
 	if stage == Stage.OFFLINE:
 		return
 	var now := Time.get_ticks_msec()
@@ -400,9 +425,9 @@ func _on_peer_disconnected(peer_id: int) -> void:
 ## Empties a seat in the lobby, or holds it for a returning player during a match.
 func _vacate(peer_id: int, can_return: bool) -> void:
 	var seat := lobby.seat_of(peer_id)
-	NetLog.event("peer_left", {"peer": peer_id, "seat": seat, "can_return": can_return})
 	if seat < 0:
 		return
+	NetLog.event("player_left", {"peer": peer_id, "seat": seat, "can_return": can_return})
 	if stage == Stage.IN_MATCH:
 		lobby.seats[seat].peer_id = LobbyState.NO_PEER
 		seat_dropped.emit(seat, can_return)
@@ -594,7 +619,7 @@ func _handle_from_host(type: StringName, bytes: PackedByteArray) -> void:
 		NetProtocol.PONG:
 			_host_rtt_ms = _smooth_rtt(_host_rtt_ms, body, now)
 		NetProtocol.BYE:
-			host_said_goodbye = true
+			host_gave_up = body.get("gave_up") == true
 			_fail.call_deferred("The host closed the game.")
 		_:
 			_deliver_match_message(-1, type, body, now)

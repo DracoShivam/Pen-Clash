@@ -97,19 +97,29 @@ static func _apply_knockback(attacker: PenBody, victim: PenBody, normal: Vector3
 	victim_velocity.y = tuning.upward_pop * strength if strength > tuning.pop_threshold else 0.0
 	victim.linear_velocity = victim_velocity.limit_length(tuning.max_pen_speed)
 
-	# How far from the victim's middle the hit landed: 0 = dead centre, +/-1 = at an end.
-	var lever := contact - victim.global_position
-	var off_centre := clampf(lever.cross(push_dir).y / (victim.def.length * 0.5), -1.0, 1.0)
-	var spin := off_centre * closing * tuning.spin_per_speed * attacker.def.spin_on_hit / victim.def.resistance
-	victim.angular_velocity = Vector3.UP * clampf(victim.approach_spin + spin, -tuning.max_spin, tuning.max_spin)
+	# Off-centre hits twirl both pens.
+	var twirl := closing * tuning.spin_per_speed
+	var victim_spin := _off_centre(victim, contact, push_dir) * twirl * attacker.def.spin_on_hit / victim.def.resistance
+	_set_spin(victim, victim.approach_spin + victim_spin)
+	var recoil_spin := _off_centre(attacker, contact, -push_dir) * twirl * tuning.attacker_spin_reaction / attacker.def.resistance
+	_set_spin(attacker, attacker.approach_spin * tuning.attacker_spin_keep + recoil_spin)
 
 	# Square hits cost the attacker speed (recoil_keep); glancing hits barely slow it.
 	var squareness := absf(_flat(attacker.approach_velocity).dot(normal))
 	attacker.linear_velocity = attacker.approach_velocity * lerpf(1.0, attacker.def.recoil_keep, squareness)
 	attacker.linear_velocity.y = 0.0
-	attacker.angular_velocity = Vector3.UP * attacker.approach_spin * tuning.attacker_spin_keep
 
 	_report(&"pen", contact, normal, travel, closing, attacker, victim, spear_hit)
+
+
+## How far from a pen's middle it was pushed, as turning leverage: 0 = dead centre, +/-1 = square on an end.
+static func _off_centre(pen: PenBody, contact: Vector3, push_dir: Vector3) -> float:
+	var lever := contact - pen.global_position
+	return clampf(lever.cross(push_dir).y / (pen.def.length * 0.5), -1.0, 1.0)
+
+
+static func _set_spin(pen: PenBody, spin: float) -> void:
+	pen.angular_velocity = Vector3.UP * clampf(spin, -pen.tuning.max_spin, pen.tuning.max_spin)
 
 
 ## Diminishing returns: small knockbacks pass unchanged, huge ones level off at `cap` (0 = no cap).

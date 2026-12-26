@@ -89,11 +89,14 @@ func refresh_from_def() -> void:
 
 
 ## Flick the pen in the world direction `yaw` at pull amount 0..1. The pen keeps its facing.
-## spin (-1..1) = flicked near an end, so it whirls. rage_mult scales the knockback it deals.
+## spin = where along the pen the finger hits: -1 tail end, 0 middle, +1 tip end.
+## Square to the pen an end flick whirls it; along the pen it is a straight spear.
+## rage_mult scales the knockback it deals.
 func launch(yaw: float, power01: float, rage_mult: float = 1.0, spin: float = 0.0) -> void:
+	var lever := flick_lever(yaw, spin)
 	rage = rage_mult
-	linear_velocity = Vector3.FORWARD.rotated(Vector3.UP, yaw) * def.launch_speed(power01, spin)
-	angular_velocity = Vector3.UP * def.launch_spin(power01, spin)
+	linear_velocity = Vector3.FORWARD.rotated(Vector3.UP, yaw) * def.launch_speed(power01, absf(lever))
+	angular_velocity = Vector3.UP * def.launch_spin(power01, lever)
 	approach_velocity = linear_velocity
 	approach_spin = angular_velocity.y
 	_hit_ready_tick.clear()
@@ -159,9 +162,17 @@ func approach_velocity_at(world_point: Vector3) -> Vector3:
 	return approach_velocity + (Vector3.UP * approach_spin).cross(world_point - global_position)
 
 
+## Turning leverage (-1..1) of a flick at point `spin` along the pen (-1 tail, +1 tip) in direction `yaw`.
+## Full at an end pushed square to the pen, zero when pushed along the pen. Positive = counter-clockwise from above.
+func flick_lever(yaw: float, spin: float) -> float:
+	var push := Vector3.FORWARD.rotated(Vector3.UP, yaw)
+	return clampf(spin, -1.0, 1.0) * get_forward().cross(push).y
+
+
 ## Rough slide distance for a flick with nothing in the way (aim preview, bot).
-func predicted_travel_distance(power01: float, spin: float = 0.0) -> float:
-	return slide_distance(def.launch_speed(power01, spin))
+## lever = flick_lever(yaw, spin); passing the flick point itself assumes a square push.
+func predicted_travel_distance(power01: float, lever: float = 0.0) -> float:
+	return slide_distance(def.launch_speed(power01, absf(lever)))
 
 
 ## How far this pen slides on this table when it starts at the given speed.

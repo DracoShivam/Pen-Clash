@@ -19,10 +19,16 @@ extends Node3D
 
 @export_group("Spin")
 ## Gap between the pen's ends and the curved arrow.
-@export_range(0.0, 2.0, 0.05) var spin_gap: float = 0.36
-@export_range(0.02, 0.6, 0.01) var spin_width: float = 0.24
-## Degrees the curved arrow covers at full spin.
-@export_range(20.0, 330.0, 5.0) var spin_sweep_deg: float = 210.0
+@export_range(0.0, 2.0, 0.05) var spin_gap: float = 0.38
+@export_range(0.02, 0.6, 0.01) var spin_width: float = 0.34
+## Below this much twist (0..1) no spin is shown.
+@export_range(0.0, 0.5, 0.01) var min_lever: float = 0.08
+## Spin speed (radians/second) that gives the longest arrow.
+@export_range(1.0, 80.0, 0.5) var full_arrow_spin: float = 26.0
+## Pull amount assumed for spin and lane width before the bow is pulled.
+@export_range(0.1, 1.0, 0.05) var idle_hint_power: float = 0.5
+## Degrees the curved arrow covers at that speed.
+@export_range(20.0, 330.0, 5.0) var spin_sweep_deg: float = 240.0
 @export_range(4, 48, 1) var spin_segments: int = 28
 ## Pen silhouettes drawn along the lane.
 @export_range(0, 6, 1) var silhouette_count: int = 3
@@ -39,6 +45,9 @@ extends Node3D
 
 const SWEEP_STEP := 0.06
 const NO_HIT := -1.0
+const WIDTH_SAMPLES := 24
+## Shortest spin arrow, as a share of the longest, so its direction always reads.
+const MIN_ARROW := 0.2
 ## Draw order, in lift steps above the table (owner rings lie below 2).
 const LAYER_LANE := 2.0
 const LAYER_SILHOUETTE := 4.0
@@ -53,7 +62,8 @@ class Flick:
 	var yaw: float
 	var forward: Vector3
 	var power01: float
-	var spin: float
+	## Signed twist, see FlickMath.lever().
+	var lever: float
 	var glide_mult: float
 	## Slide distance of the pen centre.
 	var travel: float
@@ -79,12 +89,12 @@ func _process(delta: float) -> void:
 
 
 ## Redraws everything for the current flick. power01 is 0 when the bow is not pulled.
-func show_flick(match_controller: MatchController, player_index: int, yaw: float, power01: float, spin: float) -> void:
+func show_flick(match_controller: MatchController, player_index: int, yaw: float, power01: float, flick_point: float) -> void:
 	var pen := match_controller.get_pen(player_index)
 	if pen == null or pen.def == null or Config.is_headless():
 		return
 	visible = true
-	var flick := _describe(match_controller, pen, yaw, power01, spin)
+	var flick := _describe(match_controller, pen, yaw, power01, flick_point)
 	var opponent := match_controller.get_pen(match_controller.get_opponent_index(player_index))
 	var hit := _first_contact(flick, opponent)
 	_shapes.begin()
@@ -92,7 +102,7 @@ func show_flick(match_controller: MatchController, player_index: int, yaw: float
 		_draw_lane(flick)
 	else:
 		_draw_guide(flick, hit)
-	if not is_zero_approx(spin):
+	if _is_spinning(flick):
 		_draw_spin_arrow(flick)
 		_draw_silhouettes(flick)
 	if hit != NO_HIT and hit <= flick.edge:
@@ -104,22 +114,44 @@ func hide_flick() -> void:
 	visible = false
 
 
-func _describe(match_controller: MatchController, pen: PenBody, yaw: float, power01: float, spin: float) -> Flick:
+func _describe(match_controller: MatchController, pen: PenBody, yaw: float, power01: float, flick_point: float) -> Flick:
 	var f := Flick.new()
 	f.pen = pen
 	f.origin = Vector3(pen.global_position.x, 0.0, pen.global_position.z)
 	f.yaw = yaw
 	f.forward = FlickMath.direction(yaw)
 	f.power01 = power01
-	f.spin = spin
+	f.lever = FlickMath.lever(flick_point, pen.get_yaw(), yaw)
 	f.glide_mult = match_controller.arena.def.glide_mult
-	f.travel = FlickMath.travel(pen, power01, spin)
+	f.travel = FlickMath.travel(pen, power01, f.lever)
 	f.edge = match_controller.arena.distance_to_edge(pen.global_position, f.forward)
 	if is_inf(f.edge):
 		f.edge = 0.0
-	f.half_width = FlickMath.half_width(pen.def, pen.get_yaw(), yaw)
+	f.half_width = _swept_half_width(f)
 	f.start = FlickMath.half_depth(pen.def, pen.get_yaw(), yaw) + start_gap
+	if _is_spinning(f):
+		# Leave room for the curved arrow.
+		f.start = maxf(f.start, pen.def.length * 0.5 + spin_gap + spin_width + ink_width * 2.0)
 	return f
+
+
+func _is_spinning(f: Flick) -> bool:
+	return absf(f.lever) >= min_lever
+
+
+## Pull amount used for spin hints: the real one, or a typical one before pulling.
+func _hint_power(f: Flick) -> float:
+	return f.power01 if f.power01 > 0.0 else idle_hint_power
+
+
+## Widest the pen gets on its way: a spinning pen soon sweeps its full length.
+func _swept_half_width(f: Flick) -> float:
+	var distance := f.travel if f.travel > 0.0 else FlickMath.travel(f.pen, idle_hint_power, f.lever)
+	var widest := 0.0
+	for i in WIDTH_SAMPLES + 1:
+		var turned := FlickMath.turned_after(f.pen.def, distance * i / WIDTH_SAMPLES, _hint_power(f), f.lever, f.glide_mult)
+		widest = maxf(widest, FlickMath.half_width(f.pen.def, f.pen.get_yaw() + turned, f.yaw))
+	return widest
 
 
 ## A flat inked band with chevrons marching along it and an arrowhead where the pen stops.
@@ -160,18 +192,21 @@ func _draw_chevrons(f: Flick, end: float, color: Color, inked: bool) -> void:
 ## One fat curved arrow around the pen with a tapered tail, longer with more spin.
 func _draw_spin_arrow(f: Flick) -> void:
 	var middle := f.pen.def.length * 0.5 + spin_gap + spin_width * 0.5
-	var sweep := deg_to_rad(spin_sweep_deg) * f.spin
+	var speed := f.pen.def.launch_spin(_hint_power(f), f.lever)
+	var strength := clampf(absf(speed) / full_arrow_spin, MIN_ARROW, 1.0) * signf(speed)
+	var sweep := deg_to_rad(spin_sweep_deg) * strength
 	# Centred on the far side of the pen, so the finger never covers it.
 	var from := f.yaw - sweep * 0.5
 	var center := f.origin + _layer(LAYER_SPIN)
-	var head_length := spin_width * 2.4
+	var head_length := spin_width * 1.8
 	var head := FlickMath.direction(from + sweep)
-	var tangent := FlickMath.direction(from + sweep + PI * 0.5 * signf(f.spin))
-	_shapes.tapered_arc(center, middle, ink_width * 2.0, spin_width + ink_width * 2.0, from, from + sweep, spin_segments, Style.INK)
-	_inked_arrow(f.origin + head * middle, tangent, head_length, spin_width * 2.8, Style.PAPER, LAYER_SPIN)
-	_shapes.tapered_arc(center + _layer(1.0), middle, 0.0, spin_width, from, from + sweep, spin_segments, Style.PAPER)
+	var tangent := FlickMath.direction(from + sweep + PI * 0.5 * signf(strength))
+	_shapes.tapered_arc(center, middle, ink_width * 4.0, spin_width + ink_width * 2.0, from, from + sweep, spin_segments, Style.INK)
+	_inked_arrow(f.origin + head * middle, tangent, head_length, spin_width * 2.4, Style.PAPER, LAYER_SPIN)
+	_shapes.tapered_arc(center + _layer(1.0), middle, ink_width * 2.0, spin_width, from, from + sweep, spin_segments, Style.PAPER)
 
 
+## The pen as it turns along the way: quiet lane-coloured ghosts, then a clear one where it stops.
 func _draw_silhouettes(f: Flick) -> void:
 	for i in silhouette_count:
 		var distance := f.travel * float(i + 1) / silhouette_count
@@ -179,7 +214,12 @@ func _draw_silhouettes(f: Flick) -> void:
 			continue
 		var axis := FlickMath.direction(_yaw_at(f, distance)) * f.pen.def.length * 0.5
 		var center := f.origin + f.forward * distance
-		_inked_strip(center - axis, center + axis, f.pen.def.radius * 2.0, Style.RED if distance > f.edge else Style.PAPER, LAYER_SILHOUETTE)
+		var width := f.pen.def.radius * 2.0
+		if i == silhouette_count - 1:
+			_inked_strip(center - axis, center + axis, width, Style.PAPER, LAYER_SILHOUETTE)
+		else:
+			var lane_color := Style.RED if distance > f.edge else Style.YELLOW
+			_shapes.strip(center - axis + _layer(LAYER_SILHOUETTE), center + axis + _layer(LAYER_SILHOUETTE), width, Style.shade(lane_color))
 
 
 func _draw_star(reached: bool) -> void:
@@ -206,7 +246,7 @@ func _inked_arrow(base: Vector3, dir: Vector3, length: float, width: float, colo
 
 
 func _yaw_at(f: Flick, distance: float) -> float:
-	return f.pen.get_yaw() + FlickMath.turned_after(f.pen.def, distance, f.power01, f.spin, f.glide_mult)
+	return f.pen.get_yaw() + FlickMath.turned_after(f.pen.def, distance, f.power01, f.lever, f.glide_mult)
 
 
 ## How far the pen centre slides before any part of it touches the opponent, or NO_HIT.

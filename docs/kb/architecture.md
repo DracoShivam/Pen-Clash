@@ -15,6 +15,7 @@ For engineers. Godot 4.8, GDScript, Jolt physics at 120 ticks per second, Mobile
 | `game/feel` | Shake, freeze, VFX, audio | Events, Config |
 | `game/app`, `game/ui`, `game/meta` | Screens, save, store | core |
 | `game/net` | Sessions and match sync | core |
+| `game/backend` | Client for the online backend. Not used by the game yet | services |
 | `server/` | Dedicated game server and `backend/` | net |
 | `game/devtools`, `addons/penfight_tools` | Designer tools | all |
 | `data/` | All tunable content | |
@@ -47,7 +48,7 @@ stateDiagram-v2
   INTRO --> AIMING: intro_time
   AIMING --> AIMING: reposition
   AIMING --> RESOLVING: attack or timeout
-  RESOLVING --> AIMING: pens settled
+  RESOLVING --> AIMING: pens settled, or rescued on a protected turn
   RESOLVING --> ROUND_END: a pen is out
   ROUND_END --> INTRO: next round
   ROUND_END --> MATCH_END: enough wins
@@ -56,7 +57,7 @@ stateDiagram-v2
 All match timing runs in `_physics_process`, so results do not depend on frame rate. `TurnRules` holds the rules as pure functions.
 
 ## Commands
-`TurnCommand` is an ATTACK (`yaw`, `power01`, `spin`) or a REPOSITION (`position`). Everything goes through `MatchController.submit_command()`, which returns `false` for an illegal move. `validate_command()` returns the reason. On a network client `submit_command()` only emits `command_requested`.
+`TurnCommand` is an ATTACK (`yaw` = flick direction, `power01`, `spin` = flick point, -1 tail to 1 tip) or a REPOSITION (`position`). Everything goes through `MatchController.submit_command()`, which returns `false` for an illegal move. `validate_command()` returns the reason. On a network client `submit_command()` only emits `command_requested`.
 
 ## Tuning
 `Config` loads physics, rules and feel once and holds live copies. Edits emit `Events.tuning_changed`; pens then refresh themselves. `Config.apply_overrides()` accepts `{"rules": {...}, "physics": {...}, "feel": {...}}` and is the remote-config seam.

@@ -10,8 +10,9 @@ var _match: MatchController
 func _make(kind: StringName, authoritative: bool = true) -> MatchController:
 	var config := MatchConfig.new()
 	config.mode = &"sim"
-	config.arena = Catalog.default_arena()
-	config.pens = [Catalog.default_pen(), Catalog.default_pen()]
+	# A plain empty table and average pens, so balance changes never break these tests.
+	config.arena = ArenaDef.new()
+	config.pens = [PenDef.new(), PenDef.new()]
 	config.controllers = [kind, kind]
 	config.rng_seed = 7
 	config.authoritative = authoritative
@@ -56,12 +57,13 @@ func test_any_direction_and_spin_are_passed_through() -> void:
 	await _start_aiming()
 	var executed: Array[TurnCommand] = []
 	_match.command_executed.connect(func(c: TurnCommand) -> void: executed.append(c))
+	_match.pens[0].place(_match.pens[0].global_position, PI * 0.5)
 	var backwards := _match.get_yaw_to_opponent(0) + PI
 	check(_match.submit_command(TurnCommand.attack(0, backwards, 0.1, 0.75)))
 	check_near(angle_difference(executed[0].yaw, backwards), 0.0, 0.001, "direction is free")
 	check_near(executed[0].spin, 0.75)
 	await wait_physics(2)
-	check(_match.pens[0].angular_velocity.y > 0.5, "positive spin turns counter-clockwise")
+	check(absf(_match.pens[0].angular_velocity.y) > 0.5, "an end flick square to the pen whirls it")
 
 
 func test_cannot_reposition_twice_in_a_row() -> void:
@@ -117,6 +119,50 @@ func test_sudden_death_announced_once() -> void:
 		await wait_until(func() -> bool: return _match.phase == MatchController.Phase.AIMING, 1200)
 	Events.sudden_death_started.disconnect(on_start)
 	check_eq(count[0], 1)
+
+
+## Player `shooter` hits the other pen, which lies near its edge, at full power.
+func _fire_knockout(shooter: int) -> void:
+	var edge := _match.arena.def.table_size.y * 0.5
+	_match.pens[1 - shooter].place(Vector3(0, 0, -edge + 0.5), PI * 0.5)
+	_match.pens[shooter].place(Vector3(0, 0, -edge + 3.0), PI * 0.5)
+	await wait_physics(2)
+	check(_match.submit_command(TurnCommand.attack(shooter, _match.get_yaw_to_opponent(shooter), 1.0)))
+
+
+func test_first_turn_knockout_is_undone() -> void:
+	_make(&"remote")
+	_match.rules.no_knockout_turns = 1
+	var rescued: Array[int] = []
+	var on_rescued := func(index: int, _spot: Vector3) -> void: rescued.append(index)
+	Events.pen_rescued.connect(on_rescued)
+	await _start_aiming()
+	check(_match.is_knockout_protected)
+	await _fire_knockout(0)
+	check(await wait_until(func() -> bool: return _match.turn_number == 2, 2400), "turn 2 begins")
+	Events.pen_rescued.disconnect(on_rescued)
+	check(rescued.has(1), "victim was rescued")
+	check_eq(_match.scores, PackedInt32Array([0, 0]), "no score")
+	check_eq(_match.current_player, 1)
+	check(not _match.is_knockout_protected)
+	for pen in _match.pens:
+		check(not pen.is_out and _match.arena.is_over_table(pen.global_position), "pen %d on the table" % pen.player_index)
+	check(PenSeparation.surface_gap(_match.pens[0], _match.pens[1]) > 0.0, "not overlapping")
+	# The very same hit now counts.
+	await _fire_knockout(1)
+	check(await wait_until(func() -> bool: return _match.scores[1] == 1, 1200), "turn 2 knockout scores")
+
+
+func test_restart_round_keeps_score() -> void:
+	_make(&"remote")
+	await _start_aiming()
+	_match.scores[0] = 1
+	_match.submit_command(TurnCommand.attack(0, _match.get_yaw_to_opponent(0), 0.0))
+	_match.restart_round()
+	check_eq(_match.phase, MatchController.Phase.INTRO)
+	check_eq(_match.scores[0], 1)
+	await wait_until(func() -> bool: return _match.phase == MatchController.Phase.AIMING, 30)
+	check_eq(_match.turn_number, 1)
 
 
 func test_client_mirrors_host_state() -> void:

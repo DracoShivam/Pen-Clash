@@ -59,10 +59,15 @@ func set_time(seconds: float) -> void:
 		_timer.text = str(second)
 		_paint(Style.RED if hurry else Style.PURPLE_DEEP)
 		if hurry and second > 0:
-			Events.ui_sound.emit(&"tick")
+			_beep()
 	_timer_box.pivot_offset = _timer_box.size * 0.5
 	var beat := fposmod(seconds, 1.0)
 	_timer_box.scale = Vector2.ONE * (1.0 + hurry_pulse * beat * beat if hurry else 1.0)
+
+
+func _beep() -> void:
+	if Audio.has_method(&"play_sfx"):
+		Audio.call(&"play_sfx", &"countdown_beep")
 
 
 func _paint(fill: Color) -> void:

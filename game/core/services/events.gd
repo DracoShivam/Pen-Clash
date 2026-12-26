@@ -23,6 +23,9 @@ signal impact(info: ImpactInfo)
 ## Pen centre crossed the edge: it is going over.
 signal pen_ring_out(player_index: int, position: Vector3)
 signal pen_fell(player_index: int)
+## A pen went over the edge during the protected opening turn(s): no knockout, it was
+## put back on the table at `position` (see MatchRules.no_knockout_turns).
+signal pen_rescued(player_index: int, position: Vector3)
 
 # --- UI / meta ------------------------------------------------------------------
 ## kind: &"click", &"confirm", &"back", &"error", &"tick"

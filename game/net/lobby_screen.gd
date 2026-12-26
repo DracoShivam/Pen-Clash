@@ -84,7 +84,7 @@ func _build_connect_view() -> void:
 	_address.custom_minimum_size.y = FIELD_HEIGHT
 	_address.text_submitted.connect(func(_text: String) -> void: _on_join_pressed())
 	join_column.add_child(_address)
-	join_column.add_child(_wide_button("JOIN", &"AccentButton", _on_join_pressed, 60))
+	join_column.add_child(_wide_button("JOIN", &"", _on_join_pressed, 60))
 	_connect_view.add_child(join_card)
 
 
@@ -107,7 +107,7 @@ func _build_versus_view() -> void:
 	_versus_view.add_child(stack)
 
 	_address_box = UiKit.card(Style.PAPER, 16)
-	_address_label = UiKit.label("", &"TitleLabel", 54)
+	_address_label = UiKit.label("", &"HeaderLabel", 54)
 	_address_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_address_box.add_child(_address_label)
 	_versus_view.add_child(_address_box)
@@ -116,7 +116,7 @@ func _build_versus_view() -> void:
 	_versus_view.add_child(_make_picker(_pen_label, _step_pen, [] as Array[PunkButton]))
 	_arena_label = UiKit.label("", &"HeaderLabel", 38)
 	_versus_view.add_child(_make_picker(_arena_label, _step_arena, _arena_buttons))
-	_ready_button = _wide_button("READY!", &"EnergyButton", _on_ready_pressed, 78)
+	_ready_button = _wide_button("READY!", &"PaperButton", _on_ready_pressed, 78)
 	_ready_button.sound = &"confirm"
 	_ready_button.custom_minimum_size.y = 132
 	_versus_view.add_child(_ready_button)
@@ -172,7 +172,7 @@ func _join(address: String, port: int) -> void:
 		return
 	SaveGame.set_setting(LAST_ADDRESS_KEY, address.strip_edges())
 	if Net.join(address, port) == OK:
-		_say("KNOCKING ON %s..." % address, Style.YELLOW)
+		_say("KNOCKING ON %s..." % address, Style.PAPER)
 	else:
 		_say(Net.last_error, Style.RED)
 	_refresh()
@@ -232,10 +232,11 @@ func _refresh() -> void:
 	_address_box.visible = is_hosting and not opponent.is_taken
 	_address_label.text = "\n".join(lan_addresses())
 	if is_hosting and not opponent.is_taken:
-		_discovery.announce(lobby.seats[0].player_name, Net.DEFAULT_PORT)
+		_discovery.announce(lobby.seats[0].player_name, Net.port)
 	else:
 		_discovery.stop()
-	_pen_label.text = _pens[_pen_index].display_name.to_upper()
+	var pen: PenDef = Catalog.get_pen(StringName(lobby.seats[Net.local_seat].pen_id))
+	_pen_label.text = (pen if pen else _pens[_pen_index]).display_name.to_upper()
 	var arena: ArenaDef = Catalog.get_arena(StringName(lobby.arena_id))
 	_arena_label.text = (arena if arena else Catalog.default_arena()).display_name.to_upper()
 	for button in _arena_buttons:
@@ -244,9 +245,9 @@ func _refresh() -> void:
 	_ready_button.text = "HOLD ON!" if am_ready else "READY!"
 	_ready_button.disabled = not opponent.is_taken
 	if not opponent.is_taken:
-		_say("TELL A FRIEND TO JOIN THIS ADDRESS", Style.YELLOW)
+		_say("TELL A FRIEND TO JOIN THIS ADDRESS", Style.PAPER)
 	elif am_ready:
-		_say("WAITING FOR %s..." % opponent.player_name, Style.YELLOW)
+		_say("WAITING FOR %s..." % opponent.player_name, Style.PAPER)
 	elif opponent.is_ready:
 		_say("%s IS READY. ARE YOU?" % opponent.player_name, Style.ORANGE)
 	else:
@@ -256,7 +257,9 @@ func _refresh() -> void:
 func _refresh_games() -> void:
 	UiKit.clear(_games)
 	if _discovery.games.is_empty():
-		_games.add_child(UiKit.paragraph("Sniffing out games on this Wi-Fi...", 26, Style.YELLOW))
+		var slot := StripedSlot.create("NO TABLES YET", true)
+		slot.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_games.add_child(slot)
 	for address: String in _discovery.games:
 		var game: Dictionary = _discovery.games[address]
 		var button := _wide_button("%s'S TABLE" % game["name"], &"", _join.bind(address, game["port"]), 40)

@@ -76,6 +76,10 @@ extends Resource
 ## Words for tip-first hits and for hits on obstacles.
 @export var popup_words_tip: PackedStringArray = ["SHUNK!", "ZING!", "SKEWERED!"]
 @export var popup_words_prop: PackedStringArray = ["BONK!", "DONK!", "CLONK!"]
+## Words when a pen is put back on the table (nobody can be knocked out on the opening turn).
+@export var popup_words_rescue: PackedStringArray = ["NOPE!", "SAVED!", "TOO EARLY!"]
+## Size of the rescue word and its puff, on the same 0..1 scale as a hit.
+@export_range(0.0, 1.0, 0.01) var rescue_size: float = 0.6
 ## Hits weaker than this show no word.
 @export_range(0.0, 1.0, 0.01) var popup_min_strength: float = 0.1
 ## Minimum seconds between two words.

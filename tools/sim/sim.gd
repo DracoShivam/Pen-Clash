@@ -23,8 +23,8 @@ func _run() -> void:
 	_matches_per_matchup = maxi(int(Config.get_arg("matches", "20")), 1)
 	_max_turns = int(Config.get_arg("max-turns", "60"))
 	_seed = int(Config.get_arg("seed", "1"))
-	_bot = Catalog.get_bot(StringName(Config.get_arg("bot", "normal")))
-	_bot_b = Catalog.get_bot(StringName(Config.get_arg("bot-b", Config.get_arg("bot", "normal"))))
+	_bot = _find_bot(Config.get_arg("bot", "normal"))
+	_bot_b = _find_bot(Config.get_arg("bot-b", Config.get_arg("bot", "normal")))
 	DirAccess.make_dir_recursive_absolute(_out_dir)
 	# Stops the Godot editor from importing results.csv as a translation table.
 	FileAccess.open(_out_dir.path_join(".gdignore"), FileAccess.WRITE)
@@ -74,6 +74,13 @@ func _pick(available: Array, key: String) -> Array:
 			return []
 		out.append(found[0])
 	return out
+
+
+## A bot by id, or a draft BotProfile by file path (so it can be tried before shipping it).
+func _find_bot(id_or_path: String) -> BotProfile:
+	if id_or_path.ends_with(".tres"):
+		return load(id_or_path) as BotProfile
+	return Catalog.get_bot(StringName(id_or_path))
 
 
 func _ids(list: Array) -> PackedStringArray:

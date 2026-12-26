@@ -75,3 +75,24 @@ func test_dilator_watchdog() -> void:
 func test_presets_load() -> void:
 	for path: String in ["res://data/feel/default_feel.tres", "res://data/feel/feel_calm.tres"]:
 		check(load(path) is FeelConfig, path)
+
+
+func test_old_match_jingles_are_dropped() -> void:
+	var played: Array[bool] = []
+	var old_match := MatchController.new()
+	add_child(old_match)
+	Events.match_started.emit(old_match)
+	Feel._jingles_free_at = Feel._now + 0.1
+	Feel._after_jingles(func() -> void: played.append(true))
+	old_match.free()
+	await _wait_real(0.3)
+	check(played.is_empty(), "a closed match must not play its queued jingles")
+
+
+func test_rescue_calls_off_ring_out_slowmo() -> void:
+	Feel.force_active = true
+	Events.pen_ring_out.emit(1, Vector3.ZERO)
+	Events.pen_rescued.emit(1, Vector3.ZERO)
+	check_eq(Engine.time_scale, 1.0, "time_scale after rescue")
+	Feel.reset()
+	Feel.force_active = false

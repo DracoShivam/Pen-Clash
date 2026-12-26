@@ -15,7 +15,7 @@ enum Shot { TABLE, AIM, ACTION, RING_OUT }
 ## Starting vertical position between the two (0..1).
 @export_range(0.0, 1.0, 0.05) var aim_height_default: float = 0.2
 ## How far ahead of the pen the camera looks.
-@export_range(0.0, 8.0, 0.1) var aim_look_ahead: float = 1.2
+@export_range(0.0, 8.0, 0.1) var aim_look_ahead: float = 0.5
 @export_range(20.0, 100.0, 1.0) var aim_fov: float = 62.0
 ## Extra distance at full pull.
 @export_range(0.0, 4.0, 0.05) var charge_pull_back: float = 0.7

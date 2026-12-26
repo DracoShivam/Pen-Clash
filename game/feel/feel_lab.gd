@@ -2,13 +2,15 @@ extends Node3D
 ## Feel Lab: fire fake hits and tune data/feel/*.tres without playing a match.
 ## Open this scene and press F6. F1 opens the tuning panel for live edits.
 ## Screenshot: tools/gd.sh res://game/feel/feel_lab.tscn -- --shot=/abs/out.png [--case=strong]
-## Cases: weak, medium, strong, tip, prop, ring_out, launch. --delay=seconds picks the moment.
+## Cases: weak, medium, strong, tip, prop, ring_out, launch, rescue. --delay=seconds picks the moment.
 
 const FONT_PATH := "res://assets/fonts/display.ttf"
 const BACKDROP_PATH := "res://assets/environment/backdrop_default.tscn"
 const TABLE_MATERIAL_PATH := "res://assets/materials/table_toon.tres"
 const PEN_MODEL_PATH := "res://assets/pens/classic.tscn"
 const BUTTON_FONT_SIZE := 30
+## Real seconds between the ring-out and the rescue in the "rescue" case.
+const RESCUE_DELAY := 0.3
 const LAUNCH_DISTANCE := 6.0
 
 ## Hit strength of the three hit buttons (0..1).
@@ -43,7 +45,7 @@ func _ready() -> void:
 	_dress_pen($PenP2, Style.CYAN)
 	_add_backdrop()
 	_make_fake_match()
-	for case: StringName in [&"weak", &"medium", &"strong", &"tip", &"prop", &"launch", &"ring_out"]:
+	for case: StringName in [&"weak", &"medium", &"strong", &"tip", &"prop", &"launch", &"ring_out", &"rescue"]:
 		_add_button(case)
 	if Config.has_arg("shot"):
 		_take_shot.call_deferred()
@@ -65,6 +67,10 @@ func fire(case: StringName) -> void:
 		&"prop": _hit(strong_strength, false, &"prop")
 		&"ring_out": Events.pen_ring_out.emit(1 - _attacker, _impact_point.global_position)
 		&"launch": _launch()
+		&"rescue":
+			Events.pen_ring_out.emit(_attacker, _impact_point.global_position)
+			await get_tree().create_timer(RESCUE_DELAY, true, false, true).timeout
+			Events.pen_rescued.emit(_attacker, _impact_point.global_position)
 	_attacker = 1 - _attacker
 
 

@@ -7,7 +7,7 @@ extends Node3D
 ## Command line, after "--":  --view-shot=/abs/path.png  save a screenshot and quit
 ##   (--shot works too, but DevTools also listens to it and may quit first)
 ##   --shot-frames=N  wait N physics ticks (120/s)    --autoplay  a bot plays the human seats
-##   --shot-power=0..1 --shot-spin=-1..1 --shot-turn=degrees  hold this flick
+##   --shot-power=0..1 --shot-point=-1..1 --shot-turn=degrees  hold this flick
 ##   --shot-mode=reposition|pass|pause|result
 ##   --mode=hotseat   both seats on this device (standalone default match only)
 
@@ -15,6 +15,8 @@ extends Node3D
 @export var hotseat_cover_enabled: bool = true
 ## Seconds between the last ring-out and the result screen.
 @export_range(0.0, 5.0, 0.1) var result_delay: float = 1.4
+## Pixels around the flick finger that still pick it up.
+@export_range(20.0, 200.0, 1.0) var finger_grab_radius: float = 64.0
 @export_range(1, 2000, 1) var default_shot_frames: int = 360
 
 const MATCH_SCENE_PATH := "res://game/match_view/match.tscn"
@@ -112,14 +114,34 @@ func _show_aiming() -> void:
 	var seat := _active_human.player_index
 	_camera_rig.show_aim(seat, _input.aim_yaw, _input.power01)
 	var pen := match_controller.get_pen(seat)
-	_aim_preview.show_flick(match_controller, seat, _input.aim_yaw, _input.power01, _input.spin)
-	_finger.show_flick(pen, seat, _input.aim_yaw, _input.power01, _input.spin)
+	_aim_preview.show_flick(match_controller, seat, _input.aim_yaw, _input.power01, _input.flick_point)
+	_finger.show_flick(pen, seat, _input.aim_yaw, _input.power01, _input.flick_point)
 	_poser.pose(pen, _input.aim_yaw, _input.power01)
-	_hud.show_pull(_input.power01, _input.spin, _input.is_pulling())
+	_hud.show_pull(_input.power01, _input.is_pulling())
+	# Sine of the angle between pen and flick: 1 = tip points right on screen, 0 = end-on.
+	var tip_side := sin(_input.aim_yaw - pen.get_yaw())
+	_hud.show_flick_point(_input.flick_point, tip_side, _input.is_choosing_point(), seat)
+
+
+## Did a touch land on the pen strip or on the finger in the world? Returns how to turn
+## further screen positions into a flick point, or an empty Callable for "no".
+func _grab_flick_point(screen_point: Vector2) -> Callable:
+	if _hud.is_on_pen_strip(screen_point):
+		return _hud.strip_point_at
+	var finger_on_screen := _camera_rig.camera.unproject_position(_finger.get_grab_position())
+	if not _finger.visible or screen_point.distance_to(finger_on_screen) > finger_grab_radius:
+		return Callable()
+	var pen := match_controller.get_pen(_active_human.player_index)
+	var start_point := _input.flick_point
+	var start_hit := _camera_rig.screen_to_table(screen_point)
+	var along := pen.get_forward() / (pen.def.length * 0.5)
+	return func(point: Vector2) -> float:
+		return start_point + (_camera_rig.screen_to_table(point) - start_hit).dot(along)
 
 
 func _connect_everything() -> void:
 	_input.is_on_pull_handle = _hud.is_on_pull_handle
+	_input.grab_flick_point = _grab_flick_point
 	_input.screen_to_table = _camera_rig.screen_to_table
 	_input.fire_requested.connect(_on_fire_requested)
 	_input.reposition_requested.connect(_on_reposition_requested)
@@ -145,7 +167,7 @@ func _release_control() -> void:
 	_active_human = null
 	_input.end()
 	_hide_flick_helpers()
-	_hud.show_pull(0.0, 0.0, false)
+	_hud.show_pull(0.0, false)
 
 
 func _hide_flick_helpers() -> void:
@@ -154,8 +176,8 @@ func _hide_flick_helpers() -> void:
 	_poser.clear()
 
 
-func _on_fire_requested(yaw: float, power01: float, spin: float) -> void:
-	_submit(func(human: HumanController) -> bool: return human.submit_attack(yaw, power01, spin))
+func _on_fire_requested(yaw: float, power01: float, flick_point: float) -> void:
+	_submit(func(human: HumanController) -> bool: return human.submit_attack(yaw, power01, flick_point))
 
 
 func _on_reposition_requested(world_position: Vector3) -> void:
@@ -311,7 +333,7 @@ func _take_screenshot(path: String) -> void:
 			_hud.show_match_result(0, PackedInt32Array([2, 1]), match_controller.rules.coins_win)
 	if Config.has_arg("shot-power"):
 		_input.power01 = float(Config.get_arg("shot-power"))
-		_input.spin = float(Config.get_arg("shot-spin", "0"))
+		_input.flick_point = float(Config.get_arg("shot-point", str(_input.flick_point)))
 		_input.aim_yaw += deg_to_rad(float(Config.get_arg("shot-turn", "0")))
 	if Config.has_arg("shot-mode") or Config.has_arg("shot-power"):
 		await _wait_ticks(SHOT_SETTLE_FRAMES)

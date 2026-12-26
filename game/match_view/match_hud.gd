@@ -19,15 +19,27 @@ signal phone_passed
 @export_group("Layout")
 ## Gap to the screen edges (on top of the phone's safe area).
 @export_range(0.0, 80.0, 1.0) var edge_margin: float = 22.0
-@export_range(200.0, 600.0, 1.0) var pull_area_height: float = 330.0
+@export_range(200.0, 600.0, 1.0) var pull_area_height: float = 290.0
 ## Height of the calm plate behind the controls.
-@export_range(100.0, 600.0, 1.0) var deck_height: float = 322.0
+@export_range(100.0, 600.0, 1.0) var deck_height: float = 422.0
 ## Height of the banner band's centre, 0 = top, 1 = bottom.
 @export_range(0.0, 1.0, 0.01) var banner_height01: float = 0.225
+@export var pen_strip_size: Vector2 = Vector2(620, 88)
+@export_group("Flick names")
+## Squareness of flick to pen (0..1) below which the flick is a SPEAR.
+@export_range(0.0, 1.0, 0.01) var spear_below: float = 0.35
+## Twist (0..1) from which a SWEEP becomes a SWIRL, then a HELICOPTER.
+@export_range(0.0, 1.0, 0.01) var swirl_from: float = 0.2
+@export_range(0.0, 1.0, 0.01) var helicopter_from: float = 0.6
 @export_group("Danger")
 @export_range(0.0, 20.0, 0.5) var rage_wobble_speed: float = 9.0
 
 const CARD_SIZE := Vector2(236, 118)
+const STRIP_GAP := 6.0
+const FLICK_SWEEP := "SWEEP"
+const FLICK_SWIRL := "SWIRL"
+const FLICK_SPEAR := "SPEAR"
+const FLICK_HELICOPTER := "HELICOPTER"
 
 var _match: MatchController
 var _hotseat: bool = false
@@ -45,6 +57,9 @@ var _rage_box := PanelContainer.new()
 var _banner := MatchBanner.new()
 var _deck := ControlDeck.new()
 var _pull := PullHandle.new()
+var _strip := PenStrip.new()
+var _flick_box := PanelContainer.new()
+var _flick_word := HudKit.label("", 34, Style.INK, false)
 var _move_button: Button
 var _pause_button: Button
 var _move_bar := HBoxContainer.new()
@@ -86,6 +101,8 @@ func show_mode(mode: TurnInput.Mode) -> void:
 	_human_turn = mode != TurnInput.Mode.OFF
 	_deck.visible = _human_turn
 	_pull.visible = mode == TurnInput.Mode.AIM
+	_strip.visible = mode == TurnInput.Mode.AIM
+	_flick_box.visible = mode == TurnInput.Mode.AIM
 	_move_button.visible = mode == TurnInput.Mode.AIM
 	_move_bar.visible = mode == TurnInput.Mode.REPOSITION
 	_hint.visible = mode == TurnInput.Mode.REPOSITION
@@ -98,10 +115,36 @@ func show_mode(mode: TurnInput.Mode) -> void:
 		_pop(_confirm_button)
 
 
-func show_pull(power01: float, spin: float, held: bool) -> void:
+func show_pull(power01: float, held: bool) -> void:
 	_pull.power01 = power01
-	_pull.spin = spin
 	_pull.held = held
+
+
+## Is this screen point on the pen strip?
+func is_on_pen_strip(point: Vector2) -> bool:
+	return _strip.is_touched_at(point)
+
+
+## Flick point for a screen position on the pen strip.
+func strip_point_at(point: Vector2) -> float:
+	return _strip.point_at(point)
+
+
+## Updates the pen strip and the one-word name of this flick.
+## tip_side: how far the pen's tip points to the right on screen, -1..1.
+func show_flick_point(flick_point: float, tip_side: float, held: bool, player_index: int) -> void:
+	_strip.show_point(flick_point, tip_side, held, Style.player_color(player_index))
+	var twist := absf(flick_point * tip_side)
+	var word := FLICK_SWEEP
+	if absf(tip_side) < spear_below:
+		word = FLICK_SPEAR
+	elif twist >= helicopter_from:
+		word = FLICK_HELICOPTER
+	elif twist >= swirl_from:
+		word = FLICK_SWIRL
+	if _flick_word.text != word:
+		_flick_word.text = word
+		Style.pop_in(_flick_box)
 
 
 ## Paints the DROP button by whether the ghost may land here.
@@ -148,10 +191,10 @@ func show_pass_phone(player_index: int) -> void:
 func show_match_result(winner_index: int, scores: PackedInt32Array, coins: int) -> void:
 	_pause_open = false
 	_overlay.open_burst(Style.player_color(winner_index) if winner_index >= 0 else Style.PURPLE)
-	_overlay.add_title(_match_title(winner_index), Style.PAPER, 104)
-	_overlay.add_line("%d - %d" % [scores[0], scores[1]], Style.PAPER, 150)
+	_overlay.add_hero(_match_title(winner_index), Style.PAPER)
 	if coins >= 0:
-		_overlay.add_title("+%d COINS" % coins, Style.YELLOW, 48)
+		_overlay.add_corner_sticker("+%d COINS" % coins, Style.YELLOW, 40)
+	_overlay.add_line("%d - %d" % [scores[0], scores[1]], Style.PAPER, 96)
 	_overlay.add_button("REMATCH", Style.YELLOW, rematch_pressed.emit)
 	_overlay.add_button("MENU", Style.PURPLE_DEEP, quit_pressed.emit)
 
@@ -220,6 +263,22 @@ func _build_bottom() -> void:
 	_pull.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_pull.offset_top = -pull_area_height
 	_safe.add_child(_pull)
+	_strip.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_strip.offset_left = -pen_strip_size.x * 0.5
+	_strip.offset_right = pen_strip_size.x * 0.5
+	_strip.offset_bottom = -pull_area_height - STRIP_GAP
+	_strip.offset_top = _strip.offset_bottom - pen_strip_size.y
+	_safe.add_child(_strip)
+	var chip := Style.box(Style.PAPER)
+	chip.set_content_margin_all(14)
+	_flick_box.add_theme_stylebox_override(&"panel", chip)
+	_flick_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flick_box.add_child(_flick_word)
+	_flick_box.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_flick_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_flick_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_flick_box.offset_bottom = -34.0
+	_safe.add_child(_flick_box)
 	_move_button = HudKit.button("MOVE", Style.PAPER, 38, Vector2(168, 104))
 	_move_button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_move_button.offset_top = -124.0

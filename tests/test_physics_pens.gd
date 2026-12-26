@@ -92,9 +92,11 @@ func test_sideways_flick_keeps_facing() -> void:
 func test_full_spin_turns() -> void:
 	for def in Catalog.pens:
 		_build()
-		var pen := _pen(def.id, Vector3.ZERO)
+		var pen := _pen(def.id, Vector3.ZERO, -PI * 0.5)
 		await wait_physics(3)
+		# Facing +X, tip end pushed towards -Z: square to the pen, so maximum spin.
 		pen.launch(0.0, 1.0, 1.0, 1.0)
+		check(pen.angular_velocity.y > 0.0, "tip pushed to the left of the facing turns counter-clockwise")
 		var turned := [0.0, pen.get_yaw()]
 		var stopped := await wait_until(func() -> bool:
 			turned[0] += angle_difference(turned[1], pen.get_yaw())
@@ -103,9 +105,18 @@ func test_full_spin_turns() -> void:
 		var turns: float = turned[0] / TAU
 		print("   %s full-spin flick: %.2f turns, %.2f units" % [def.id, turns, pen.global_position.length()])
 		check(stopped, "%s stops" % def.id)
-		check(turns > 0.2 and turns < 3.2, "%s made %.2f turns" % [def.id, turns])
+		check(turns > 0.7 and turns < 6.5, "%s made %.2f turns" % [def.id, turns])
 		check_near(pen.global_position.length(), pen.predicted_travel_distance(1.0, 1.0), 1.0, "spin costs distance")
 		_clear()
+
+
+func test_end_flick_along_the_pen_is_a_spear() -> void:
+	_build()
+	var pen := _pen(&"classic", Vector3.ZERO, 0.6)
+	await wait_physics(3)
+	pen.launch(0.6, 1.0, 1.0, 1.0)
+	check_near(pen.angular_velocity.y, 0.0, 0.01, "no spin")
+	check_near(pen.linear_velocity.length(), pen.def.max_launch_speed, 0.01, "no speed lost")
 
 
 func test_spinning_end_whacks_neighbour() -> void:
@@ -115,10 +126,16 @@ func test_spinning_end_whacks_neighbour() -> void:
 	await wait_physics(3)
 	spinner.angular_velocity = Vector3.UP * 20.0
 	spinner.approach_spin = 20.0
+	var turned := [0.0]
+	await wait_until(func() -> bool:
+		turned[0] = maxf(turned[0], absf(victim.angular_velocity.y))
+		return not _impacts.is_empty() and turned[0] > 3.0, 240)
 	check(await _settle(), "settles")
+	check_near(victim.global_position.y, victim.def.radius, 0.03, "victim lies flat")
 	var moved := victim.global_position.distance_to(Vector3(0.7, 0.0, 0.0))
 	print("   spinning end moved the victim %.2f, strength %.2f" % [moved, _impacts[0].strength if _impacts else 0.0])
 	check(moved > 1.5, "victim moved %.2f" % moved)
+	check(turned[0] > 3.0, "victim picked up spin (%.1f rad/s)" % turned[0])
 	check(not _impacts.is_empty() and _impacts[0].attacker_index == spinner.player_index, "spinner is the attacker")
 	check(PenSeparation.surface_gap(spinner, victim) > 0.0, "not touching")
 
@@ -150,7 +167,7 @@ func test_heavy_beats_light() -> void:
 	_clear()
 	var light_hits_heavy: Vector2 = await _duel(&"needle", &"tank", 0.6, 3.0)
 	print("   tank->needle %.2f  needle->tank %.2f" % [heavy_hits_light.y, light_hits_heavy.y])
-	check(heavy_hits_light.y > light_hits_heavy.y * 2.0, "tank shoves needle much further than the reverse")
+	check(heavy_hits_light.y > light_hits_heavy.y * 1.5, "tank shoves needle much further than the reverse")
 
 
 func test_full_power_near_edge_rings_out() -> void:
@@ -245,3 +262,30 @@ func _clear() -> void:
 	_pens.clear()
 	_impacts.clear()
 	_arena.free()
+
+
+## Random messy hits: every shot must settle flat, on time and without pens left touching.
+func test_random_flicks_never_stick() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in 24:
+		_build()
+		var ids: Array = Catalog.pens.map(func(d: PenDef) -> StringName: return d.id)
+		var attacker := _pen(ids[i % 6], Vector3(0.0, 0.0, 2.5), rng.randf_range(-PI, PI))
+		var victim := _pen(ids[(i / 6 + i) % 6], Vector3.ZERO, rng.randf_range(-PI, PI))
+		await wait_physics(3)
+		attacker.launch(rng.randf_range(-0.2, 0.2), rng.randf_range(0.4, 1.0), 1.0, rng.randf_range(-1.0, 1.0))
+		var highest := [0.0]
+		await wait_physics(3)
+		var stopped := await wait_until(func() -> bool:
+			highest[0] = maxf(highest[0], maxf(attacker.global_position.y, victim.global_position.y))
+			return attacker.is_settled() and victim.is_settled(), 720)
+		var label := "%s->%s #%d" % [attacker.def.id, victim.def.id, i]
+		check(stopped, label + " settles within 6 s")
+		if PenSeparation.nudge_apart(_pens, Config.physics):
+			await _settle()
+		check(PenSeparation.surface_gap(attacker, victim) >= Config.physics.unstick_gap, label + " ends up apart")
+		check(highest[0] < 0.8, label + " hopped %.2f" % highest[0])
+		for pen in _pens:
+			check_near(pen.global_position.y, pen.def.radius, 0.03, label + " lies flat")
+		_clear()

@@ -39,6 +39,14 @@
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/unlock.wav" id="wav_35"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/music_menu.wav" id="wav_36"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/music_battle.wav" id="wav_37"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/rescue_boing.wav" id="wav_rescue"]
+
+[sub_resource type="Resource" id="rescue_boing"]
+script = ExtResource("entry")
+id = &"rescue_boing"
+streams = Array[AudioStream]([ExtResource("wav_rescue")])
+volume_db = -2.0
+pitch_jitter = 0.04
 
 [sub_resource type="Resource" id="hit_light"]
 script = ExtResource("entry")
@@ -213,4 +221,4 @@ loop = true
 
 [resource]
 script = ExtResource("lib")
-entries = Array[ExtResource("entry")]([SubResource("hit_light"), SubResource("hit_medium"), SubResource("hit_heavy"), SubResource("hit_tip"), SubResource("hit_prop"), SubResource("launch_whoosh"), SubResource("charge_loop"), SubResource("charge_tick"), SubResource("reposition_pick"), SubResource("reposition_drop"), SubResource("ring_out_stinger"), SubResource("fall_whistle"), SubResource("floor_crash"), SubResource("turn_start"), SubResource("round_start"), SubResource("round_win"), SubResource("match_win"), SubResource("match_lose"), SubResource("sudden_death_alarm"), SubResource("countdown_beep"), SubResource("ui_click"), SubResource("ui_confirm"), SubResource("ui_back"), SubResource("ui_error"), SubResource("coin"), SubResource("unlock"), SubResource("ui_tick"), SubResource("music_menu"), SubResource("music_battle")])
+entries = Array[ExtResource("entry")]([SubResource("hit_light"), SubResource("rescue_boing"), SubResource("hit_medium"), SubResource("hit_heavy"), SubResource("hit_tip"), SubResource("hit_prop"), SubResource("launch_whoosh"), SubResource("charge_loop"), SubResource("charge_tick"), SubResource("reposition_pick"), SubResource("reposition_drop"), SubResource("ring_out_stinger"), SubResource("fall_whistle"), SubResource("floor_crash"), SubResource("turn_start"), SubResource("round_start"), SubResource("round_win"), SubResource("match_win"), SubResource("match_lose"), SubResource("sudden_death_alarm"), SubResource("countdown_beep"), SubResource("ui_click"), SubResource("ui_confirm"), SubResource("ui_back"), SubResource("ui_error"), SubResource("coin"), SubResource("unlock"), SubResource("ui_tick"), SubResource("music_menu"), SubResource("music_battle")])

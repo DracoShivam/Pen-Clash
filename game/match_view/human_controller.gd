@@ -23,10 +23,10 @@ func is_local_human() -> bool:
 	return true
 
 
-## Flicks the pen along a world yaw (radians) at pull amount 0..1 with spin -1..1.
-## Returns false if refused.
-func submit_attack(yaw: float, power01: float, spin: float) -> bool:
-	return match_controller.submit_command(TurnCommand.attack(player_index, yaw, power01, spin))
+## Flicks the pen along a world yaw (radians) at pull amount 0..1.
+## flick_point: -1 = tail end, 0 = middle, 1 = tip end. Returns false if refused.
+func submit_attack(yaw: float, power01: float, flick_point: float) -> bool:
+	return match_controller.submit_command(TurnCommand.attack(player_index, yaw, power01, flick_point))
 
 
 ## Picks the pen up and drops it at a world position. Returns false if refused.

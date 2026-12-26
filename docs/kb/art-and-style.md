@@ -5,7 +5,7 @@ For artists. The binding rules are in [STYLE.md](../STYLE.md); the art director'
 ## INK PUNK in five lines
 1. Thick ink outlines on everything.
 2. Flat colour, two hard shading bands, halftone dots in the shadow.
-3. Ten palette colours and no others. Pink is player 1, cyan is player 2.
+3. Ten palette colours and no others, taken from a school pencil case. (`PURPLE` is ballpoint blue and `PURPLE_DEEP` is navy.) Pink is player 1, cyan is player 2.
 4. Skewed panels, hard shadows, slight tilts.
 5. Things pop in fast and never fade slowly.
 
@@ -52,7 +52,7 @@ One model therefore supports any number of skins. An optional `pattern` image is
 They live in `game/feel/vfx/`: popup words, sticker bursts, shock rings, trails, speed lines, the impact frame and the ring-out banner. They are drawn shapes in palette colours. Do not use smoke, glow or additive blending.
 
 ## UI kit
-- Shared theme: `assets/ui/theme.tres`, generated from `Style`. Do not edit it by hand. Change `game/ui/theme_builder.gd`, then run `tools/gd.sh --headless --script res://game/ui/theme_builder.gd`.
+- Shared theme: `assets/ui/theme.tres`, generated from `Style`. Do not edit it by hand. Change `game/ui/theme_builder.gd`, then run `tools/gd.sh --headless --script res://game/ui/theme_builder.gd`. Run it after any colour change in `Style` too.
 - Reusable widgets: `game/ui/widgets/`. Match HUD parts: `game/match_view/hud/`.
 - Code helpers: `Style.box()` for panels, `Style.shout()` for big text, `Style.pop_in()` and `Style.press()` for motion.
 - Fonts: Bangers for display, Kanit for body. Both use the open OFL licence, stored beside them.

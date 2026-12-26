@@ -10,8 +10,10 @@ var player_index: int = 0
 ## ATTACK: world yaw (radians) of the direction the pen is flicked in. The pen keeps
 ## its own facing: it can slide sideways, end-first, or anything between.
 var yaw: float = 0.0
-## ATTACK: -1..1. 0 = flicked in the middle (slides straight). Towards +/-1 = flicked
-## near an end, so it spins (positive = counter-clockwise seen from above).
+## ATTACK: the FLICK POINT, where along the pen the finger hits: -1 = tail end,
+## 0 = middle, +1 = tip end. A middle flick slides the pen without turning it. A flick
+## near an end makes it spin, most when the flick direction is square to the pen
+## (spin = PenDef.flick_spin x flick point x sine of the angle between pen and direction).
 var spin: float = 0.0
 ## ATTACK: pull amount 0..1.
 var power01: float = 0.0
