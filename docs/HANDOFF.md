@@ -43,7 +43,7 @@ A playable portrait mobile game in Godot 4.8: turn-based 1v1 pen flicking on a t
 ## Not verified - check these first
 
 1. **Nobody has heard the audio.** Sounds and music were generated and checked numerically only.
-2. **Never run on a phone.** Touch feel, performance, safe areas, vibration and the pen halo shader on mobile GPUs are untested.
+2. **Run on one phone only** (POCO, Adreno 619, Android 13), briefly, by the owner. The Vulkan (Mobile) renderer crashed twice there with "Vulkan device was lost" after GPU driver command errors; phone builds now use the OpenGL (Compatibility) renderer (`renderer/rendering_method.mobile` in `project.godot`), which ran matches without GPU errors. The draw call that upsets the Vulkan driver was never isolated. Performance, safe areas and vibration are still unmeasured.
 3. **Never run on real Wi-Fi** or between two devices. Multiplayer was tested on localhost only.
 4. **No human has played a full match with the final controls.** All matches were bot- or script-driven.
 5. **Safari and phone browsers** are untested for the web build; audio threw unexplained console errors in most Chrome runs.
