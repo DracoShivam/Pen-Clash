@@ -39,6 +39,7 @@ func _run() -> void:
 		files.sort()
 		for file: String in files:
 			paths.append(folder.path_join(file))
+	var own_nodes := root.get_children()
 	for path in paths:
 		var file_name := path.get_file()
 		if not (file_name.begins_with("test_") and file_name.ends_with(".gd")):
@@ -50,11 +51,12 @@ func _run() -> void:
 			print("LOAD FAIL  %s" % file_name)
 			failures += 1
 			continue
-		_set_speed(SPEED_UP if SPED_UP_FILES.any(func(prefix: String) -> bool: return file_name.begins_with(prefix)) else 1)
+		var speed := SPEED_UP if SPED_UP_FILES.any(func(prefix: String) -> bool: return file_name.begins_with(prefix)) else 1
 		for method: Dictionary in script.get_script_method_list():
 			var method_name: String = method["name"]
 			if not method_name.begins_with("test_"):
 				continue
+			_set_speed(speed)
 			var test: Node = script.new()
 			root.add_child(test)
 			total += 1
@@ -69,8 +71,23 @@ func _run() -> void:
 					print("        " + e)
 			test.queue_free()
 			await process_frame
+			await _clean_up(own_nodes)
 	print("\n%d tests, %d failed" % [total, failures])
 	quit(1 if failures > 0 else 0)
+
+
+## Undoes what a test left behind, so it cannot break the next one: pause, and nodes under the
+## root such as a screen opened by App.goto(). Game speed is set again before every test.
+func _clean_up(own_nodes: Array[Node]) -> void:
+	paused = false
+	var found_stray := false
+	for node in root.get_children():
+		if node not in own_nodes and not node.is_queued_for_deletion():
+			print("STRAY  %s was left under the root" % node.name)
+			node.queue_free()
+			found_stray = true
+	if found_stray:
+		await process_frame
 
 
 func _set_speed(times: int) -> void:

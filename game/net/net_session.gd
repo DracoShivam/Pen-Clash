@@ -767,7 +767,8 @@ func _open_match_scene(config: MatchConfig) -> void:
 
 func _on_match_started(controller: MatchController) -> void:
 	if not is_active():
-		if controller.config == _match_config:
+		# A match without a config is never ours (null would equal an unset _match_config).
+		if controller.config != null and controller.config == _match_config:
 			# The other side left while this was loading, or before REMATCH was pressed.
 			_open_lobby.call_deferred()
 		return

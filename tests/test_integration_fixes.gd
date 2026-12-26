@@ -122,3 +122,15 @@ func _drop_save(save: Node) -> void:
 	for path: String in [TEMP_PATH, TEMP_PATH + save.DAMAGED_SUFFIX]:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+## Both configs are null here: that must not count as "our online match" and open the lobby.
+func test_offline_match_without_config_does_not_open_the_lobby() -> void:
+	var scene := get_tree().current_scene
+	var game := MatchController.new()
+	add_child(game)
+	Events.match_started.emit(game)
+	game.free()
+	for i in 3:
+		await get_tree().process_frame
+	check_eq(get_tree().current_scene, scene, "still on the same screen")
