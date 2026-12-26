@@ -8,6 +8,11 @@ extends Control
 ## How far a corner sticker is moved from its place in the column.
 @export var corner_nudge: Vector2 = Vector2(170.0, -74.0)
 
+## Room for the winning pen on the result screen.
+@export var pen_stage_size: Vector2 = Vector2(600.0, 340.0)
+## How wildly it swings while it celebrates.
+@export_range(0.0, 90.0, 1.0) var pen_sway_deg: float = 34.0
+
 const HERO_FONT_SIZE := 170
 
 var _backdrop := HudBackdrop.new()
@@ -87,6 +92,23 @@ func add_hero(text: String, fill: Color) -> void:
 func add_corner_sticker(text: String, fill: Color, font_size: int) -> void:
 	add_title(text, fill, font_size)
 	_nudges[_column.get_child(-1) as Control] = corner_nudge
+
+
+## A pen in 3D on a boiling starburst: the star of the result screen.
+func add_pen(pen: PenDef, skin: SkinDef) -> void:
+	var stage := Control.new()
+	stage.custom_minimum_size = pen_stage_size
+	stage.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var burst := InkBurst.new()
+	burst.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	stage.add_child(burst)
+	var preview := PenPreview.new()
+	preview.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	preview.sway_deg = pen_sway_deg
+	stage.add_child(preview)
+	preview.show_pen(pen, skin)
+	_add(stage, false)
 
 
 func add_line(text: String, color: Color = Style.PAPER, font_size: int = 40) -> void:

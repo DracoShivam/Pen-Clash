@@ -194,9 +194,20 @@ func show_match_result(winner_index: int, scores: PackedInt32Array, coins: int) 
 	_overlay.add_hero(_match_title(winner_index), Style.PAPER)
 	if coins >= 0:
 		_overlay.add_corner_sticker("+%d COINS" % coins, Style.YELLOW, 40)
+	_add_winner_pen(winner_index)
 	_overlay.add_line("%d - %d" % [scores[0], scores[1]], Style.PAPER, 96)
 	_overlay.add_button("REMATCH", Style.YELLOW, rematch_pressed.emit)
 	_overlay.add_button("MENU", Style.PURPLE_DEEP, quit_pressed.emit)
+
+
+func _add_winner_pen(winner_index: int) -> void:
+	if winner_index < 0 or _match == null or Config.is_headless():
+		return
+	var pen := _match.get_pen(winner_index)
+	if pen == null or pen.def == null:
+		return
+	var skins := _match.config.skins if _match.config else []
+	_overlay.add_pen(pen.def, skins[winner_index] if winner_index < skins.size() else null)
 
 
 func _process(delta: float) -> void:

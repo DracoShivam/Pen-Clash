@@ -43,6 +43,11 @@ extends Node3D
 ## Height step between drawn layers, so shapes do not flicker into each other.
 @export_range(0.001, 0.1, 0.001) var lift: float = 0.012
 
+## Lane colours. Navy with paper chevrons sets off every pen and table; YELLOW is kept
+## for power, RED for "you will fly off".
+const LANE_COLOR := Style.PURPLE_DEEP
+const LANE_CHEVRON_COLOR := Style.PAPER
+
 const SWEEP_STEP := 0.06
 const NO_HIT := -1.0
 const WIDTH_SAMPLES := 24
@@ -158,12 +163,12 @@ func _swept_half_width(f: Flick) -> float:
 func _draw_lane(f: Flick) -> void:
 	var end := maxf(f.travel, f.start)
 	var safe_end := clampf(f.edge, f.start, end)
-	var end_color := Style.RED if end > f.edge else Style.YELLOW
+	var end_color := Style.RED if end > f.edge else LANE_COLOR
 	_inked_arrow(f.origin + f.forward * end, f.forward, minf(f.half_width, chevron_nose * 2.0), f.half_width * 2.0, end_color, LAYER_LANE)
 	_draw_band(f, f.start, end, f.half_width * 2.0 + ink_width * 2.0, Style.INK, LAYER_LANE)
-	_draw_band(f, f.start + ink_width, safe_end, f.half_width * 2.0, Style.YELLOW, LAYER_LANE + 1.0)
+	_draw_band(f, f.start + ink_width, safe_end, f.half_width * 2.0, LANE_COLOR, LAYER_LANE + 1.0)
 	_draw_band(f, safe_end, end + ink_width, f.half_width * 2.0, Style.RED, LAYER_LANE + 1.0)
-	_draw_chevrons(f, end - chevron_nose, Style.INK, false)
+	_draw_chevrons(f, end - chevron_nose, LANE_CHEVRON_COLOR, false)
 
 
 func _draw_band(f: Flick, from: float, to: float, width: float, color: Color, layer: float) -> void:
@@ -218,8 +223,8 @@ func _draw_silhouettes(f: Flick) -> void:
 		if i == silhouette_count - 1:
 			_inked_strip(center - axis, center + axis, width, Style.PAPER, LAYER_SILHOUETTE)
 		else:
-			var lane_color := Style.RED if distance > f.edge else Style.YELLOW
-			_shapes.strip(center - axis + _layer(LAYER_SILHOUETTE), center + axis + _layer(LAYER_SILHOUETTE), width, Style.shade(lane_color))
+			var ghost_color := Style.shade(Style.RED) if distance > f.edge else Style.PURPLE
+			_shapes.strip(center - axis + _layer(LAYER_SILHOUETTE), center + axis + _layer(LAYER_SILHOUETTE), width, ghost_color)
 
 
 func _draw_star(reached: bool) -> void:

@@ -90,12 +90,13 @@ Most hits are side-on or spinning, so `power` and spin matter in every match. `t
 1. Dock, **New arena**, or `tools/new_arena.sh my_table desk_classic`. The file lives in `data/arenas/`.
 2. **Table:** choose rectangle or round and set the size. X is width, Y is depth. For round tables only the first number counts.
 3. **Glide:** `glide_mult` below 1 is slippery, above 1 is sticky.
-4. **Starts:** `spawn_positions` holds one spot per player. Player 1 starts at the positive end, player 2 at the negative end. Mirror the two numbers to stay fair: `(-1.4, 3.2)` and `(1.4, -3.2)`.
+4. **Starts:** `spawn_positions` holds one spot per player. Player 1 starts at the positive end, player 2 at the negative end. To stay fair, keep the first number and flip the sign of the second: `(-0.9, 2.3)` and `(-0.9, -2.3)`.
+   - `spawn_yaws_deg` sets how each pen lies, in degrees. Use an angle for player 1 and 180 minus that angle for player 2, for example 35 and 145. Diagonal starts give the best openings.
 5. **Props:** add entries to `obstacles`. For each, choose a scene from `assets/props/`, a position, a turn and a scale.
    - `pushable` off = bolted down, acts as a wall.
    - `pushable` on = can be knocked around. `mass` sets how hard that is.
    - Props available: book, eraser, mug, sharpener, ruler, sticky_notes, tape_roll, pencil_cup.
-6. **Fairness:** for every prop, put a matching one at the opposite position.
+6. **Fairness:** for every prop, put a matching one on the other half of the table, or keep it on the middle line.
 7. Test: `tools/play.sh my_table classic classic hotseat`, then [check your data](#check-your-data).
 
 ## Tune physics, rules and feel

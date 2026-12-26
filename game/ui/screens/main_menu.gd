@@ -2,6 +2,10 @@ extends UiScreen
 ## Title screen: logo, the equipped pen in 3D and the mode buttons.
 
 const PREVIEW_MIN_HEIGHT := 300.0
+## Where the hero pen flies in from, when, and how fast (pixels, seconds).
+const ENTRY_OFFSET := Vector2(-760.0, 470.0)
+const ENTRY_DELAY := 0.12
+const ENTRY_TIME := 0.25
 
 
 func _build() -> void:
@@ -25,8 +29,9 @@ func _make_showcase() -> Control:
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stage.custom_minimum_size.y = PREVIEW_MIN_HEIGHT
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage.draw.connect(_draw_stage.bind(stage))
-	stage.resized.connect(stage.queue_redraw)
+	var burst := InkBurst.new()
+	burst.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	stage.add_child(burst)
 	var pen := SaveGame.get_selected_pen()
 	var preview := PenPreview.new()
 	preview.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -35,6 +40,7 @@ func _make_showcase() -> Control:
 	preview.offset_bottom = 40.0
 	preview.fill = 0.95
 	stage.add_child(preview)
+	stage.resized.connect(_launch_in.bind(preview), CONNECT_ONE_SHOT | CONNECT_DEFERRED)
 	preview.show_pen(pen, SaveGame.get_skin_for(pen))
 	var tag := Sticker.create(pen.display_name, Style.PAPER, -5.0, 38)
 	tag.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -44,12 +50,13 @@ func _make_showcase() -> Control:
 	return stage
 
 
-func _draw_stage(stage: Control) -> void:
-	var center := stage.size * 0.5
-	var outer := Vector2(stage.size.x * 0.46, stage.size.y * 0.52)
-	var spikes := UiKit.burst(center, outer * 0.74, outer, 13)
-	stage.draw_colored_polygon(UiKit.scaled(spikes, Vector2(8, 10), 1.0), Style.INK)
-	UiKit.draw_inked_polygon(stage, spikes, Style.YELLOW, Style.OUTLINE_HERO)
+## The hero shot: the pen shoots in from the lower left and overshoots.
+func _launch_in(preview: Control) -> void:
+	var home := preview.position
+	preview.position = home + ENTRY_OFFSET
+	var tween := preview.create_tween()
+	tween.tween_interval(ENTRY_DELAY)
+	tween.tween_property(preview, "position", home, ENTRY_TIME).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _make_buttons() -> Control:

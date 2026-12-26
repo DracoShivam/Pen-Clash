@@ -38,7 +38,12 @@ func _ready() -> void:
 	var stage := MarginContainer.new()
 	stage.custom_minimum_size.y = PREVIEW_HEIGHT
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stage.draw.connect(_draw_burst.bind(stage))
+	var burst := InkBurst.new(Style.PURPLE)
+	burst.spikes = 14
+	burst.outline = Style.OUTLINE_NORMAL
+	burst.has_shadow = false
+	burst.reach = Vector2.ONE
+	stage.add_child(burst)
 	column.add_child(stage)
 	_preview = PenPreview.new()
 	stage.add_child(_preview)
@@ -117,8 +122,3 @@ func _rebuild_swatches() -> void:
 	for skin in _pen.skins:
 		if skin:
 			_swatches.add_child(SkinSwatch.create(skin, skin == _skin, skin_tapped.emit.bind(skin)))
-
-
-func _draw_burst(stage: Control) -> void:
-	var outer := stage.size * 0.5
-	UiKit.draw_inked_polygon(stage, UiKit.burst(outer, outer * 0.72, outer, 14), Style.PURPLE, 7.0)

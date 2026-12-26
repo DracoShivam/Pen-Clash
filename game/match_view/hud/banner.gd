@@ -6,11 +6,11 @@ extends Control
 ## How much the band leans (pixels from one side of the screen to the other).
 @export_range(0.0, 200.0, 1.0) var band_slant: float = 54.0
 @export_range(20, 160, 1) var font_size: int = 92
-@export_range(20, 80, 1) var sub_font_size: int = 38
+@export_range(20, 80, 1) var sub_font_size: int = 60
 @export_range(0.05, 0.5, 0.01) var slam_time: float = 0.16
 
 var _label := HudKit.label("", 92)
-var _sub := HudKit.label("", 38, Style.YELLOW)
+var _sub := HudKit.label("", 60, Style.YELLOW)
 var _color: Color = Style.PINK
 var _reveal: float = 0.0
 var _tween: Tween

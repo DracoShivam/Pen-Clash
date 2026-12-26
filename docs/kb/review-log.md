@@ -93,3 +93,8 @@ Reviewer's run: 720 matches, normal bot, Homeroom Desk and The Coaster, 0 stalls
 - [12:04] Closed: game/net/_probe.gd was removed.
 - [12:04] Still open, checked in the code: ETC2/ASTC import setting (project.godot), mock store in release builds (store.gd:19), `scores.find(rules.rounds_to_win)` (match_controller.gd:371), outdated spin text (how_to_play.gd:8).
 - [12:04] [minor] [balance] Pen power, mass and spin were edited again after the pass 6 simulation -> rerun with `--matches=100` once the numbers are frozen.
+
+## Pass 8
+
+- [12:06] [minor] [data] The match owner's run used 4 matches per seat and table, so single matchups ("100%") mean little. Only the overall rates and the pace table are usable.
+- [12:06] Closed: outcome "every round ends on turn 1". All five tables now average 5.7 to 8.5 turns per round.

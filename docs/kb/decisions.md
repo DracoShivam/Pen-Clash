@@ -105,3 +105,13 @@ Source of the decisions: `docs/DESIGN.md`, `docs/STYLE.md` and the project owner
 - **Context:** the owner asked for a strong colour direction that does not look machine-made.
 - **Decision:** the same ten colour names, retuned to school-desk colours: ballpoint blue, raspberry, eraser aqua, pencil yellow, warm paper. `PURPLE` and `PURPLE_DEEP` are now blue and navy.
 - **Consequences:** names such as `PURPLE` no longer describe the hue. The shared theme stores colours, so rerun `theme_builder.gd` after any change in `Style`.
+
+## 22. Diagonal starts
+- **Context:** with pens facing each other, the obvious first flick was a flat slab or a spear.
+- **Decision:** both pens start at an angle, mirrored across the middle line.
+- **Consequences:** direction and flick point matter from the first turn. New arenas should follow the same mirroring rule.
+
+## 23. Nothing is published yet, web version allowed later
+- **Context:** the owner asked whether the game could run in a browser, for example on itch.io.
+- **Decision:** a local web build may be made. Nothing is uploaded; this is still a private team project.
+- **Consequences:** browsers cannot use the ENet connection, so LAN play needs the WebSocket route there.
