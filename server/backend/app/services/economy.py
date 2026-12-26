@@ -48,9 +48,7 @@ def change_balance(
 
 
 def wallet(db: Session, player_id: str) -> WalletResponse:
-    row = db.execute(
-        select(Wallet.coins, Wallet.gems).where(Wallet.player_id == player_id)
-    ).one()
+    row = db.execute(select(Wallet.coins, Wallet.gems).where(Wallet.player_id == player_id)).one()
     return WalletResponse(coins=row.coins, gems=row.gems)
 
 
@@ -75,9 +73,7 @@ def grant_item(db: Session, catalog: Catalog, player_id: str, item_id: str, sour
     if owns(db, catalog, player_id, item_id):
         return False
     db.add(
-        InventoryItem(
-            player_id=player_id, item_id=item_id, source=source, acquired_at=time.time()
-        )
+        InventoryItem(player_id=player_id, item_id=item_id, source=source, acquired_at=time.time())
     )
     db.flush()
     return True

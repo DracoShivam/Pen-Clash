@@ -61,7 +61,8 @@ func add_title(text: String, fill: Color, font_size: int = 64) -> void:
 	var box := Style.box(fill)
 	box.set_content_margin_all(30)
 	sticker.add_theme_stylebox_override(&"panel", box)
-	sticker.add_child(HudKit.label(text, font_size))
+	var text_color := Style.text_on(fill)
+	sticker.add_child(HudKit.label(text, font_size, text_color, text_color == Style.PAPER))
 	_add(sticker, true)
 
 

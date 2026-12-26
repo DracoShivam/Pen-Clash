@@ -6,6 +6,8 @@ extends Node3D
 
 const FONT_PATH := "res://assets/fonts/display.ttf"
 const BACKDROP_PATH := "res://assets/environment/backdrop_default.tscn"
+const TABLE_MATERIAL_PATH := "res://assets/materials/table_toon.tres"
+const PEN_MODEL_PATH := "res://assets/pens/classic.tscn"
 const BUTTON_FONT_SIZE := 30
 const LAUNCH_DISTANCE := 6.0
 
@@ -36,9 +38,9 @@ func _ready() -> void:
 	_camera_home = _camera.position
 	_camera_fov = _camera.fov
 	_camera_roll_home = _camera.basis
-	_paint($Table, Style.PURPLE)
-	_paint($PenP1, Style.PINK)
-	_paint($PenP2, Style.CYAN)
+	_paint_table()
+	_dress_pen($PenP1, Style.PINK)
+	_dress_pen($PenP2, Style.CYAN)
 	_add_backdrop()
 	_make_fake_match()
 	for case: StringName in [&"weak", &"medium", &"strong", &"tip", &"prop", &"launch", &"ring_out"]:
@@ -96,6 +98,9 @@ func _add_backdrop() -> void:
 
 ## A match with two plain bodies, just enough for Feel to find the pens.
 func _make_fake_match() -> void:
+	var capsule := CapsuleMesh.new()
+	capsule.radius = 0.12
+	capsule.height = 1.5
 	_fake_match = MatchController.new()
 	_fake_match.set_process(false)
 	_fake_match.set_physics_process(false)
@@ -106,13 +111,35 @@ func _make_fake_match() -> void:
 		pen.def = PenDef.new()
 		pen.position = Vector3(20.0, 0.12, 0.0)
 		var body := MeshInstance3D.new()
-		body.mesh = ($PenP1 as MeshInstance3D).mesh
-		body.rotation.x = PI / 2.0
-		_paint(body, Style.player_color(i))
+		body.mesh = capsule
+		body.rotation.x = -PI / 2.0
+		_dress_pen(body, Style.player_color(i))
 		pen.add_child(body)
 		_fake_match.add_child(pen)
 		_fake_match.pens.append(pen)
 	Events.match_started.emit(_fake_match)
+
+
+func _paint_table() -> void:
+	var table: MeshInstance3D = $Table
+	if not ResourceLoader.exists(TABLE_MATERIAL_PATH):
+		_paint(table, Style.PURPLE)
+		return
+	var material := (load(TABLE_MATERIAL_PATH) as ShaderMaterial).duplicate() as ShaderMaterial
+	material.set_shader_parameter(&"table_size", (table.mesh as PlaneMesh).size)
+	table.material_override = material
+
+
+## Shows the real pen model when it exists, else a plain capsule in the player colour.
+func _dress_pen(stand_in: MeshInstance3D, color: Color) -> void:
+	if not ResourceLoader.exists(PEN_MODEL_PATH):
+		_paint(stand_in, color)
+		return
+	var model := (load(PEN_MODEL_PATH) as PackedScene).instantiate() as Node3D
+	# The capsule stands along Y; pen models lie along Z.
+	model.rotation.x = PI / 2.0
+	stand_in.add_child(model)
+	stand_in.mesh = null
 
 
 func _paint(target: MeshInstance3D, color: Color) -> void:

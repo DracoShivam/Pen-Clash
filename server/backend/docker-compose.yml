@@ -1,0 +1,25 @@
+# LOCAL DEVELOPMENT ONLY: throwaway passwords, ports bound to loopback.
+# Uses the fake allocator, because this image contains no Godot binary; for real local
+# matches use ./run.sh dev instead.
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: penfight
+      POSTGRES_PASSWORD: penfight
+      POSTGRES_DB: penfight
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U penfight"]
+      interval: 2s
+      retries: 20
+
+  backend:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://penfight:penfight@postgres:5432/penfight
+      PENFIGHT_ALLOCATOR: fake
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      postgres:
+        condition: service_healthy

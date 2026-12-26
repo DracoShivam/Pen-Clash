@@ -4,7 +4,7 @@ extends Button
 
 ## Sound kind sent to Events.ui_sound: &"click", &"confirm", &"back" or &"error".
 @export var sound: StringName = &"click"
-## Optional drawn icon instead of text: &"left", &"right" or &"lock".
+## Optional drawn icon instead of text: &"left", &"right", &"lock" or &"help".
 @export var glyph: StringName = &""
 ## Seconds to wait before popping in. Negative = no pop-in.
 @export var pop_delay: float = 0.0
@@ -54,6 +54,11 @@ func _draw() -> void:
 			UiKit.draw_arrow(self, center, radius, -1.0, color)
 		&"right":
 			UiKit.draw_arrow(self, center, radius, 1.0, color)
+		&"help":
+			var font := UiKit.display_font()
+			var font_size := roundi(size.y * 0.7)
+			var width := font.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+			draw_string(font, Vector2(center.x - width * 0.5, center.y + font_size * 0.36), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 		&"lock":
 			UiKit.draw_lock(self, center, radius)
 

@@ -61,4 +61,11 @@ Add `-- tank needle` to rebuild only those ids. Each script takes about a second
 
 - Pen skins: a `SkinDef` in `data/skins/`.
 - Props and scenery: the palette dropdowns on any `ToonModel` node. `Background Fade` pushes an object into the purple distance.
-- Table: `base_color`, `accent_color`, `table_size`, `round`, hazard width and emblem size on `assets/materials/table_toon.tres`. Arenas set the first four from their ArenaDef.
+- Table: open `assets/materials/table_toon.tres` for hazard width, emblem size and print strength. Arenas set `base_color`, `accent_color`, `table_size` and `round` from their ArenaDef.
+- Table, sky, floor and desk colours are `PaletteMaterial`s: their `Palette` dictionary maps shader colours to `Style` names. Never type a colour value; retune `assets/style/style.gd` and everything follows.
+
+## Colour direction
+
+- One object = one ground colour + one accent + ink and paper trim. No rainbows. Use PURPLE_DEEP as the quiet third colour.
+- Backdrop is purple family. The only hot colours there hint whose side you are looking at: PINK behind player 1 (+Z), CYAN behind player 2 (-Z), ORANGE at the sides.
+- Props avoid PINK and CYAN; those belong to the players.

@@ -6,34 +6,6 @@ func _rules() -> MatchRules:
 	return MatchRules.new()
 
 
-func test_clamp_yaw_inside_arc_is_untouched() -> void:
-	check_near(TurnRules.clamp_yaw(0.0, 0.5, 60.0), 0.5)
-	check_near(TurnRules.clamp_yaw(0.0, -0.5, 60.0), -0.5)
-
-
-func test_clamp_yaw_limits_both_sides() -> void:
-	check_near(TurnRules.clamp_yaw(0.0, 2.0, 60.0), deg_to_rad(60.0))
-	check_near(TurnRules.clamp_yaw(0.0, -2.0, 60.0), deg_to_rad(-60.0))
-	check_near(TurnRules.clamp_yaw(1.0, 1.4, 0.0), 1.0)
-
-
-func test_clamp_yaw_wraps() -> void:
-	var base := deg_to_rad(170.0)
-	check_near(TurnRules.clamp_yaw(base, deg_to_rad(-170.0), 30.0), deg_to_rad(-170.0), 0.001, "inside across wrap")
-	check_near(TurnRules.clamp_yaw(base, deg_to_rad(-100.0), 30.0), deg_to_rad(-160.0), 0.001, "clamped across wrap")
-	check_near(TurnRules.clamp_yaw(-base, deg_to_rad(100.0), 30.0), deg_to_rad(160.0), 0.001, "clamped other way")
-	check_near(TurnRules.clamp_yaw(0.0, TAU * 3.0 + 0.2, 60.0), 0.2, 0.001, "many turns")
-	check_near(TurnRules.clamp_yaw(TAU * 2.0, 0.2, 60.0), 0.2, 0.001, "unwrapped base")
-
-
-func test_clamp_yaw_always_lands_in_arc() -> void:
-	for base in range(-360, 361, 45):
-		for wanted in range(-540, 541, 35):
-			for arc: float in [10.0, 60.0, 180.0]:
-				var out := TurnRules.clamp_yaw(deg_to_rad(base), deg_to_rad(wanted), arc)
-				check(TurnRules.is_yaw_in_arc(deg_to_rad(base), out, arc), "base %d wanted %d arc %d" % [base, wanted, arc])
-
-
 func test_reposition_cooldown() -> void:
 	var rules := _rules()
 	check(not TurnRules.can_reposition(rules, 0), "never twice in a row")
@@ -56,6 +28,9 @@ func test_validate() -> void:
 	check(TurnRules.validate(attack, rules, true, 1, 1) != "", "wrong player")
 	check(TurnRules.validate(move, rules, true, 0, 0) != "", "cooldown")
 	check(TurnRules.validate(TurnCommand.attack(0, NAN, 1.0), rules, true, 0, 1) != "", "nan yaw")
+	var bad_spin := TurnCommand.attack(0, 0.0, 1.0)
+	bad_spin.spin = NAN
+	check(TurnRules.validate(bad_spin, rules, true, 0, 1) != "", "nan spin")
 	check(TurnRules.validate(TurnCommand.reposition(0, Vector3(INF, 0, 0)), rules, true, 0, 1) != "", "inf position")
 
 

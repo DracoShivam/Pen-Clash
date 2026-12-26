@@ -13,7 +13,8 @@ func _build() -> void:
 	set_title("SHOP")
 	_tab_row = HBoxContainer.new()
 	body.add_child(_tab_row)
-	_test_note = Sticker.create("TEST SHOP - NO REAL MONEY IS CHARGED", Style.CYAN, -1.0, 26)
+	_test_note = Sticker.create("TEST SHOP - NO REAL MONEY IS CHARGED", Style.PAPER, -1.0, 26)
+	_test_note.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	body.add_child(_test_note)
 	_column = add_scroll_column()
 	Store.product_finished.connect(_on_product_finished)
@@ -24,7 +25,7 @@ func _open_tab(tab: int) -> void:
 	_tab = tab
 	UiKit.clear(_tab_row)
 	for i in TABS.size():
-		var button := PunkButton.create(TABS[i], &"AccentButton" if i == tab else &"GhostButton", _open_tab.bind(i), 42)
+		var button := PunkButton.create(TABS[i], &"EnergyButton" if i == tab else &"GhostButton", _open_tab.bind(i), 42)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.custom_minimum_size.y = 78
 		button.pop_delay = -1.0
@@ -48,7 +49,7 @@ func _list_pens() -> void:
 	for pen: PenDef in Catalog.pens:
 		var glyph := PenGlyph.new()
 		glyph.setup(pen, SaveGame.get_skin_for(pen))
-		var item := ShopItem.create(glyph, pen.display_name, pen.description, pen.archetype, Style.YELLOW)
+		var item := ShopItem.create(glyph, pen.display_name, pen.description, pen.archetype, Style.PAPER)
 		_column.add_child(item)
 		_set_price(item, pen.id, pen.price_coins, pen.price_gems, func() -> bool: return Store.try_buy_pen(pen))
 
@@ -60,19 +61,19 @@ func _list_skins() -> void:
 				continue
 			var glyph := PenGlyph.new()
 			glyph.setup(pen, skin)
-			var item := ShopItem.create(glyph, skin.display_name, "", "FOR " + pen.display_name, Style.RARITY_COLORS[skin.rarity])
+			var item := ShopItem.create(glyph, skin.display_name, "", "FOR " + pen.display_name, Style.PAPER)
 			_column.add_child(item)
 			_set_price(item, skin.id, skin.price_coins, skin.price_gems, func() -> bool: return Store.try_buy_skin(skin))
 
 
 func _list_products() -> void:
 	for product: ProductDef in Store.products:
-		var item := ShopItem.create(ProductIcon.create(product), product.title, product.description, product.badge, Style.PINK)
+		var item := ShopItem.create(ProductIcon.create(product), product.title, product.description, product.badge, Style.PAPER)
 		_column.add_child(item)
 		if product.is_one_time() and product.grants_item_ids.all(func(id: StringName) -> bool: return SaveGame.owns(id)):
 			item.set_owned()
 		else:
-			item.set_buy_button(PunkButton.create(Store.price_of(product), &"EnergyButton", Store.buy_product.bind(product), 40))
+			item.set_buy_button(PunkButton.create(Store.price_of(product), &"BuyButton", Store.buy_product.bind(product), 40))
 	_column.add_child(PunkButton.create("RESTORE PURCHASES", &"GhostButton", Store.restore_purchases, 32))
 
 

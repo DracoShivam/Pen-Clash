@@ -127,39 +127,88 @@ custom_minimum_size = Vector2(0, 60)
 text = "AIM AT FOE"
 size_flags_horizontal = 3
 
-[node name="AimRow" type="HBoxContainer" parent="Overlay/Ui/Bottom/Rows"]
+[node name="Presets" type="HBoxContainer" parent="Overlay/Ui/Bottom/Rows"]
 theme_override_constants/separation = 10
 
-[node name="AimLabel" type="Label" parent="Overlay/Ui/Bottom/Rows/AimRow"]
+[node name="Sweep" type="Button" parent="Overlay/Ui/Bottom/Rows/Presets"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(140, 46)
+custom_minimum_size = Vector2(0, 60)
+size_flags_horizontal = 3
+text = "SWEEP"
+
+[node name="Spear" type="Button" parent="Overlay/Ui/Bottom/Rows/Presets"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 60)
+size_flags_horizontal = 3
+text = "SPEAR"
+
+[node name="Helicopter" type="Button" parent="Overlay/Ui/Bottom/Rows/Presets"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 60)
+size_flags_horizontal = 3
+text = "HELICOPTER"
+
+[node name="Angles" type="HBoxContainer" parent="Overlay/Ui/Bottom/Rows"]
+theme_override_constants/separation = 10
+
+[node name="AimLabel" type="Label" parent="Overlay/Ui/Bottom/Rows/Angles"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(136, 50)
 vertical_alignment = 1
 
-[node name="Aim" type="HSlider" parent="Overlay/Ui/Bottom/Rows/AimRow"]
+[node name="Aim" type="HSlider" parent="Overlay/Ui/Bottom/Rows/Angles"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+size_flags_horizontal = 3
 size_flags_vertical = 4
-custom_minimum_size = Vector2(0, 46)
 min_value = -180.0
 max_value = 180.0
 step = 1.0
-size_flags_horizontal = 3
 
-[node name="PowerRow" type="HBoxContainer" parent="Overlay/Ui/Bottom/Rows"]
-theme_override_constants/separation = 10
-
-[node name="PowerLabel" type="Label" parent="Overlay/Ui/Bottom/Rows/PowerRow"]
+[node name="FacingLabel" type="Label" parent="Overlay/Ui/Bottom/Rows/Angles"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(140, 46)
+custom_minimum_size = Vector2(136, 50)
 vertical_alignment = 1
 
-[node name="Power" type="HSlider" parent="Overlay/Ui/Bottom/Rows/PowerRow"]
+[node name="Facing" type="HSlider" parent="Overlay/Ui/Bottom/Rows/Angles"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+size_flags_horizontal = 3
 size_flags_vertical = 4
-custom_minimum_size = Vector2(0, 46)
+min_value = -180.0
+max_value = 180.0
+step = 1.0
+
+[node name="Strength" type="HBoxContainer" parent="Overlay/Ui/Bottom/Rows"]
+theme_override_constants/separation = 10
+
+[node name="PowerLabel" type="Label" parent="Overlay/Ui/Bottom/Rows/Strength"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(136, 50)
+vertical_alignment = 1
+
+[node name="Power" type="HSlider" parent="Overlay/Ui/Bottom/Rows/Strength"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+size_flags_horizontal = 3
+size_flags_vertical = 4
 min_value = 0.0
 max_value = 100.0
 step = 1.0
+
+[node name="SpinLabel" type="Label" parent="Overlay/Ui/Bottom/Rows/Strength"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(136, 50)
+vertical_alignment = 1
+
+[node name="Spin" type="HSlider" parent="Overlay/Ui/Bottom/Rows/Strength"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
 size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = -1.0
+max_value = 1.0
+step = 0.05
 
 [node name="Fire" type="Button" parent="Overlay/Ui/Bottom/Rows"]
 unique_name_in_owner = true

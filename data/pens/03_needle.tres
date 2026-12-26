@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://game/core/defs/skin_def.gd" id="2"]
 [ext_resource type="Resource" path="res://data/skins/needle_lime.tres" id="s0"]
 [ext_resource type="Resource" path="res://data/skins/needle_ghost.tres" id="s1"]
-[ext_resource type="Resource" path="res://data/skins/needle_ultraviolet.tres" id="s2"]
+[ext_resource type="Resource" path="res://data/skins/needle_deep_ink.tres" id="s2"]
 
 [resource]
 script = ExtResource("1")
@@ -17,14 +17,15 @@ radius = 0.07
 mass = 0.5
 max_launch_speed = 24.0
 min_launch_speed = 6.0
-turn_arc_deg = 110.0
-power = 1.2
-resistance = 0.7
+flick_spin = 22.0
+spin_speed_cost = 0.35
+power = 1.45
+resistance = 0.9
 tip_bonus = 1.35
 recoil_keep = 0.3
 spin_on_hit = 0.8
-linear_damp = 2.2
-angular_damp = 2.5
+linear_damp = 2.5
+angular_damp = 1.2
 bounce = 0.3
 model_scene_path = "res://assets/pens/needle.tscn"
 default_skin = ExtResource("s0")

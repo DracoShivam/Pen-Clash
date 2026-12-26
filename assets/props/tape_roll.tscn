@@ -15,8 +15,8 @@ mass = 2.0
 [node name="Look" type="Node3D" parent="."]
 script = ExtResource("1")
 primary = "ORANGE"
-secondary = "YELLOW"
-accent = "PURPLE"
+secondary = "PURPLE_DEEP"
+accent = "PURPLE_DEEP"
 
 [node name="Model" parent="Look" instance=ExtResource("2")]
 

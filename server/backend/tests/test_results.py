@@ -39,10 +39,9 @@ def test_duplicate_result_is_harmless_and_a_different_one_refused(new_player, re
 def test_forged_unknown_and_malformed_results(new_player, report):
     a, b = new_player(), new_player()
     match_id = queue_match(a, b)[0]["match_id"]
-    for signature in ("", "0" * 64, "\u00ff"):
-        if signature.isascii():
-            forged = report(match_id, signature=signature)
-            assert forged.status_code == 401 and error_code(forged) == "bad_signature"
+    for signature in ("", "0" * 64):
+        forged = report(match_id, signature=signature)
+        assert forged.status_code == 401 and error_code(forged) == "bad_signature"
     assert error_code(report("no-such-match")) == "unknown_match"
     for bad in ({"winner_seat": 2}, {"scores": [1]}, {"rounds": -1}, {"extra": 1}):
         assert error_code(report(match_id, **bad)) == "invalid_request"

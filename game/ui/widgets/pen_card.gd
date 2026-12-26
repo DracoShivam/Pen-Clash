@@ -5,6 +5,8 @@ extends PanelContainer
 ## Emitted when the player taps a skin (owned or not).
 signal skin_tapped(skin: SkinDef)
 
+## Modulate that leaves the preview as rendered; locked pens are darkened instead.
+const UNTINTED := Color(1, 1, 1)
 const PREVIEW_HEIGHT := 270.0
 
 ## Hide the stat block for a shorter card (locker).
@@ -33,12 +35,13 @@ func _ready() -> void:
 	column.add_theme_constant_override(&"separation", 10)
 	add_child(column)
 	column.add_child(_make_heading())
+	var stage := MarginContainer.new()
+	stage.custom_minimum_size.y = PREVIEW_HEIGHT
+	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stage.draw.connect(_draw_burst.bind(stage))
+	column.add_child(stage)
 	_preview = PenPreview.new()
-	_preview.custom_minimum_size.y = PREVIEW_HEIGHT
-	_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_preview.slant_deg = 20.0
-	_preview.draw.connect(_draw_preview_backdrop)
-	column.add_child(_preview)
+	stage.add_child(_preview)
 	_description = UiKit.paragraph("", 25)
 	_description.custom_minimum_size.y = 72
 	_description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -61,12 +64,10 @@ func show_pen(pen: PenDef, skin: SkinDef) -> void:
 		return
 	_name.text = pen.display_name.to_upper()
 	_archetype.text = pen.archetype
-	_archetype.fill = skin.accent if skin else Style.YELLOW
 	_rarity.text = ["COMMON", "RARE", "EPIC", "LEGENDARY"][pen.rarity]
-	_rarity.fill = Style.RARITY_COLORS[pen.rarity]
 	_description.text = pen.description
 	_preview.show_pen(pen, skin)
-	_preview.modulate = Color.WHITE if SaveGame.owns(pen.id) else Style.shade(Style.PAPER, 0.35)
+	_preview.modulate = UNTINTED if SaveGame.owns(pen.id) else Style.shade(Style.PAPER)
 	for field: StringName in _bars:
 		(_bars[field] as StatBar).set_value(PenStats.bar(pen, field))
 	_rebuild_swatches()
@@ -84,13 +85,13 @@ func slide_in(direction: int) -> void:
 
 func _make_heading() -> Control:
 	var row := HBoxContainer.new()
-	_name = UiKit.label("", &"TitleLabel", 68)
+	_name = UiKit.label("", &"TitleLabel", 68, Style.PAPER)
 	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(_name)
 	var tags := VBoxContainer.new()
 	tags.alignment = BoxContainer.ALIGNMENT_CENTER
 	tags.add_theme_constant_override(&"separation", 4)
-	_archetype = Sticker.create("", Style.YELLOW, 4.0, 32)
+	_archetype = Sticker.create("", Style.PAPER, -4.0, 32)
 	_rarity = Sticker.create("", Style.PAPER, -2.0, 22)
 	tags.add_child(_archetype)
 	tags.add_child(_rarity)
@@ -103,14 +104,11 @@ func _make_stats() -> Control:
 	grid.columns = 2
 	grid.add_theme_constant_override(&"h_separation", 24)
 	grid.add_theme_constant_override(&"v_separation", 6)
-	var index := 0
 	for caption: String in PenStats.STATS:
 		var bar := StatBar.new()
 		bar.caption = caption
-		bar.color = PenStats.COLORS[index % PenStats.COLORS.size()]
 		grid.add_child(bar)
 		_bars[PenStats.STATS[caption]] = bar
-		index += 1
 	return grid
 
 
@@ -121,7 +119,6 @@ func _rebuild_swatches() -> void:
 			_swatches.add_child(SkinSwatch.create(skin, skin == _skin, skin_tapped.emit.bind(skin)))
 
 
-func _draw_preview_backdrop() -> void:
-	var center := _preview.size * 0.5
-	var outer := Vector2(_preview.size.x * 0.5, _preview.size.y * 0.5)
-	UiKit.draw_inked_polygon(_preview, UiKit.burst(center, outer * 0.72, outer, 14), Style.PURPLE, 7.0)
+func _draw_burst(stage: Control) -> void:
+	var outer := stage.size * 0.5
+	UiKit.draw_inked_polygon(stage, UiKit.burst(outer, outer * 0.72, outer, 14), Style.PURPLE, 7.0)

@@ -47,8 +47,8 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var impact_frame_tip_threshold: float = 0.35
 ## Minimum seconds between two flashes, so chains of hits never strobe (photosensitivity).
 @export_range(0.1, 2.0, 0.05) var impact_frame_min_gap: float = 0.4
-@export var impact_frame_color_a: Color = Color.WHITE
-@export var impact_frame_color_b: Color = Color.BLACK
+@export var impact_frame_color_a: Color = Style.PAPER
+@export var impact_frame_color_b: Color = Style.INK
 
 @export_group("Camera")
 ## Field-of-view punch on impact, degrees at strength 1.
@@ -69,7 +69,7 @@ extends Resource
 @export_range(0.1, 1.0, 0.01) var popup_width_strong: float = 0.7
 ## Comic words by strength tier (weak to strong).
 @export var popup_words_weak: PackedStringArray = ["TIK!", "TAP!", "CLACK!"]
-@export var popup_words_medium: PackedStringArray = ["BAM!", "POW!", "WHAM!"]
+@export var popup_words_medium: PackedStringArray = ["WHACK!", "SMACK!", "THWAP!", "BAM!"]
 @export var popup_words_strong: PackedStringArray = ["KABOOM!", "SMAAASH!", "KRAK-OW!"]
 @export_range(0.0, 1.0, 0.01) var popup_medium_threshold: float = 0.35
 @export_range(0.0, 1.0, 0.01) var popup_strong_threshold: float = 0.7
@@ -87,9 +87,9 @@ extends Resource
 @export_range(20, 300, 1) var popup_size_max: int = 128
 ## Text slammed across the screen when a pen goes over the edge.
 @export var ring_out_text: String = "RING OUT!"
-@export_range(0, 200, 1) var particles_at_max: int = 48
+@export_range(0, 200, 1) var particles_at_max: int = 27
 ## Size of the biggest star/bolt/splat (world units, 1 = about 10 cm).
-@export_range(0.05, 2.0, 0.05) var particle_size: float = 0.5
+@export_range(0.05, 2.0, 0.05) var particle_size: float = 0.6
 ## Radius the table shock ring reaches at strength 1 (world units).
 @export_range(0.0, 8.0, 0.1) var shock_ring_radius: float = 2.6
 @export_range(0.05, 1.0, 0.01) var shock_ring_duration: float = 0.22

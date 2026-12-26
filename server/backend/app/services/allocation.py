@@ -97,9 +97,7 @@ class LocalProcessAllocator:
             for match_id in gone:
                 del self._servers[match_id]
         for match_id, server in gone.items():
-            log_event(
-                "game_server_stopped", match_id=match_id, exit_code=server.process.returncode
-            )
+            log_event("game_server_stopped", match_id=match_id, exit_code=server.process.returncode)
         return list(gone)
 
     def active_count(self) -> int:
@@ -118,6 +116,7 @@ class LocalProcessAllocator:
             "--",
             "--server",
             f"--port={port}",
+            f"--bind={settings.game_server_bind}",
             f"--match-id={match_id}",
             f"--backend-url={settings.backend_url}",
         ]

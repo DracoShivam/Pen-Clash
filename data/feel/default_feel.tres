@@ -7,6 +7,4 @@ script = ExtResource("1")
 hitstop_min = 0.03
 hitstop_max = 0.17
 shake_max_offset = 0.42
-impact_frame_color_a = Color(1, 0.968627, 0.901961, 1)
-impact_frame_color_b = Color(0.0784314, 0.0705882, 0.121569, 1)
 fov_kick = 9.0

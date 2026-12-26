@@ -5,9 +5,9 @@ extends Resource
 
 @export var id: StringName = &""
 @export var display_name: String = "Skin"
-@export var primary: Color = Color("ff3b6b")
-@export var secondary: Color = Color("1b1b2f")
-@export var accent: Color = Color("ffe14d")
+@export var primary: Color = Style.PINK
+@export var secondary: Color = Style.PAPER
+@export var accent: Color = Style.YELLOW
 ## Optional pattern laid over the primary colour (stripes, dots, graffiti...).
 @export var pattern: Texture2D
 

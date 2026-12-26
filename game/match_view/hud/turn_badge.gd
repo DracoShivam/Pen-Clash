@@ -36,7 +36,7 @@ func _ready() -> void:
 		Style.center_pivot(sticker)
 		sticker.rotation = lean)
 	set_turn(1)
-	_paint(Style.PURPLE)
+	_paint(Style.PURPLE_DEEP)
 
 
 func set_turn(turn_number: int) -> void:
@@ -49,7 +49,7 @@ func set_time(seconds: float) -> void:
 		if _shown_second != -1:
 			_shown_second = -1
 			_timer.text = "VS"
-			_paint(Style.PURPLE)
+			_paint(Style.PURPLE_DEEP)
 		_timer_box.scale = Vector2.ONE
 		return
 	var second := ceili(seconds)
@@ -57,7 +57,7 @@ func set_time(seconds: float) -> void:
 	if second != _shown_second:
 		_shown_second = second
 		_timer.text = str(second)
-		_paint(Style.RED if hurry else Style.PURPLE)
+		_paint(Style.RED if hurry else Style.PURPLE_DEEP)
 		if hurry and second > 0:
 			Events.ui_sound.emit(&"tick")
 	_timer_box.pivot_offset = _timer_box.size * 0.5

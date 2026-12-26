@@ -17,9 +17,9 @@ static func create(product: ProductDef) -> ProductIcon:
 func _draw() -> void:
 	var center := size * 0.5
 	if _product.grants_coins == 0 and _product.grants_gems == 0:
-		UiKit.draw_inked_polygon(self, UiKit.burst(center, Vector2(34, 30), Vector2(56, 50), 10), Style.PINK)
-		draw_line(center + Vector2(-18, -18), center + Vector2(18, 18), Style.PAPER, 12.0)
-		draw_line(center + Vector2(18, -18), center + Vector2(-18, 18), Style.PAPER, 12.0)
+		UiKit.draw_inked_polygon(self, UiKit.burst(center, Vector2(34, 30), Vector2(56, 50), 10), Style.PAPER)
+		draw_line(center + Vector2(-18, -18), center + Vector2(18, 18), Style.INK, 12.0)
+		draw_line(center + Vector2(18, -18), center + Vector2(-18, 18), Style.INK, 12.0)
 		return
 	var count := clampi(ceili(float(_product.grants_coins) / COINS_PER_ICON), 1, MAX_ICONS)
 	for i in count:

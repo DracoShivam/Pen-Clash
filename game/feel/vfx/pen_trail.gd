@@ -30,7 +30,7 @@ var _speed: float = 0.0
 var _last_anchors: PackedVector3Array = []
 var _immediate := ImmediateMesh.new()
 var _fill := _flat_material(Style.PINK)
-var _middle_fill := _flat_material(Style.YELLOW)
+var _middle_fill := _flat_material(Style.PAPER)
 var _ink := _flat_material(Style.INK)
 
 

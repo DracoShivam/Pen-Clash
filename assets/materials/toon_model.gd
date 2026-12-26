@@ -7,7 +7,6 @@ extends Node3D
 
 const TOON_SHADER: Shader = preload("res://assets/shaders/pen_toon.gdshader")
 const OUTLINE_SHADER: Shader = preload("res://assets/shaders/outline.gdshader")
-const STYLE_SCRIPT: GDScript = preload("res://assets/style/style.gd")
 
 ## Palette colour for the red-painted parts (the main body).
 @export_enum("INK", "PAPER", "PINK", "CYAN", "YELLOW", "PURPLE", "PURPLE_DEEP", "ORANGE", "RED", "GREEN") var primary: String = "PINK":
@@ -49,11 +48,6 @@ func _ready() -> void:
 	_refresh()
 
 
-## Looks up a Style palette colour by name ("PINK", "INK"...).
-static func palette_color(color_name: String) -> Color:
-	return STYLE_SCRIPT.get_script_constant_map().get(color_name, Style.PINK)
-
-
 ## Creates this instance's own materials and applies them to every mesh below. Safe to call twice.
 func _ensure_materials() -> void:
 	if _toon != null:
@@ -79,7 +73,7 @@ func _refresh() -> void:
 
 ## Pushes the current colours into the materials. PenVisual overrides this to use a skin.
 func _apply_colors() -> void:
-	_set_masks(palette_color(primary), palette_color(secondary), palette_color(accent), null)
+	_set_masks(PaletteMaterial.color_of(primary), PaletteMaterial.color_of(secondary), PaletteMaterial.color_of(accent), null)
 	_set_outline(Style.INK, outline_scale)
 
 

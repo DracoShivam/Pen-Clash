@@ -1,7 +1,8 @@
 class_name PenBody
 extends RigidBody3D
 ## A pen on the table. Lies along its local Z axis, tip pointing to -Z (forward).
-## Glides with simple arcade damping; hits are resolved by ImpactSolver.
+## A flick sends it in any direction without turning it: sideways sweep, end-first
+## spear or a spinning helicopter. Glides with simple arcade damping; hits are resolved by ImpactSolver.
 ## Numbers come from PenDef (this pen) and PhysicsTuning (every pen).
 
 ## Centre crossed the table edge: the pen is doomed (emitted once).
@@ -28,6 +29,8 @@ var arena: Arena
 var visual: Node3D
 ## Velocity just before the latest physics step, i.e. before the engine resolved any hit.
 var approach_velocity: Vector3 = Vector3.ZERO
+## Yaw spin (radians/s) just before the latest physics step.
+var approach_spin: float = 0.0
 ## Sudden-death multiplier for the current shot; back to 1 once the pen stops.
 var rage: float = 1.0
 
@@ -85,13 +88,14 @@ func refresh_from_def() -> void:
 	_apply_damping()
 
 
-## Fire the pen tip-first along world yaw at pull amount 0..1. rage_mult scales the knockback it deals.
-func launch(yaw: float, power01: float, rage_mult: float = 1.0) -> void:
-	rotation = Vector3(0.0, yaw, 0.0)
+## Flick the pen in the world direction `yaw` at pull amount 0..1. The pen keeps its facing.
+## spin (-1..1) = flicked near an end, so it whirls. rage_mult scales the knockback it deals.
+func launch(yaw: float, power01: float, rage_mult: float = 1.0, spin: float = 0.0) -> void:
 	rage = rage_mult
-	angular_velocity = Vector3.ZERO
-	linear_velocity = Vector3.FORWARD.rotated(Vector3.UP, yaw) * def.launch_speed(power01)
+	linear_velocity = Vector3.FORWARD.rotated(Vector3.UP, yaw) * def.launch_speed(power01, spin)
+	angular_velocity = Vector3.UP * def.launch_spin(power01, spin)
 	approach_velocity = linear_velocity
+	approach_spin = angular_velocity.y
 	_hit_ready_tick.clear()
 
 
@@ -111,6 +115,7 @@ func place(pos: Vector3, yaw: float) -> void:
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
 	approach_velocity = Vector3.ZERO
+	approach_spin = 0.0
 	var spot := Transform3D(Basis(Vector3.UP, yaw), Vector3(pos.x, def.radius, pos.z))
 	if is_inside_tree():
 		global_transform = spot
@@ -148,9 +153,15 @@ func is_settled() -> bool:
 	return velocity.length() < Config.rules.settle_linear_speed and spin.length() < Config.rules.settle_angular_speed
 
 
-## Rough slide distance for a launch at power01 with nothing in the way (aim preview, bot).
-func predicted_travel_distance(power01: float) -> float:
-	return slide_distance(def.launch_speed(power01))
+## Velocity (just before the latest step) of the spot on this pen at world_point.
+## The far end of a spinning pen moves much faster than its middle.
+func approach_velocity_at(world_point: Vector3) -> Vector3:
+	return approach_velocity + (Vector3.UP * approach_spin).cross(world_point - global_position)
+
+
+## Rough slide distance for a flick with nothing in the way (aim preview, bot).
+func predicted_travel_distance(power01: float, spin: float = 0.0) -> float:
+	return slide_distance(def.launch_speed(power01, spin))
 
 
 ## How far this pen slides on this table when it starts at the given speed.
@@ -160,6 +171,12 @@ func slide_distance(speed: float) -> float:
 	if brake <= 0.0:
 		return speed / damp
 	return speed / damp - brake / (damp * damp) * log(1.0 + speed * damp / brake)
+
+
+## Marks this pen as the active one (outline pop). Does nothing when there is no model.
+func set_highlight(on: bool) -> void:
+	if visual and visual.has_method(&"set_highlight"):
+		visual.call(&"set_highlight", on)
 
 
 ## Has this object's hit cooldown run out? If so, starts it again for both sides of a pen pair.
@@ -231,6 +248,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	state.angular_velocity = state.angular_velocity.limit_length(tuning.max_spin)
 	state.linear_velocity = state.linear_velocity.limit_length(tuning.max_pen_speed)
 	approach_velocity = state.linear_velocity
+	approach_spin = state.angular_velocity.y
 
 
 func _handle_contact(state: PhysicsDirectBodyState3D, contact: int) -> void:
@@ -302,3 +320,5 @@ func _build_visual() -> void:
 	add_child(visual)
 	if skin and visual.has_method(&"apply_skin"):
 		visual.call(&"apply_skin", skin)
+	if visual.has_method(&"set_owner_color"):
+		visual.call(&"set_owner_color", Style.player_color(player_index))

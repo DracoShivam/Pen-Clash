@@ -9,6 +9,8 @@ extends Control
 @export_range(4.0, 60.0, 1.0) var band_width: float = 20.0
 ## Knob travel on screen at full pull (matches the finger when equal to the pull distance).
 @export_range(40.0, 400.0, 1.0) var knob_travel: float = 140.0
+## Sideways knob travel at full spin.
+@export_range(0.0, 250.0, 1.0) var spin_travel: float = 95.0
 @export_group("Meter")
 @export_range(3, 24, 1) var segments: int = 10
 @export var meter_size: Vector2 = Vector2(380, 46)
@@ -20,6 +22,8 @@ const KNOB_Y := 112.0
 const CIRCLE_POINTS := 10
 
 var power01: float = 0.0
+## -1..1, moves the knob sideways.
+var spin: float = 0.0
 var held: bool = false
 var _time: float = 0.0
 var _hint := HudKit.label("PULL!", 30, Style.INK, false)
@@ -58,7 +62,7 @@ func _draw() -> void:
 	if power01 >= red_from:
 		shake = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * max_shake * power01
 	var bob := 0.0 if held else sin(_time * 5.0) * 6.0
-	var knob := _knob_rest() + Vector2(0.0, power01 * knob_travel + bob) + shake
+	var knob := _knob_rest() + Vector2(spin * spin_travel, power01 * knob_travel + bob) + shake
 	_draw_band(knob)
 	_draw_knob(knob)
 	_draw_meter(Vector2((size.x - meter_size.x) * 0.5, 0.0) + shake)
@@ -86,9 +90,20 @@ func _draw_knob(knob: Vector2) -> void:
 	_draw_blob(knob, r, _power_color(power01))
 	_hint.position = knob - _hint.size * 0.5 + Vector2(0.0, -10.0)
 	_hint.text = "%d" % roundi(power01 * 100.0) if held else "PULL!"
+	# Side arrows say "you can also slide sideways"; the active one lights up.
+	for side: float in [-1.0, 1.0]:
+		var base := knob + Vector2(side * (r + 24.0), 0.0)
+		_draw_side_arrow(base, side, 28.0, Style.INK)
+		_draw_side_arrow(base + Vector2(side * 2.0, 0.0), side, 15.0, Style.YELLOW if spin * side > 0.0 else Style.PAPER)
 	var arrow := knob + Vector2(0.0, r * 0.45)
 	draw_colored_polygon(PackedVector2Array([
 		arrow + Vector2(-18.0, -8.0), arrow + Vector2(18.0, -8.0), arrow + Vector2(0.0, 14.0)]), Style.INK)
+
+
+func _draw_side_arrow(base: Vector2, side: float, radius: float, color: Color) -> void:
+	draw_colored_polygon(PackedVector2Array([
+		base + Vector2(-side * radius * 0.5, -radius), base + Vector2(side * radius, 0.0),
+		base + Vector2(-side * radius * 0.5, radius)]), color)
 
 
 ## Slightly crooked polygon: rounder than a box, sharper than a mobile-app pill.

@@ -6,9 +6,9 @@
 script = ExtResource("1")
 id = &"tank_redline"
 display_name = "Redline"
-primary = Color(1, 0.180392, 0.180392, 1)
-secondary = Color(1, 0.968627, 0.901961, 1)
-accent = Color(0.0784314, 0.0705882, 0.121569, 1)
+primary = Color(0.85098, 0.188235, 0.101961, 1)
+secondary = Color(0.968627, 0.92549, 0.831373, 1)
+accent = Color(0.129412, 0.101961, 0.14902, 1)
 unlocked_by_default = false
 price_coins = 600
 price_gems = 0

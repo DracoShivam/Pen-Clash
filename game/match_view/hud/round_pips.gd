@@ -22,7 +22,7 @@ func _draw() -> void:
 	for i in _total:
 		var c := Vector2(x + step * i, size.y * 0.5)
 		_diamond(c, pip_size + Style.UI_OUTLINE * 0.5, Style.INK)
-		_diamond(c, pip_size - Style.UI_OUTLINE * 0.5, Style.YELLOW if i < _won else Style.PURPLE_DEEP)
+		_diamond(c, pip_size - Style.UI_OUTLINE * 0.5, Style.YELLOW if i < _won else Style.PURPLE)
 
 
 func _diamond(c: Vector2, r: float, color: Color) -> void:

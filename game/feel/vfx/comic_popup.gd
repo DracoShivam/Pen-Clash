@@ -6,8 +6,8 @@ const SPIKES := 14
 const POP_TIME := 0.14
 const OVERSHOOT := 1.25
 const EXIT_TIME := 0.09
+const MIN_TILT_DEG := 3.0
 const MAX_TILT_DEG := 12.0
-const INK_PIXELS := 9.0
 const SHADOW_OFFSET := Vector2(10, 12)
 
 var _label := Label.new()
@@ -28,7 +28,7 @@ func _init() -> void:
 func shout(word: String, at: Vector2, font_size: int, word_color: Color, burst_color: Color, burst_inner: Color, duration: float, max_width: float, font: Font) -> void:
 	stop()
 	position = at
-	rotation_degrees = randf_range(-MAX_TILT_DEG, MAX_TILT_DEG)
+	rotation_degrees = randf_range(-MAX_TILT_DEG, -MIN_TILT_DEG)  # always rises to the right
 	Style.shout(_label, font_size, word_color, font)
 	_label.text = word
 	_label.reset_size()
@@ -64,7 +64,7 @@ func _build_burst(word_size: Vector2) -> void:
 	var unit := VfxShapes.star(SPIKES, 0.68, 0.22, randi())
 	_outer = Transform2D().scaled(reach) * unit
 	_inner = Transform2D().scaled(reach * 0.78) * unit
-	_ink_shape = VfxShapes.grow(_outer, INK_PIXELS)
+	_ink_shape = VfxShapes.grow(_outer, Style.OUTLINE_HERO)
 	queue_redraw()
 
 

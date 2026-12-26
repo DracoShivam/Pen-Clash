@@ -31,3 +31,6 @@ func _apply() -> void:
 	shader_material.set_shader_parameter(&"stripe_color", Style.shade(tint, pattern_strength * 0.3))
 	shader_material.set_shader_parameter(&"dot_color", Style.shade(tint, pattern_strength))
 	shader_material.set_shader_parameter(&"rect_size", size)
+	shader_material.set_shader_parameter(&"dot_spacing", Style.HALFTONE_COARSE)
+	shader_material.set_shader_parameter(&"dot_angle", deg_to_rad(Style.HALFTONE_ANGLE_DEG))
+	shader_material.set_shader_parameter(&"stripe_angle", deg_to_rad(Style.STRIPE_ANGLE_DEG))

@@ -58,6 +58,18 @@ func arc(center: Vector3, inner: float, outer: float, yaw_from: float, yaw_to: f
 		quad(center + a * inner, center + a * outer, center + b * outer, center + b * inner, color)
 
 
+## Ring segment whose thickness grows from width_from to width_to (a comet tail).
+func tapered_arc(center: Vector3, radius: float, width_from: float, width_to: float, yaw_from: float, yaw_to: float, segments: int, color: Color) -> void:
+	for i in segments:
+		var t0 := float(i) / segments
+		var t1 := float(i + 1) / segments
+		var a := Vector3.FORWARD.rotated(Vector3.UP, lerpf(yaw_from, yaw_to, t0))
+		var b := Vector3.FORWARD.rotated(Vector3.UP, lerpf(yaw_from, yaw_to, t1))
+		var half_a := lerpf(width_from, width_to, t0) * 0.5
+		var half_b := lerpf(width_from, width_to, t1) * 0.5
+		quad(center + a * (radius - half_a), center + a * (radius + half_a), center + b * (radius + half_b), center + b * (radius - half_b), color)
+
+
 ## A comic burst star.
 func star(center: Vector3, inner: float, outer: float, points: int, spin: float, color: Color) -> void:
 	var steps := points * 2
@@ -75,10 +87,11 @@ func arrow_head(base: Vector3, direction: Vector3, length: float, width: float, 
 	triangle(base - side, base + direction * length, base + side, color)
 
 
-## A V-shaped bracket pointing along `direction`; `at` is the back of its middle.
-func chevron(at: Vector3, direction: Vector3, width: float, thickness: float, color: Color) -> void:
+## A V-shaped bracket pointing along `direction`. `at` = middle of its back edge line,
+## `nose` = how far the point sticks out ahead of the arms.
+func chevron(at: Vector3, direction: Vector3, width: float, nose: float, thickness: float, color: Color) -> void:
 	var side := direction.cross(Vector3.UP) * width * 0.5
 	var forward := direction * thickness
-	var nose := at + direction * width * 0.5
-	quad(at - side, at - side + forward, nose + forward, nose, color)
-	quad(nose, nose + forward, at + side + forward, at + side, color)
+	var point := at + direction * nose
+	quad(at - side, at - side + forward, point + forward, point, color)
+	quad(point, point + forward, at + side + forward, at + side, color)

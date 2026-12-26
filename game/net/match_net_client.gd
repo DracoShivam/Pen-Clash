@@ -28,7 +28,8 @@ func _ready() -> void:
 	_request_resync()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	super(delta)
 	var now := Time.get_ticks_msec()
 	var snapshot := _timeline.sample(now)
 	if snapshot:
@@ -36,8 +37,10 @@ func _process(_delta: float) -> void:
 	_play_until(_timeline.render_time(now))
 
 
-func is_waiting_for_opponent() -> bool:
-	return not _waiting_seats.is_empty()
+func _status_text() -> String:
+	if net.stage == net.Stage.RECONNECTING:
+		return "CONNECTION LOST - RECONNECTING..."
+	return "OPPONENT DROPPED - HOLD ON..." if not _waiting_seats.is_empty() and not _is_over else ""
 
 
 # --- Incoming --------------------------------------------------------------------------
@@ -49,7 +52,7 @@ func _on_match_message(_seat: int, type: StringName, body: Variant, received_ms:
 			_timeline.observe_time(snapshot.time_ms, received_ms)
 			_timeline.push(snapshot)
 		NetProtocol.AIM:
-			_emit_event(&"aim_changed", [body.get("p", 0), body.get("y", 0.0), body.get("w", 0.0)])
+			_emit_event(&"aim_changed", [body.get("p", 0), body.get("y", 0.0), body.get("w", 0.0), body.get("s", 0.0)])
 		_:
 			_timeline.observe_time(int(body.get("t", 0)), received_ms)
 			_queue.append([type, body])
@@ -116,13 +119,13 @@ func _on_command_requested(cmd: TurnCommand) -> void:
 	net.send_to_host(NetProtocol.COMMAND, cmd.to_dict())
 
 
-func _on_aim_changed(seat: int, yaw: float, power01: float) -> void:
+func _on_aim_changed(seat: int, yaw: float, power01: float, spin: float) -> void:
 	if _is_replaying or seat != net.local_seat:
 		return
 	var now := Time.get_ticks_msec()
 	if now - _last_aim_ms >= 1000.0 / _settings().aim_rate_hz:
 		_last_aim_ms = now
-		net.send_to_host(NetProtocol.AIM, {"y": yaw, "w": power01}, false)
+		net.send_to_host(NetProtocol.AIM, {"y": yaw, "w": power01, "s": spin}, false)
 
 
 ## Joined late or came back: forget the past and ask for the present.

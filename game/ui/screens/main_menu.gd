@@ -16,6 +16,10 @@ func on_back() -> void:
 	get_tree().quit()
 
 
+func _make_header_button() -> PunkButton:
+	return PunkButton.create_icon(&"help", &"GhostButton", App.goto.bind("res://game/ui/screens/how_to_play.tscn"))
+
+
 func _make_showcase() -> Control:
 	var stage := Control.new()
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -32,7 +36,7 @@ func _make_showcase() -> Control:
 	preview.fill = 0.95
 	stage.add_child(preview)
 	preview.show_pen(pen, SaveGame.get_skin_for(pen))
-	var tag := Sticker.create(pen.display_name, Style.PINK, -5.0, 38)
+	var tag := Sticker.create(pen.display_name, Style.PAPER, -5.0, 38)
 	tag.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	tag.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	tag.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -45,8 +49,7 @@ func _draw_stage(stage: Control) -> void:
 	var outer := Vector2(stage.size.x * 0.46, stage.size.y * 0.52)
 	var spikes := UiKit.burst(center, outer * 0.74, outer, 13)
 	stage.draw_colored_polygon(UiKit.scaled(spikes, Vector2(8, 10), 1.0), Style.INK)
-	UiKit.draw_inked_polygon(stage, spikes, Style.PURPLE_DEEP, 8.0)
-	stage.draw_colored_polygon(UiKit.burst(center, outer * 0.52, outer * 0.72, 13, 0.12), Style.ORANGE)
+	UiKit.draw_inked_polygon(stage, spikes, Style.YELLOW, Style.OUTLINE_HERO)
 
 
 func _make_buttons() -> Control:
@@ -57,12 +60,12 @@ func _make_buttons() -> Control:
 	versus.tilt_deg = -1.5
 	column.add_child(versus)
 	var modes := HBoxContainer.new()
-	modes.add_child(_mode_button("PASS & PLAY", &"AccentButton", _start.bind(App.MODE_HOTSEAT), 0.06, 1.5))
-	modes.add_child(_mode_button("LAN BATTLE", &"", App.goto.bind(App.LOBBY_SCENE), 0.1, -1.0))
+	modes.add_child(_mode_button("PASS & PLAY", &"PaperButton", _start.bind(App.MODE_HOTSEAT), 0.06, -1.5))
+	modes.add_child(_mode_button("LAN BATTLE", &"GhostButton", App.goto.bind(App.LOBBY_SCENE), 0.1, -1.0))
 	column.add_child(modes)
 	var extras := HBoxContainer.new()
 	extras.add_child(_small_button("LOCKER", "locker", 0.14, -1.0))
-	extras.add_child(_small_button("SHOP", "shop", 0.18, 1.5))
+	extras.add_child(_small_button("SHOP", "shop", 0.18, -0.5))
 	extras.add_child(_small_button("SETTINGS", "settings", 0.22, -1.5))
 	column.add_child(extras)
 	return column

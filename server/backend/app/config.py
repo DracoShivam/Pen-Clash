@@ -63,6 +63,8 @@ class Settings(BaseModel):
     # Game-server allocation
     allocator: Literal["local", "fake", "agones", "gamelift"] = "local"
     game_server_host: str = "127.0.0.1"
+    # Interface the game servers listen on. "*" = all (needed for phones on the LAN).
+    game_server_bind: str = "127.0.0.1"
     game_server_port_min: int = 7800
     game_server_port_max: int = 7849
     game_server_command: str = str(PROJECT_ROOT / "tools" / "gd.sh")
@@ -110,7 +112,9 @@ class Settings(BaseModel):
         }
         for name, value in secrets.items():
             if value.startswith(DEV_SECRET_PREFIX) or len(value) < MIN_SECRET_LENGTH:
-                problems.append(f"{name} must be a unique secret of {MIN_SECRET_LENGTH}+ characters")
+                problems.append(
+                    f"{name} must be a unique secret of {MIN_SECRET_LENGTH}+ characters"
+                )
         if len(set(secrets.values())) != len(secrets):
             problems.append("the three secrets must differ from each other")
         if self.fake_iap_enabled:

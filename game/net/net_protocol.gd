@@ -96,8 +96,9 @@ static func parse_command(data: Dictionary, sender_seat: int) -> TurnCommand:
 		return null
 	if data["t"] != TurnCommand.Type.ATTACK and data["t"] != TurnCommand.Type.REPOSITION:
 		return null
-	if not is_finite_number(data.get("y")) or not is_finite_number(data.get("w")):
-		return null
+	for key: String in ["y", "w", "s"]:
+		if not is_finite_number(data.get(key)):
+			return null
 	if not data.get("pos") is Array or (data["pos"] as Array).size() != 3:
 		return null
 	for component: Variant in (data["pos"] as Array):

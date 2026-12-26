@@ -20,10 +20,11 @@ func test_hello_rejects_mismatches() -> void:
 
 
 func test_command_round_trip() -> void:
-	var attack := NetProtocol.parse_command(TurnCommand.attack(1, 0.75, 0.5).to_dict(), 1)
+	var attack := NetProtocol.parse_command(TurnCommand.attack(1, 0.75, 0.5, -0.4).to_dict(), 1)
 	check_eq(attack.type, TurnCommand.Type.ATTACK)
 	check_near(attack.yaw, 0.75)
 	check_near(attack.power01, 0.5)
+	check_near(attack.spin, -0.4)
 	var move := NetProtocol.parse_command(TurnCommand.reposition(0, Vector3(1, 0, -2)).to_dict(), 0)
 	check_eq(move.type, TurnCommand.Type.REPOSITION)
 	check_eq(move.position, Vector3(1, 0, -2))
@@ -36,7 +37,7 @@ func test_command_seat_comes_from_connection() -> void:
 
 func test_command_rejects_garbage() -> void:
 	for change: Dictionary in [
-		{"t": 7}, {"t": "0"}, {"y": NAN}, {"y": INF}, {"w": "full"}, {"w": NAN}, {"pos": [0, 0]},
+		{"t": 7}, {"t": "0"}, {"y": NAN}, {"y": INF}, {"w": "full"}, {"w": NAN}, {"s": INF}, {"s": null}, {"pos": [0, 0]},
 		{"pos": "here"}, {"pos": [0, NAN, 0]}, {"pos": [1e9, 0, 0]}, {"pos": [0, [], 0]},
 	]:
 		var data := TurnCommand.attack(0, 0.0, 1.0).to_dict()
@@ -45,10 +46,12 @@ func test_command_rejects_garbage() -> void:
 	check_eq(NetProtocol.parse_command({}, 0), null)
 
 
-func test_command_power_is_clamped() -> void:
+func test_command_values_are_clamped() -> void:
 	var data := TurnCommand.attack(0, 0.0, 1.0).to_dict()
 	data["w"] = 50.0
+	data["s"] = -9.0
 	check_near(NetProtocol.parse_command(data, 0).power01, 1.0)
+	check_near(NetProtocol.parse_command(data, 0).spin, -1.0)
 
 
 func test_check_turn() -> void:

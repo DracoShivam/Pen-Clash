@@ -13,8 +13,8 @@ const OPENER_WIN_MIN := 0.40
 const OPENER_WIN_MAX := 0.60
 const COLUMNS: Array[String] = [
 	"pen_a", "pen_b", "arena", "matches", "a_win_rate", "avg_turns_per_round", "avg_rounds",
-	"reposition_rate", "self_ring_out_rate", "opener_round_win_rate", "stalls",
-	"resolve_timeouts", "avg_resolve_seconds",
+	"reposition_rate", "spin_usage_rate", "avg_hits_per_round", "self_ring_out_rate",
+	"opener_round_win_rate", "stalls", "resolve_timeouts", "avg_resolve_seconds",
 ]
 
 var _rows: Array[Dictionary]
@@ -137,11 +137,12 @@ func _matrix_section(arena: String) -> String:
 
 
 func _pace_section() -> String:
-	var text := "## Pace\n\n| Arena | Turns per round | Rounds per match | Repositions | Self ring-outs | First shooter wins | Seconds per shot |\n|---|---|---|---|---|---|---|\n"
+	var text := "## Pace\n\n| Arena | Turns per round | Rounds per match | Repositions | Spin flicks | Hits per round | Self ring-outs | First shooter wins | Seconds per shot |\n|---|---|---|---|---|---|---|---|---|\n"
 	for arena in _unique("arena"):
-		text += "| %s | %.1f | %.1f | %s | %s | %s | %.1f |\n" % [
+		text += "| %s | %.1f | %.1f | %s | %s | %.1f | %s | %s | %.1f |\n" % [
 			arena, _average("avg_turns_per_round", arena), _average("avg_rounds", arena),
-			_percent(_average("reposition_rate", arena)), _percent(_average("self_ring_out_rate", arena)),
+			_percent(_average("reposition_rate", arena)), _percent(_average("spin_usage_rate", arena)),
+			_average("avg_hits_per_round", arena), _percent(_average("self_ring_out_rate", arena)),
 			_percent(_average("opener_round_win_rate", arena)), _average("avg_resolve_seconds", arena),
 		]
 	return text

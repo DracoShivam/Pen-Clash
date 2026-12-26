@@ -122,11 +122,11 @@ func _send_snapshot(reliable: bool, is_cut: bool, seat: int = -1) -> void:
 	net.send_to_seats(NetProtocol.SNAPSHOT, snapshot.encode(), reliable, seat)
 
 
-func _on_aim_changed(seat: int, yaw: float, power01: float) -> void:
+func _on_aim_changed(seat: int, yaw: float, power01: float, spin: float) -> void:
 	var now := Time.get_ticks_msec()
 	if now - _last_aim_ms >= 1000.0 / _settings().aim_rate_hz:
 		_last_aim_ms = now
-		net.send_to_seats(NetProtocol.AIM, {"p": seat, "y": yaw, "w": power01}, false, -1, seat)
+		net.send_to_seats(NetProtocol.AIM, {"p": seat, "y": yaw, "w": power01, "s": spin}, false, -1, seat)
 
 
 # --- Incoming (already size- and rate-checked by Net) ----------------------------------
@@ -164,9 +164,11 @@ func _on_command(seat: int, body: Dictionary) -> void:
 func _on_remote_aim(seat: int, body: Dictionary) -> void:
 	if seat != game.current_player or game.phase != MatchController.Phase.AIMING:
 		return
-	if NetProtocol.is_finite_number(body.get("y")) and NetProtocol.is_finite_number(body.get("w")):
-		var yaw := game.clamp_aim_yaw(seat, wrapf(float(body["y"]), -PI, PI))
-		Events.aim_changed.emit(seat, yaw, clampf(float(body["w"]), 0.0, 1.0))
+	for key: String in ["y", "w", "s"]:
+		if not NetProtocol.is_finite_number(body.get(key)):
+			return
+	Events.aim_changed.emit(seat, wrapf(float(body["y"]), -PI, PI),
+			clampf(float(body["w"]), 0.0, 1.0), clampf(float(body["s"]), -1.0, 1.0))
 
 
 # --- Presence ----------------------------------------------------------------------------
@@ -196,11 +198,11 @@ func _on_seat_returned(seat: int) -> void:
 	_send_state()
 
 
-## Seconds left for a dropped opponent to return, or -1 when everyone is here.
-func get_grace_left() -> float:
-	if _grace_deadlines.is_empty():
-		return -1.0
-	return maxf((_grace_deadlines.values().min() - Time.get_ticks_msec()) / 1000.0, 0.0)
+func _status_text() -> String:
+	if _grace_deadlines.is_empty() or _is_over:
+		return ""
+	var seconds_left := maxi(ceili((_grace_deadlines.values().min() - Time.get_ticks_msec()) / 1000.0), 0)
+	return "OPPONENT DROPPED - WAITING %d" % seconds_left
 
 
 func _is_remote(seat: int) -> bool:

@@ -342,7 +342,8 @@ func _send(peer_id: int, type: StringName, body: Variant, reliable: bool = true,
 
 
 func _transmit(peer_id: int, type: StringName, bytes: PackedByteArray, reliable: bool) -> void:
-	if multiplayer.multiplayer_peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
+	if multiplayer.multiplayer_peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED \
+			or not multiplayer.get_peers().has(peer_id):
 		return
 	if reliable:
 		_receive_reliable.rpc_id(peer_id, type, bytes)

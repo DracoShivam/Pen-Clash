@@ -5,6 +5,8 @@ extends PlayerController
 
 ## Fraction of the think time spent idle before the bot starts to aim.
 const AIM_STARTS_AT := 0.35
+## How far off (radians) the aim starts before swinging onto the target.
+const AIM_SWING := 0.7
 
 var profile: BotProfile
 ## true = decide at once, no think time or aim animation (simulator).
@@ -56,5 +58,5 @@ func _animate_aim() -> void:
 	if _command.type != TurnCommand.Type.ATTACK:
 		return
 	var t := smoothstep(AIM_STARTS_AT, 1.0, _think_elapsed / _think_total)
-	var yaw := lerp_angle(match_controller.get_turn_base_yaw(player_index), _command.yaw, t)
-	Events.aim_changed.emit(player_index, yaw, _command.power01 * t)
+	var yaw := _command.yaw + AIM_SWING * (1.0 - t)
+	Events.aim_changed.emit(player_index, yaw, _command.power01 * t, _command.spin * t)

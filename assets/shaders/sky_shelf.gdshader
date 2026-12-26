@@ -5,8 +5,9 @@ render_mode use_debanding;
 uniform vec3 deep : source_color = vec3(0.165, 0.102, 0.369);
 uniform vec3 bright : source_color = vec3(0.482, 0.184, 0.969);
 uniform vec3 ink : source_color = vec3(0.078, 0.071, 0.122);
-uniform vec3 pop_a : source_color = vec3(1.0, 0.231, 0.42);
-uniform vec3 pop_b : source_color = vec3(0.18, 0.769, 0.714);
+/** Hint of colour on a few spines behind player 1 (+Z) and behind player 2 (-Z). */
+uniform vec3 player_1 : source_color = vec3(1.0, 0.231, 0.42);
+uniform vec3 player_2 : source_color = vec3(0.18, 0.769, 0.714);
 /** Number of sunburst rays. */
 uniform float rays : hint_range(4.0, 48.0) = 18.0;
 /** Brightness of the rays. */
@@ -41,7 +42,7 @@ void sky() {
 	if (height < top) {
 		float tint = hash(slot + 40.0);
 		vec3 spine = mix(deep, bright, 0.15 + 0.35 * hash(slot + 7.0));
-		spine = tint > 0.82 ? mix(deep, pop_a, 0.24) : (tint < 0.16 ? mix(deep, pop_b, 0.24) : spine);
+		spine = tint > 0.8 ? mix(deep, EYEDIR.z > 0.0 ? player_1 : player_2, 0.18) : spine;
 		float band = step(abs(height - top * 0.78), 0.014) + step(abs(height - top * 0.7), 0.006);
 		spine = mix(spine, mix(deep, bright, 0.75), min(band, 1.0));
 		float border = max(step(across, 0.05), max(step(0.95, across), step(top - 0.012, height)));

@@ -3,6 +3,8 @@ extends SubViewportContainer
 ## Shows one pen in 3D: it rolls and sways so the whole silhouette stays readable.
 ## Uses PenDef.model_scene_path, or an inked capsule while the model does not exist.
 
+const CAMERA_FOV := 20.0
+
 ## Turns of the barrel per second.
 @export_range(0.0, 2.0, 0.05) var roll_speed: float = 0.25
 ## How far the pen swings left and right (degrees).
@@ -34,8 +36,8 @@ func _init() -> void:
 	_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	add_child(_viewport)
 	_camera = Camera3D.new()
-	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	_camera.position = Vector3(0, 0, 5)
+	# The ink outline shader skips orthographic views, so use a long-lens perspective instead.
+	_camera.fov = CAMERA_FOV
 	_viewport.add_child(_camera)
 	_viewport.add_child(_make_light())
 	_viewport.add_child(_make_environment())
@@ -97,7 +99,7 @@ func _frame_pen() -> void:
 	_slant.basis = Basis(Vector3.BACK, slant) * Basis(Vector3.UP, -PI * 0.5)
 	var aspect := size.x / size.y
 	var needed := maxf(length * sin(absf(slant)), length * cos(slant) / aspect)
-	_camera.size = maxf(needed / fill, 0.1)
+	_camera.position.z = needed / fill * 0.5 / tan(deg_to_rad(CAMERA_FOV * 0.5))
 
 
 func _make_capsule(pen: PenDef) -> MeshInstance3D:
@@ -136,6 +138,7 @@ func _make_environment() -> WorldEnvironment:
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Style.PAPER
 	environment.ambient_light_energy = 0.4
+	environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	var out := WorldEnvironment.new()
 	out.environment = environment
 	return out

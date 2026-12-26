@@ -20,12 +20,12 @@ static func nudge_apart(pens: Array[PenBody], tuning: PhysicsTuning) -> bool:
 
 ## Empty space between two pens' bodies (negative when they overlap).
 static func surface_gap(pen_a: PenBody, pen_b: PenBody) -> float:
-	var points := _closest_points(pen_a, pen_b)
+	var points := ImpactSolver.touch_points(pen_a, pen_b)
 	return points[0].distance_to(points[1]) - pen_a.def.radius - pen_b.def.radius
 
 
 static func _push_pair(pen_a: PenBody, pen_b: PenBody, tuning: PhysicsTuning) -> void:
-	var dir := ImpactSolver.direction_between(pen_a, pen_b, _closest_points(pen_a, pen_b))
+	var dir := ImpactSolver.direction_between(pen_a, pen_b, ImpactSolver.touch_points(pen_a, pen_b))
 	var speed := tuning.unstick_push_speed
 	var room_a := _spare_room(pen_a, -dir, speed)
 	var room_b := _spare_room(pen_b, dir, speed)
@@ -41,9 +41,3 @@ static func _spare_room(pen: PenBody, dir: Vector3, speed: float) -> float:
 	if pen.arena == null:
 		return INF
 	return pen.arena.distance_to_edge(pen.global_position, dir) - pen.slide_distance(speed)
-
-
-static func _closest_points(pen_a: PenBody, pen_b: PenBody) -> PackedVector3Array:
-	var a := pen_a.get_core_segment()
-	var b := pen_b.get_core_segment()
-	return Geometry3D.get_closest_points_between_segments(a[0], a[1], b[0], b[1])

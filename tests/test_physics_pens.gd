@@ -77,6 +77,65 @@ func test_full_power_classic_slides_8_to_10() -> void:
 	check(distance >= 8.0 and distance <= 10.0, "slid %.2f" % distance)
 
 
+func test_sideways_flick_keeps_facing() -> void:
+	_build()
+	var pen := _pen(&"classic", Vector3.ZERO, -PI * 0.5)
+	check(pen.get_forward().is_equal_approx(Vector3.RIGHT), "faces +X")
+	await wait_physics(3)
+	pen.launch(0.0, 0.7)
+	check(await _settle(), "settles")
+	check_near(pen.get_yaw(), -PI * 0.5, 0.02, "facing unchanged")
+	check_near(pen.global_position.x, 0.0, 0.05, "no drift")
+	check_near(-pen.global_position.z, pen.predicted_travel_distance(0.7), 0.6, "slid towards -Z")
+
+
+func test_full_spin_turns() -> void:
+	for def in Catalog.pens:
+		_build()
+		var pen := _pen(def.id, Vector3.ZERO)
+		await wait_physics(3)
+		pen.launch(0.0, 1.0, 1.0, 1.0)
+		var turned := [0.0, pen.get_yaw()]
+		var stopped := await wait_until(func() -> bool:
+			turned[0] += angle_difference(turned[1], pen.get_yaw())
+			turned[1] = pen.get_yaw()
+			return pen.is_settled(), MAX_TICKS)
+		var turns: float = turned[0] / TAU
+		print("   %s full-spin flick: %.2f turns, %.2f units" % [def.id, turns, pen.global_position.length()])
+		check(stopped, "%s stops" % def.id)
+		check(turns > 0.2 and turns < 3.2, "%s made %.2f turns" % [def.id, turns])
+		check_near(pen.global_position.length(), pen.predicted_travel_distance(1.0, 1.0), 1.0, "spin costs distance")
+		_clear()
+
+
+func test_spinning_end_whacks_neighbour() -> void:
+	_build()
+	var spinner := _pen(&"spinner", Vector3.ZERO)
+	var victim := _pen(&"classic", Vector3(0.7, 0.0, 0.0))
+	await wait_physics(3)
+	spinner.angular_velocity = Vector3.UP * 20.0
+	spinner.approach_spin = 20.0
+	check(await _settle(), "settles")
+	var moved := victim.global_position.distance_to(Vector3(0.7, 0.0, 0.0))
+	print("   spinning end moved the victim %.2f, strength %.2f" % [moved, _impacts[0].strength if _impacts else 0.0])
+	check(moved > 1.5, "victim moved %.2f" % moved)
+	check(not _impacts.is_empty() and _impacts[0].attacker_index == spinner.player_index, "spinner is the attacker")
+	check(PenSeparation.surface_gap(spinner, victim) > 0.0, "not touching")
+
+
+func test_broadside_sweep_hits_hard() -> void:
+	_build()
+	var attacker := _pen(&"classic", Vector3(0.0, 0.0, 4.0), PI * 0.5)
+	var victim := _pen(&"classic", Vector3.ZERO, -PI * 0.5)
+	await wait_physics(3)
+	attacker.launch(0.0, 0.5)
+	check(await _settle(), "settles")
+	print("   half-power broadside from 4: victim %.2f" % victim.global_position.length())
+	check(victim.global_position.length() >= 2.0, "victim moved %.2f" % victim.global_position.length())
+	check(_impacts.size() > 0 and not _impacts[0].is_tip_hit, "a sweep is not a spear")
+	check(absf(victim.global_position.x) < 0.3, "square hit pushes straight")
+
+
 func test_half_power_hit_from_six_units() -> void:
 	var moved: Vector2 = await _duel(&"classic", &"classic", 0.5, 6.0)
 	print("   half power from 6: attacker %.2f victim %.2f" % [moved.x, moved.y])

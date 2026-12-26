@@ -93,9 +93,7 @@ def update_profile(
     db.flush()
 
 
-def _require_usable(
-    db: Session, catalog: Catalog, player_id: str, item_id: str, kind: str
-) -> None:
+def _require_usable(db: Session, catalog: Catalog, player_id: str, item_id: str, kind: str) -> None:
     if catalog.kinds.get(item_id) != kind:
         raise ApiError(404, "unknown_item", f"'{item_id}' is not one of the {kind}")
     if not economy.owns(db, catalog, player_id, item_id):

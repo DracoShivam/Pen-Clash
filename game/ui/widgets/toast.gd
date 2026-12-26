@@ -24,7 +24,7 @@ var _message: String = ""
 func _ready() -> void:
 	layer = LAYER
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	var sticker := Sticker.create(_message, Style.YELLOW)
+	var sticker := Sticker.create(_message, Style.PAPER)
 	sticker.theme = UiKit.theme()
 	sticker.font_size = 46
 	add_child(sticker)

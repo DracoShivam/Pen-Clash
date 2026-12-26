@@ -16,7 +16,7 @@ extends Resource
 @export_range(0.0, 5.0, 0.05) var min_impact_speed: float = 0.8
 ## 0 = victim flies along the attacker's travel direction, 1 = along the contact normal.
 @export_range(0.0, 1.0, 0.05) var normal_vs_travel_blend: float = 0.35
-## How aligned (dot product) the attacker's nose must be with its travel to count as a tip hit.
+## Spear hits only: how closely (dot product) a pen must travel along its own length to earn its tip_bonus.
 @export_range(0.0, 1.0, 0.01) var tip_hit_alignment: float = 0.8
 ## Small hop given to the victim on big hits, purely for drama.
 @export_range(0.0, 6.0, 0.1) var upward_pop: float = 1.2
@@ -42,12 +42,14 @@ extends Resource
 ## Diminishing returns on huge hits: the launch speed an average victim approaches but never passes.
 ## Lower = longer matches, higher = one-hit knockouts. 0 = no limit. Power, weight and sudden death raise or lower it per hit.
 @export_range(0.0, 40.0, 0.5) var knockback_soft_cap: float = 13.0
-## A hit within this fraction of the attacker's front end counts as "with the tip" (0 = anywhere, 1 = only the very point).
+## Spear hits only: how close to its leading end the pen must connect (0 = anywhere in the front half, 1 = only the very point).
 @export_range(0.0, 1.0, 0.05) var tip_zone: float = 0.6
 ## Spin (radians/s) given to a victim per unit of closing speed on a fully off-centre hit.
 @export_range(0.0, 4.0, 0.05) var spin_per_speed: float = 0.7
+## Fraction of its spin the attacker keeps after a hit (low = the flick is spent on the victim, high = keeps whirling).
+@export_range(0.0, 1.0, 0.05) var attacker_spin_keep: float = 0.4
 ## Fastest any pen may spin (radians/s).
-@export_range(2.0, 60.0, 1.0) var max_spin: float = 24.0
+@export_range(2.0, 60.0, 1.0) var max_spin: float = 36.0
 ## Impact strength above which the victim gets the upward hop.
 @export_range(0.0, 1.0, 0.05) var pop_threshold: float = 0.5
 ## Seconds before the same two objects can trigger another impact.

@@ -45,6 +45,11 @@ func test_spawn_problems_are_errors() -> void:
 	check(text.contains("spawn 2 is not over the table"), text)
 
 
+func test_removed_or_misspelled_fields_are_found() -> void:
+	var text := "[gd_resource]\n\n[resource]\nmass = 1.0\nturn_arc_deg = 60.0\n"
+	check_eq(DataValidator.unknown_fields(text, PenDef.new()), PackedStringArray(["turn_arc_deg"]))
+
+
 func test_everything_locked_is_an_error() -> void:
 	var pen := _pen(&"a")
 	pen.unlocked_by_default = false

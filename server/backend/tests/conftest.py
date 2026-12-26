@@ -1,10 +1,14 @@
 """Shared fixtures. Each test gets its own database file and a fixed small catalog, so
-balance changes in res://data never break the suite."""
+balance changes in res://data never break the suite.
+
+Set TEST_DATABASE_URL to an EMPTY, DISPOSABLE Postgres database to run everything there
+instead of SQLite; its tables are dropped before every test."""
 
 from __future__ import annotations
 
 import itertools
 import json
+import os
 import uuid
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -15,8 +19,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import update
 
 from app.config import Settings
+from app.db import make_engine
 from app.main import create_app
-from app.models import PlayerStats
+from app.models import Base, PlayerStats
 from app.security import hmac_hex
 
 SERVER_SECRET = "test-server-secret"
@@ -87,13 +92,24 @@ def error_code(response) -> str:  # noqa: ANN001
 
 
 @pytest.fixture
-def settings(tmp_path: Path) -> Settings:
+def database_url(tmp_path: Path) -> str:
+    url = os.environ.get("TEST_DATABASE_URL")
+    if url is None:
+        return f"sqlite:///{tmp_path / 'test.db'}"
+    engine = make_engine(url)
+    Base.metadata.drop_all(engine)
+    engine.dispose()
+    return url
+
+
+@pytest.fixture
+def settings(tmp_path: Path, database_url: str) -> Settings:
     catalog_path = tmp_path / "catalog.json"
     catalog_path.write_text(json.dumps(CATALOG))
     return Settings(
         env="test",
         log_level="ERROR",
-        database_url=f"sqlite:///{tmp_path / 'test.db'}",
+        database_url=database_url,
         catalog_path=catalog_path,
         jwt_secret="test-jwt-secret-that-is-long-enough-for-hs256",
         server_secret=SERVER_SECRET,

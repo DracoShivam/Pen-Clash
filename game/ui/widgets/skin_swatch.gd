@@ -19,7 +19,7 @@ static func create(skin_def: SkinDef, is_chosen: bool, on_pressed: Callable) -> 
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(84, 72)
+	custom_minimum_size = Vector2(100, 82)
 	focus_mode = Control.FOCUS_NONE
 	for state: String in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
 		add_theme_stylebox_override(state, StyleBoxEmpty.new())
@@ -47,7 +47,7 @@ func _draw() -> void:
 	frame.append(frame[1])
 	draw_polyline(frame, Style.INK, Style.UI_OUTLINE, true)
 	if not SaveGame.owns(skin.id):
-		UiKit.draw_lock(self, area.get_center(), 17.0)
+		UiKit.draw_lock(self, area.end - Vector2(6, 8), 14.0)
 
 
 func _slanted(rect: Rect2) -> PackedVector2Array:

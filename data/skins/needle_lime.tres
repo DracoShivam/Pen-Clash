@@ -6,9 +6,9 @@
 script = ExtResource("1")
 id = &"needle_lime"
 display_name = "Lime Sting"
-primary = Color(0.478431, 0.898039, 0.509804, 1)
-secondary = Color(1, 0.968627, 0.901961, 1)
-accent = Color(0.482353, 0.184314, 0.968627, 1)
+primary = Color(0.576471, 0.74902, 0.294118, 1)
+secondary = Color(0.968627, 0.92549, 0.831373, 1)
+accent = Color(0.278431, 0.309804, 0.658824, 1)
 unlocked_by_default = true
 price_coins = 0
 price_gems = 0

@@ -35,13 +35,6 @@ func _start_aiming() -> void:
 	await wait_until(func() -> bool: return _match.phase == MatchController.Phase.AIMING, 30)
 
 
-func _is_physics_ready() -> bool:
-	if _match.pens[0].predicted_travel_distance(1.0) > 0.0:
-		return true
-	print("SKIP  PenBody is still a stub")
-	return false
-
-
 func _centre_side() -> Vector3:
 	return Vector3(_match.arena.def.table_size.x * 0.3, _match.pens[0].global_position.y, 0.0)
 
@@ -58,28 +51,29 @@ func test_wrong_player_and_phase_rejected() -> void:
 	check(not _match.submit_command(TurnCommand.attack(0, 0.0, 0.5)), "already fired")
 
 
-func test_attack_yaw_is_clamped() -> void:
+func test_any_direction_and_spin_are_passed_through() -> void:
 	_make(&"remote")
 	await _start_aiming()
 	var executed: Array[TurnCommand] = []
 	_match.command_executed.connect(func(c: TurnCommand) -> void: executed.append(c))
-	var base := _match.get_turn_base_yaw(0)
-	check(_match.submit_command(TurnCommand.attack(0, base + PI, 0.1)))
-	check(TurnRules.is_yaw_in_arc(base, executed[0].yaw, _match.pens[0].def.turn_arc_deg), "clamped into arc")
+	var backwards := _match.get_yaw_to_opponent(0) + PI
+	check(_match.submit_command(TurnCommand.attack(0, backwards, 0.1, 0.75)))
+	check_near(angle_difference(executed[0].yaw, backwards), 0.0, 0.001, "direction is free")
+	check_near(executed[0].spin, 0.75)
+	await wait_physics(2)
+	check(_match.pens[0].angular_velocity.y > 0.5, "positive spin turns counter-clockwise")
 
 
 func test_cannot_reposition_twice_in_a_row() -> void:
 	_make(&"remote")
 	await _start_aiming()
-	if not _is_physics_ready():
-		return
 	var yaw := _match.pens[0].get_yaw()
 	var spot := _centre_side()
 	check_eq(_match.validate_command(TurnCommand.reposition(0, spot)), "")
 	check(_match.submit_command(TurnCommand.reposition(0, spot)))
 	check_eq(_match.current_player, 1, "turn passes at once")
 	check_near(angle_difference(yaw, _match.pens[0].get_yaw()), 0.0, 0.001, "facing kept")
-	check(_match.submit_command(TurnCommand.attack(1, _match.get_turn_base_yaw(1), 0.0)))
+	check(_match.submit_command(TurnCommand.attack(1, _match.get_yaw_to_opponent(1), 0.0)))
 	check(await wait_until(func() -> bool: return _match.current_player == 0 and _match.phase == MatchController.Phase.AIMING, 1200), "back to player 0")
 	check(not _match.can_reposition(0))
 	spot.x = -spot.x
@@ -89,8 +83,6 @@ func test_cannot_reposition_twice_in_a_row() -> void:
 func test_reposition_off_table_refused() -> void:
 	_make(&"remote")
 	await _start_aiming()
-	if not _is_physics_ready():
-		return
 	check(not _match.submit_command(TurnCommand.reposition(0, Vector3(50, 0, 0))), "off the table")
 	check(not _match.submit_command(TurnCommand.reposition(0, _match.pens[1].global_position)), "on top of the opponent")
 
@@ -101,11 +93,14 @@ func test_timeout_auto_fires() -> void:
 	var fired: Array[TurnCommand] = []
 	_match.command_executed.connect(func(c: TurnCommand) -> void: fired.append(c))
 	await _start_aiming()
+	var straight := _match.get_yaw_to_opponent(0)
 	await wait_until(func() -> bool: return not fired.is_empty(), 60)
 	check_eq(fired.size(), 1, "one auto shot")
 	if not fired.is_empty():
 		check_eq(fired[0].type, TurnCommand.Type.ATTACK)
 		check_near(fired[0].power01, _match.rules.timeout_shot_power)
+		check_near(angle_difference(fired[0].yaw, straight), 0.0, 0.01, "towards the opponent")
+		check_near(fired[0].spin, 0.0)
 
 
 func test_sudden_death_announced_once() -> void:
@@ -118,7 +113,7 @@ func test_sudden_death_announced_once() -> void:
 	check_eq(count[0], 0)
 	for turn in 3:
 		var player := _match.current_player
-		_match.submit_command(TurnCommand.attack(player, _match.get_turn_base_yaw(player), 0.0))
+		_match.submit_command(TurnCommand.attack(player, _match.get_yaw_to_opponent(player), 0.0))
 		await wait_until(func() -> bool: return _match.phase == MatchController.Phase.AIMING, 1200)
 	Events.sudden_death_started.disconnect(on_start)
 	check_eq(count[0], 1)
@@ -146,8 +141,6 @@ func test_client_mirrors_host_state() -> void:
 
 func test_bot_match_reaches_the_end() -> void:
 	_make(MatchConfig.CONTROLLER_BOT)
-	if not _is_physics_ready():
-		return
 	for controller: BotController in _match.controllers:
 		controller.instant = true
 	_match.start()

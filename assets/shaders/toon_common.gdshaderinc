@@ -26,10 +26,15 @@ varying vec3 toon_lit_tone;
 varying vec3 toon_shadow_tone;
 varying float toon_dot;
 
+// Small per-dot size difference, like a print pulled by hand.
+float hand_wobble(vec2 cell) {
+	return 0.88 + 0.24 * fract(sin(dot(cell, vec2(12.99, 78.23))) * 43758.55);
+}
+
 // 0 at a dot centre, about 1 at the farthest point between dots.
 float halftone_distance(vec2 pixel, float spacing) {
-	vec2 cell = fract(DOT_ROTATION * pixel / spacing) - 0.5;
-	return length(cell) * 1.4142;
+	vec2 grid = DOT_ROTATION * pixel / spacing;
+	return length(fract(grid) - 0.5) * 1.4142 / hand_wobble(floor(grid));
 }
 
 // A macro because Godot only allows varyings to be written inside fragment() itself.

@@ -9,6 +9,7 @@ from collections.abc import AsyncIterator
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import OperationalError
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 
@@ -77,6 +78,13 @@ def _add_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
     async def _api_error(_request: Request, error: ApiError) -> JSONResponse:
         return JSONResponse(envelope(error.code, error.message), error.status, error.headers)
+
+    @app.exception_handler(OperationalError)
+    async def _database_error(_request: Request, error: OperationalError) -> JSONResponse:
+        """Lock timeouts, deadlocks, lost connections: rolled back, so safe to retry."""
+        log.error("database_error", exc_info=error)
+        body = envelope("database_busy", "Please try again")
+        return JSONResponse(body, 503, {"Retry-After": "1"})
 
     @app.exception_handler(RequestValidationError)
     async def _validation_error(_request: Request, error: RequestValidationError) -> JSONResponse:

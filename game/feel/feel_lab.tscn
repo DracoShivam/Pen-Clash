@@ -21,7 +21,7 @@ current = true
 mesh = SubResource("table")
 
 [node name="PenP1" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.12, 1.4)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.12, 1.4)
 mesh = SubResource("pen")
 
 [node name="PenP2" type="MeshInstance3D" parent="."]

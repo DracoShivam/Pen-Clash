@@ -8,14 +8,14 @@ enum Shot { TABLE, AIM, ACTION, RING_OUT }
 
 @export_group("Aim (over the shoulder)")
 ## Distance behind the pen.
-@export_range(1.0, 10.0, 0.1) var aim_distance: float = 4.4
+@export_range(1.0, 10.0, 0.1) var aim_distance: float = 5.0
 ## Camera height at the lowest and highest vertical drag.
 @export_range(0.5, 6.0, 0.1) var aim_height_min: float = 2.0
 @export_range(1.0, 12.0, 0.1) var aim_height_max: float = 6.5
 ## Starting vertical position between the two (0..1).
 @export_range(0.0, 1.0, 0.05) var aim_height_default: float = 0.2
-## How far ahead of the tip the camera looks.
-@export_range(0.0, 8.0, 0.1) var aim_look_ahead: float = 0.6
+## How far ahead of the pen the camera looks.
+@export_range(0.0, 8.0, 0.1) var aim_look_ahead: float = 1.2
 @export_range(20.0, 100.0, 1.0) var aim_fov: float = 62.0
 ## Extra distance at full pull.
 @export_range(0.0, 4.0, 0.05) var charge_pull_back: float = 0.7
@@ -38,7 +38,10 @@ enum Shot { TABLE, AIM, ACTION, RING_OUT }
 ## Angle above the horizon, degrees. 90 = straight down.
 @export_range(20.0, 89.0, 1.0) var table_pitch_deg: float = 60.0
 ## 1 = table just fits the screen, above 1 leaves more air.
-@export_range(0.8, 2.0, 0.05) var table_fit: float = 1.2
+@export_range(0.8, 2.0, 0.05) var table_fit: float = 1.45
+## Looks towards the viewer by this share of the table depth, which lifts the table
+## above the thumb controls.
+@export_range(-0.5, 0.5, 0.01) var table_shift: float = 0.13
 @export_range(20.0, 100.0, 1.0) var table_fov: float = 55.0
 
 @export_group("Ring-out")
@@ -89,7 +92,7 @@ func setup(match_controller: MatchController, viewer_index: int) -> void:
 	_glide(1.0, 1.0)
 
 
-## Stand behind a player's pen, looking along the aimed yaw. Call every frame while aiming.
+## Stand behind a player's pen, looking along the flick direction. Call every frame while aiming.
 func show_aim(player_index: int, yaw: float, power01: float) -> void:
 	_viewer = player_index
 	_aim_yaw = yaw
@@ -173,7 +176,7 @@ func _solve_aim() -> void:
 	var origin := pen.global_position
 	var height := lerpf(aim_height_min, aim_height_max, aim_height01)
 	_want_eye = origin - forward * (aim_distance + charge_pull_back * _power) + Vector3.UP * height
-	_want_look = origin + forward * (pen.def.length * 0.5 + aim_look_ahead)
+	_want_look = origin + forward * aim_look_ahead
 	_want_fov = aim_fov - charge_fov_tighten * _power
 
 
@@ -214,9 +217,11 @@ func _solve_table() -> void:
 	var by_width := size.x * 0.5 / tan(_half_width_angle(table_fov))
 	var by_depth := size.y * 0.5 * sin(pitch) / tan(deg_to_rad(table_fov) * 0.5)
 	var distance := maxf(by_width, by_depth) * table_fit
-	var forward := Vector3.FORWARD.rotated(Vector3.UP, _match.arena.get_spawn_yaw(_viewer))
-	_want_eye = -forward * cos(pitch) * distance + Vector3.UP * sin(pitch) * distance
-	_want_look = Vector3.ZERO
+	# Stand square to the table on the viewer's side, whichever way their pen faces.
+	var forward := Vector3.FORWARD if _match.arena.get_spawn_position(_viewer).z >= 0.0 else Vector3.BACK
+	var center := -forward * table_shift * size.y
+	_want_eye = center - forward * cos(pitch) * distance + Vector3.UP * sin(pitch) * distance
+	_want_look = center
 	_want_fov = table_fov
 
 

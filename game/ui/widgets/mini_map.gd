@@ -12,7 +12,12 @@ const ROUND_PROPS: Array[String] = ["mug", "tape_roll", "pencil_cup"]
 const PROP_COLORS: Array[Color] = [Style.PURPLE, Style.PINK, Style.YELLOW, Style.CYAN]
 const DEFAULT_PROP_SIZE := Vector2(1.0, 1.0)
 const ROUND_POINTS := 40
-const EDGE := 22.0
+const EDGE := 26.0
+## Width of the hazard-striped rim in pixels, and the length of one stripe.
+const RIM := 18.0
+const STRIPE := 20.0
+## Radius of the centre emblem in world units.
+const EMBLEM_RADIUS := 1.2
 
 ## Slant that makes the map sit like a sticker.
 @export var tilt_deg: float = -4.0
@@ -36,17 +41,22 @@ func _draw() -> void:
 		return
 	var is_round := _arena.table_shape == ArenaDef.TableShape.ROUND
 	var table := Vector2(_arena.table_size.x, _arena.table_size.x) if is_round else _arena.table_size
-	# Deep tables are turned on their side so they fill the wide card.
-	var fit := minf((size.y - EDGE * 2.0) / table.x, (size.x - EDGE * 2.0) / table.y)
-	var turn := deg_to_rad(90.0 + tilt_deg)
+	# Upright (player 1 at the bottom) on tall phones, on its side when the card is wide.
+	var room := size - Vector2.ONE * EDGE * 2.0
+	var upright := minf(room.x / table.x, room.y / table.y)
+	var sideways := minf(room.y / table.x, room.x / table.y)
+	var fit := maxf(upright, sideways)
+	var turn := deg_to_rad(tilt_deg + (0.0 if upright >= sideways else 90.0))
 	var center := size * 0.5
 	draw_set_transform(center + Vector2(10, 12), turn, Vector2.ONE)
 	draw_colored_polygon(_table_shape(table * fit, is_round), Style.INK)
 	draw_set_transform(center, turn, Vector2.ONE)
 	UiKit.draw_inked_polygon(self, _table_shape(table * fit, is_round), _arena.accent_color, 9.0)
-	var inner := _table_shape(table * fit - Vector2.ONE * 26.0, is_round)
+	_draw_hazard_rim(table * fit, is_round)
+	var inner := _table_shape(table * fit - Vector2.ONE * RIM * 2.0, is_round)
 	UiKit.draw_inked_polygon(self, inner, _arena.table_color, 5.0)
-	draw_arc(Vector2.ZERO, fit * 1.1, 0.0, TAU, 32, Style.shade(_arena.table_color, 0.25), 7.0)
+	draw_arc(Vector2.ZERO, fit * EMBLEM_RADIUS, 0.0, TAU, 32, Style.INK, 6.0)
+	draw_colored_polygon(UiKit.burst(Vector2.ZERO, Vector2.ONE * fit * EMBLEM_RADIUS * 0.35, Vector2.ONE * fit * EMBLEM_RADIUS * 0.8, 5), Style.INK)
 	for i in _arena.obstacles.size():
 		_draw_prop(_arena.obstacles[i], fit, turn, center, PROP_COLORS[i % PROP_COLORS.size()])
 	for i in mini(_arena.spawn_positions.size(), 2):
@@ -55,6 +65,26 @@ func _draw() -> void:
 		var yaw := deg_to_rad(_arena.spawn_yaws_deg[i]) if i < _arena.spawn_yaws_deg.size() else 0.0
 		_draw_spawn(at, Vector2.UP.rotated(-yaw), Style.player_color(i))
 	draw_set_transform(Vector2.ZERO)
+
+
+## Ink dashes over the accent-coloured rim, like the danger stripes on the real table.
+func _draw_hazard_rim(extent: Vector2, is_round: bool) -> void:
+	var outline := _table_shape(extent - Vector2.ONE * RIM, is_round)
+	outline.append(outline[0])
+	var travelled := 0.0
+	for i in outline.size() - 1:
+		var side := outline[i + 1] - outline[i]
+		var along := side.normalized()
+		var step := STRIPE - fposmod(travelled, STRIPE * 2.0)
+		if step < 0.0:
+			step += STRIPE * 2.0
+		while step + STRIPE * 0.5 <= side.length():
+			var at := outline[i] + along * step
+			var across := along.orthogonal() * RIM * 0.5
+			var lean := along * RIM * 0.4
+			draw_colored_polygon(PackedVector2Array([at + across + lean, at + across + lean + along * STRIPE * 0.6, at - across - lean + along * STRIPE * 0.6, at - across - lean]), Style.INK)
+			step += STRIPE * 2.0
+		travelled += side.length()
 
 
 func _draw_prop(prop: ObstaclePlacement, fit: float, turn: float, center: Vector2, color: Color) -> void:

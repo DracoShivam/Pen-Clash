@@ -18,7 +18,7 @@ uniform float hazard_width : hint_range(0.0, 1.5) = 0.48;
 /** Length of one stripe pair in world units. */
 uniform float hazard_period : hint_range(0.1, 2.0) = 0.62;
 uniform vec3 hazard_color : source_color = vec3(1.0, 0.624, 0.11);
-/** Used instead of hazard_color when the table itself is too close to it. */
+/** Used instead of hazard_color when it stands out better against the table. */
 uniform vec3 hazard_alternate : source_color = vec3(1.0, 0.882, 0.302);
 uniform vec3 ink : source_color = vec3(0.078, 0.071, 0.122);
 uniform vec3 paper : source_color = vec3(1.0, 0.969, 0.902);
@@ -33,9 +33,6 @@ uniform float print_strength : hint_range(0.0, 0.5) = 0.13;
 group_uniforms;
 
 #include "res://assets/shaders/toon_common.gdshaderinc"
-
-// Colour distance under which stripes would melt into the table.
-const float HAZARD_CLASH = 0.45;
 
 varying vec3 world_position;
 varying vec3 world_normal;
@@ -75,7 +72,7 @@ vec3 paint_top(vec2 p) {
 	float diagonal = abs(fract((p.x + p.y) / 2.4) - 0.5) * 2.4 / 1.4142;
 	vec3 colour = mix(base_color, pale_tone, fill(0.42 - diagonal));
 	vec2 cell = fract(DOT_ROTATION * p / 0.14) - 0.5;
-	float dot_size = 0.4 * (1.0 - smoothstep(hazard_width, short_side * 0.36, edge));
+	float dot_size = 0.4 * hand_wobble(floor(DOT_ROTATION * p / 0.14)) * (1.0 - smoothstep(hazard_width, short_side * 0.36, edge));
 	colour = mix(colour, print_tone, fill((length(cell) - dot_size) * 0.14) * step(0.02, dot_size));
 
 	// Centre line and emblem.
@@ -97,7 +94,7 @@ vec3 paint_top(vec2 p) {
 	float slanted = round ? along + edge : along;
 	float period = round ? 6.2831853 * half_size.x / max(floor(6.2831853 * half_size.x / hazard_period + 0.5), 1.0) : hazard_period;
 	float stripe = (abs(fract(slanted / period) - 0.5) - 0.25) * period;
-	vec3 warning = distance(base_color, hazard_color) < HAZARD_CLASH ? hazard_alternate : hazard_color;
+	vec3 warning = distance(base_color, hazard_color) < distance(base_color, hazard_alternate) ? hazard_alternate : hazard_color;
 	vec3 hazard = mix(warning, ink, fill(stripe));
 	colour = mix(colour, ink, fill(edge - hazard_width - line_width));
 	colour = mix(colour, hazard, fill(edge - hazard_width));

@@ -59,4 +59,4 @@ static func paint_button(b: Button, fill: Color) -> void:
 	b.add_theme_stylebox_override(&"normal", Style.box(fill))
 	b.add_theme_stylebox_override(&"hover", Style.box(fill))
 	b.add_theme_stylebox_override(&"pressed", Style.box(Style.shade(fill, 0.25)))
-	b.add_theme_stylebox_override(&"disabled", Style.box(Style.PURPLE_DEEP))
+	b.add_theme_stylebox_override(&"disabled", Style.box(Style.PURPLE))

@@ -5,15 +5,20 @@ extends RefCounted
 ## All strengths come from PhysicsTuning (shared) and PenDef (per pen).
 
 
+## Pens within this alignment (dot product) of each other touch along their sides, not at a point.
+const SIDE_BY_SIDE_DOT := 0.985
+
+
 ## Resolves pen-vs-pen contact once per hit. Safe to call from both pens and every tick.
+## Speeds are measured at the touching spot, so the whipping end of a spinning pen hits hardest.
 static func resolve_pen_hit(pen_a: PenBody, pen_b: PenBody) -> void:
 	var tuning := pen_a.tuning
-	var seg_a := pen_a.get_core_segment()
-	var seg_b := pen_b.get_core_segment()
-	var points := Geometry3D.get_closest_points_between_segments(seg_a[0], seg_a[1], seg_b[0], seg_b[1])
+	var points := touch_points(pen_a, pen_b)
+	var contact := (points[0] + points[1]) * 0.5
+	contact.y = (pen_a.global_position.y + pen_b.global_position.y) * 0.5
 	var normal := direction_between(pen_a, pen_b, points)
-	var speed_a := pen_a.approach_velocity.dot(normal)
-	var speed_b := -pen_b.approach_velocity.dot(normal)
+	var speed_a := pen_a.approach_velocity_at(contact).dot(normal)
+	var speed_b := -pen_b.approach_velocity_at(contact).dot(normal)
 	var closing := speed_a + speed_b
 	if closing <= 0.0 or not pen_a.claim_hit(pen_b):
 		return
@@ -22,8 +27,6 @@ static func resolve_pen_hit(pen_a: PenBody, pen_b: PenBody) -> void:
 	if attacker == pen_b:
 		normal = -normal
 	if closing >= tuning.min_impact_speed:
-		var contact := (points[0] + points[1]) * 0.5
-		contact.y = attacker.global_position.y
 		_apply_knockback(attacker, victim, normal, closing, contact)
 	_force_apart(attacker, victim, normal)
 
@@ -32,10 +35,11 @@ static func resolve_pen_hit(pen_a: PenBody, pen_b: PenBody) -> void:
 static func resolve_prop_hit(pen: PenBody, prop: CollisionObject3D, contact: Vector3, contact_normal: Vector3) -> void:
 	var tuning := pen.tuning
 	var normal := _flat(contact_normal)
-	var closing := absf(pen.approach_velocity.dot(normal))
+	var velocity := pen.approach_velocity_at(contact)
+	var closing := absf(velocity.dot(normal))
 	if closing < tuning.min_impact_speed or not pen.claim_hit(prop):
 		return
-	var travel := _flat(pen.approach_velocity)
+	var travel := _flat(velocity)
 	var body := prop as RigidBody3D
 	if body and not body.freeze:
 		body.apply_central_impulse(travel * closing * pen.def.mass * tuning.prop_shove_bonus)
@@ -48,9 +52,29 @@ static func report_landing(pen: PenBody, contact: Vector3) -> void:
 	_report(&"land", contact, Vector3.UP, _flat(pen.approach_velocity), speed, pen, null, false)
 
 
-## Flat direction from pen_a to pen_b at their closest points (centre to centre when they overlap).
-static func direction_between(pen_a: PenBody, pen_b: PenBody, closest: PackedVector3Array) -> Vector3:
-	var dir := _flat(closest[1] - closest[0])
+## Where two pens touch (or come closest): [point on pen_a's core line, point on pen_b's].
+## Pens lying side by side touch in the middle of the stretch they share.
+static func touch_points(pen_a: PenBody, pen_b: PenBody) -> PackedVector3Array:
+	var a := pen_a.get_core_segment()
+	var b := pen_b.get_core_segment()
+	var axis := pen_a.get_forward()
+	if absf(axis.dot(pen_b.get_forward())) >= SIDE_BY_SIDE_DOT:
+		var middle_a := (a[0] + a[1]) * 0.5
+		var middle_b := (b[0] + b[1]) * 0.5
+		var offset := (middle_b - middle_a).dot(axis)
+		var reach_a := a[0].distance_to(a[1]) * 0.5
+		var reach_b := b[0].distance_to(b[1]) * 0.5
+		var shared_from := maxf(-reach_a, offset - reach_b)
+		var shared_to := minf(reach_a, offset + reach_b)
+		if shared_to > shared_from:
+			var along := (shared_from + shared_to) * 0.5
+			return PackedVector3Array([middle_a + axis * along, middle_b + axis * (along - offset)])
+	return Geometry3D.get_closest_points_between_segments(a[0], a[1], b[0], b[1])
+
+
+## Flat direction from pen_a to pen_b at their touching points (centre to centre when they overlap).
+static func direction_between(pen_a: PenBody, pen_b: PenBody, points: PackedVector3Array) -> Vector3:
+	var dir := _flat(points[1] - points[0])
 	if dir == Vector3.ZERO:
 		dir = _flat(pen_b.global_position - pen_a.global_position)
 	return dir if dir != Vector3.ZERO else pen_a.get_forward()
@@ -59,12 +83,12 @@ static func direction_between(pen_a: PenBody, pen_b: PenBody, closest: PackedVec
 static func _apply_knockback(attacker: PenBody, victim: PenBody, normal: Vector3, closing: float, contact: Vector3) -> void:
 	var tuning := attacker.tuning
 	var strength := clampf(closing / tuning.impact_speed_for_max, 0.0, 1.0)
-	var travel := _flat(attacker.approach_velocity)
-	var tip_hit := _is_tip_hit(attacker, travel, contact)
+	var travel := _flat(attacker.approach_velocity_at(contact))
+	var spear_hit := _is_spear_hit(attacker, contact)
 
 	var push_dir := travel.lerp(normal, tuning.normal_vs_travel_blend).normalized()
 	var matchup := attacker.def.power * sqrt(attacker.def.mass / victim.def.mass) / victim.def.resistance
-	matchup *= attacker.def.tip_bonus if tip_hit else 1.0
+	matchup *= attacker.def.tip_bonus if spear_hit else 1.0
 	var push := push_dir * closing * tuning.knockback_bonus * matchup * attacker.rage
 	# The engine's own bounce is already in linear_velocity; the soft cap covers both.
 	var gained := victim.linear_velocity - victim.approach_velocity + push
@@ -77,14 +101,15 @@ static func _apply_knockback(attacker: PenBody, victim: PenBody, normal: Vector3
 	var lever := contact - victim.global_position
 	var off_centre := clampf(lever.cross(push_dir).y / (victim.def.length * 0.5), -1.0, 1.0)
 	var spin := off_centre * closing * tuning.spin_per_speed * attacker.def.spin_on_hit / victim.def.resistance
-	victim.angular_velocity = Vector3(0.0, clampf(victim.angular_velocity.y + spin, -tuning.max_spin, tuning.max_spin), 0.0)
+	victim.angular_velocity = Vector3.UP * clampf(victim.approach_spin + spin, -tuning.max_spin, tuning.max_spin)
 
-	# Head-on hits cost the attacker speed (recoil_keep); glancing hits barely slow it.
-	var head_on := absf(travel.dot(normal))
-	attacker.linear_velocity = attacker.approach_velocity * lerpf(1.0, attacker.def.recoil_keep, head_on)
+	# Square hits cost the attacker speed (recoil_keep); glancing hits barely slow it.
+	var squareness := absf(_flat(attacker.approach_velocity).dot(normal))
+	attacker.linear_velocity = attacker.approach_velocity * lerpf(1.0, attacker.def.recoil_keep, squareness)
 	attacker.linear_velocity.y = 0.0
+	attacker.angular_velocity = Vector3.UP * attacker.approach_spin * tuning.attacker_spin_keep
 
-	_report(&"pen", contact, normal, travel, closing, attacker, victim, tip_hit)
+	_report(&"pen", contact, normal, travel, closing, attacker, victim, spear_hit)
 
 
 ## Diminishing returns: small knockbacks pass unchanged, huge ones level off at `cap` (0 = no cap).
@@ -105,22 +130,22 @@ static func _force_apart(attacker: PenBody, victim: PenBody, normal: Vector3) ->
 	attacker.linear_velocity -= normal * missing * (1.0 - victim_share)
 
 
-static func _is_tip_hit(attacker: PenBody, travel: Vector3, contact: Vector3) -> bool:
-	var forward := attacker.get_forward()
-	if forward.dot(travel) < attacker.tuning.tip_hit_alignment:
+## The rare spear: sliding along its own length (either end first) and connecting with the leading end.
+static func _is_spear_hit(attacker: PenBody, contact: Vector3) -> bool:
+	var heading := _flat(attacker.approach_velocity)
+	if absf(attacker.get_forward().dot(heading)) < attacker.tuning.tip_hit_alignment:
 		return false
-	var along := (contact - attacker.global_position).dot(forward)
-	return along >= attacker.def.length * 0.5 * attacker.tuning.tip_zone
+	return (contact - attacker.global_position).dot(heading) >= attacker.def.length * 0.5 * attacker.tuning.tip_zone
 
 
-static func _report(kind: StringName, contact: Vector3, normal: Vector3, travel: Vector3, speed: float, attacker: PenBody, victim: PenBody, tip_hit: bool) -> void:
+static func _report(kind: StringName, contact: Vector3, normal: Vector3, travel: Vector3, speed: float, attacker: PenBody, victim: PenBody, spear_hit: bool) -> void:
 	var info := ImpactInfo.new()
 	info.kind = kind
 	info.position = contact
 	info.normal = normal
 	info.direction = travel
 	info.strength = clampf(speed / attacker.tuning.impact_speed_for_max, 0.0, 1.0)
-	info.is_tip_hit = tip_hit
+	info.is_tip_hit = spear_hit
 	info.attacker_index = attacker.player_index
 	info.victim_index = victim.player_index if victim else -1
 	Events.impact.emit(info)

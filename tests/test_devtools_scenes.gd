@@ -45,3 +45,21 @@ func test_sandbox_reports_a_hit() -> void:
 	await wait_until(func() -> bool: return readout.text.begins_with("SPEED"), 1500)
 	check(readout.text.contains("HIT") and not readout.text.contains("KNOCKBACK 0.0"), readout.text)
 	sandbox.free()
+
+
+func test_flick_keeps_facing_and_reports_spin() -> void:
+	var sandbox: Node = (load("res://game/devtools/sandbox.tscn") as PackedScene).instantiate()
+	add_child(sandbox)
+	await wait_physics(5)
+	var shooter: PenBody = sandbox.get("_pens")[0]
+	sandbox.call("apply_preset", 90.0, 0.0)
+	var facing := shooter.get_yaw()
+	sandbox.call("fire")
+	check_near(angle_difference(shooter.get_yaw(), facing), 0.0, 0.01, "a sweep does not turn the pen to its aim")
+	sandbox.call("reset_positions")
+	sandbox.call("apply_preset", 90.0, 1.0)
+	sandbox.call("fire")
+	var readout: Label = sandbox.get_node("%Readout")
+	await wait_until(func() -> bool: return readout.text.begins_with("SPEED"), 1500)
+	check(readout.text.contains("SPIN +1.00") and not readout.text.contains("ROTATIONS 0.0"), readout.text)
+	sandbox.free()

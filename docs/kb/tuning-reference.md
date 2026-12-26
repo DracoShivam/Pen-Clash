@@ -33,7 +33,8 @@ One pen class. Lives in: `data/pens/`.
 |---|---|---|---|
 | `max_launch_speed` | `18.0` | 4.0 to 40.0 | Speed (units/second) at 100% pull. |
 | `min_launch_speed` | `3.0` | 0.5 to 10.0 | Speed at the weakest allowed pull. |
-| `turn_arc_deg` | `60.0` | 10.0 to 180.0 | How far the pen may swing left OR right from its current facing in one turn (degrees). |
+| `flick_spin` | `14.0` | 0.0 to 40.0 | Spin (radians/second) a full off-centre flick gives. About 6.3 = one turn per second. |
+| `spin_speed_cost` | `0.35` | 0.0 to 0.8 | Fraction of launch speed lost at full spin (an off-centre flick trades distance for spin). |
 
 ### PenDef: Combat
 
@@ -41,7 +42,7 @@ One pen class. Lives in: `data/pens/`.
 |---|---|---|---|
 | `power` | `1.0` | 0.3 to 3.0 | Multiplier on knockback this pen deals. |
 | `resistance` | `1.0` | 0.3 to 3.0 | Divider on knockback this pen receives. 2.0 = takes half knockback. |
-| `tip_bonus` | `1.25` | 1.0 to 3.0 | Extra knockback multiplier when this pen hits tip-first. |
+| `tip_bonus` | `1.25` | 1.0 to 3.0 | Extra knockback multiplier when this pen spears end-first (travelling along its own length). |
 | `recoil_keep` | `0.35` | 0.0 to 1.0 | Fraction of its own speed the pen keeps after hitting another pen (0 = stops dead). |
 | `spin_on_hit` | `1.0` | 0.0 to 3.0 | How much spin a hit from this pen adds to the victim. |
 
@@ -79,9 +80,9 @@ A recolour for a pen. Lives in: `data/skins/`.
 |---|---|---|---|
 | `id` | `&""` | id | Unique id, lowercase. |
 | `display_name` | `"Skin"` | String | Name players see. |
-| `primary` | `Color("ff3b6b")` | Color | Main body colour. |
-| `secondary` | `Color("1b1b2f")` | Color | Second colour (caps, grips). |
-| `accent` | `Color("ffe14d")` | Color | Small highlight colour. |
+| `primary` | `Style.PINK` | Color | Main body colour. |
+| `secondary` | `Style.PAPER` | Color | Second colour (caps, grips). |
+| `accent` | `Style.YELLOW` | Color | Small highlight colour. |
 | `pattern` | `none` | Texture2D | Optional pattern laid over the primary colour (stripes, dots, graffiti...). |
 
 ### SkinDef: Store
@@ -133,8 +134,8 @@ One battlefield. Lives in: `data/arenas/`.
 
 | Field | Default | Range | What it does |
 |---|---|---|---|
-| `table_color` | `Color("f4a259")` | Color | Main colour of the table top. |
-| `accent_color` | `Color("2ec4b6")` | Color | Colour of the edge stripes and emblem. |
+| `table_color` | `Style.PAPER` | Color | Main colour of the table top. |
+| `accent_color` | `Style.PURPLE` | Color | Colour of the edge stripes and emblem. |
 | `backdrop_scene_path` | `"res://assets/environment/backdrop_default.tscn"` | file | Scene with lights, sky and scenery around the table. |
 | `music_id` | `&""` | id | Music track id (see Audio). Empty = default battle track. |
 
@@ -170,6 +171,8 @@ Turn, reposition, sudden death and reward rules. Lives in: `data/rules/default_r
 | `rounds_to_win` | `2` | 1 to 5 | Rounds needed to win the match (2 = best of 3). | default |
 | `turn_time` | `20.0` | 0.0 to 60.0 | Seconds a player has to act. 0 = no timer. | default |
 | `timeout_shot_power` | `0.15` | 0.0 to 1.0 | What happens when the timer runs out: the pen auto-fires a weak shot. | default |
+| `intro_time` | `1.2` | 0.0 to 5.0 | Pause before each round's first turn ("ROUND 1 - FIGHT!"). | default |
+| `round_end_delay` | `2.0` | 0.0 to 6.0 | Pause after a round is decided, before the next round or the results. | default |
 
 ### MatchRules: Reposition
 
@@ -188,6 +191,8 @@ Turn, reposition, sudden death and reward rules. Lives in: `data/rules/default_r
 | `settle_angular_speed` | `0.25` | 0.01 to 2.0 | Below this spin speed a pen counts as stopped. | default |
 | `settle_hold_time` | `0.35` | 0.05 to 1.5 | Everything must stay stopped this long before the turn ends. | default |
 | `max_resolve_time` | `8.0` | 2.0 to 20.0 | Hard cap on how long one shot may take to play out. | default |
+| `fall_wait_time` | `2.5` | 0.0 to 6.0 | After a pen goes over the edge, wait at most this long for it to finish falling. | default |
+| `max_unstick_passes` | `3` | 0 to 6 | How many times pens resting against each other may be nudged apart after one shot. | default |
 
 ### MatchRules: Sudden Death
 
@@ -224,8 +229,8 @@ Knockback and anti-stick, shared by all pens. Lives in: `data/physics/default_ph
 | `impact_speed_for_max` | `16.0` | 2.0 to 40.0 | Closing speed (units/s) that counts as a full-strength (1.0) impact. | default |
 | `min_impact_speed` | `0.8` | 0.0 to 5.0 | Impacts slower than this are ignored (no bonus, no feel event). | default |
 | `normal_vs_travel_blend` | `0.35` | 0.0 to 1.0 | 0 = victim flies along the attacker's travel direction, 1 = along the contact normal. | default |
-| `tip_hit_alignment` | `0.8` | 0.0 to 1.0 | How aligned (dot product) the attacker's nose must be with its travel to count as a tip hit. | default |
-| `upward_pop` | `1.2` | 0.0 to 6.0 | Small hop given to the victim on big hits, purely for drama. | default |
+| `tip_hit_alignment` | `0.8` | 0.0 to 1.0 | Spear hits only: how closely (dot product) a pen must travel along its own length to earn its tip_bonus. | default |
+| `upward_pop` | `1.2` | 0.0 to 6.0 | Small hop given to the victim on big hits, purely for drama. | `3.0` |
 | `max_pen_speed` | `34.0` | 5.0 to 80.0 | Cap on the speed any pen can reach after knockback. | default |
 
 ### PhysicsTuning: Anti-stick
@@ -243,6 +248,42 @@ Knockback and anti-stick, shared by all pens. Lives in: `data/physics/default_ph
 | `ring_out_on_center_exit` | `true` | on / off | true = a pen is out the moment its centre crosses the table edge (clear arcade rule). false = it must actually fall below the arena's fall height. | default |
 | `ring_out_push` | `3.0` | 0.0 to 10.0 | Outward shove given to a pen that crossed the edge so it always tumbles off. | default |
 
+### PhysicsTuning: Knockback Details
+
+| Field | Default | Range | What it does | Shipped |
+|---|---|---|---|---|
+| `knockback_soft_cap` | `13.0` | 0.0 to 40.0 | Diminishing returns on huge hits: the launch speed an average victim approaches but never passes. Lower = longer matches, higher = one-hit knockouts. 0 = no limit. Power, weight and sudden death raise or lower it per hit. | `6.5` |
+| `tip_zone` | `0.6` | 0.0 to 1.0 | Spear hits only: how close to its leading end the pen must connect (0 = anywhere in the front half, 1 = only the very point). | default |
+| `spin_per_speed` | `0.7` | 0.0 to 4.0 | Spin (radians/s) given to a victim per unit of closing speed on a fully off-centre hit. | default |
+| `attacker_spin_keep` | `0.4` | 0.0 to 1.0 | Fraction of its spin the attacker keeps after a hit (low = the flick is spent on the victim, high = keeps whirling). | default |
+| `max_spin` | `36.0` | 2.0 to 60.0 | Fastest any pen may spin (radians/s). | default |
+| `pop_threshold` | `0.5` | 0.0 to 1.0 | Impact strength above which the victim gets the upward hop. | default |
+| `hit_cooldown` | `0.12` | 0.02 to 0.5 | Seconds before the same two objects can trigger another impact. | default |
+| `prop_shove_bonus` | `0.6` | 0.0 to 3.0 | Extra shove a pushable prop gets when a pen hits it (fraction of the hit's momentum). | default |
+
+### PhysicsTuning: Glide
+
+| Field | Default | Range | What it does | Shipped |
+|---|---|---|---|---|
+| `stop_brake` | `0.8` | 0.0 to 10.0 | Constant drag (units/s^2) on top of each pen's linear_damp. Makes pens stop crisply instead of creeping. | default |
+| `spin_brake` | `2.0` | 0.0 to 20.0 | Same idea for spinning (radians/s^2). | default |
+| `prop_friction` | `0.1` | 0.0 to 1.0 | Table grip on loose props (0 = ice). Pens ignore this and use their own glide numbers. | default |
+| `prop_damp` | `2.0` | 0.1 to 8.0 | How quickly pushed props slide to a stop (higher = sooner). | default |
+
+### PhysicsTuning: Ring Out Details
+
+| Field | Default | Range | What it does | Shipped |
+|---|---|---|---|---|
+| `ring_out_tumble` | `6.0` | 0.0 to 20.0 | Tumbling speed (radians/s) given to a pen going over the edge. | default |
+| `ring_out_ghost_delay` | `0.6` | 0.1 to 3.0 | A pen that is out but still caught on the edge drops through after this many seconds. | default |
+
+### PhysicsTuning: Online Smoothing
+
+| Field | Default | Range | What it does | Shipped |
+|---|---|---|---|---|
+| `puppet_smoothing` | `22.0` | 1.0 to 60.0 | How tightly an online client's pens follow the host (higher = tighter but jerkier). | default |
+| `puppet_snap_distance` | `2.0` | 0.5 to 10.0 | Jumps longer than this teleport instead of sliding (e.g. repositioning). | default |
+
 ## FeelConfig
 
 How big hits feel. Never changes who wins. Lives in: `data/feel/default_feel.tres`.
@@ -253,10 +294,12 @@ How big hits feel. Never changes who wins. Lives in: `data/feel/default_feel.tre
 | Field | Default | Range | What it does | Shipped |
 |---|---|---|---|---|
 | `hitstop_enabled` | `true` | on / off | Master switch for the freeze on hit. | default |
-| `hitstop_min` | `0.03` | 0.0 to 0.3 | Freeze length at strength 0 and at strength 1 (seconds, real time). | default |
-| `hitstop_max` | `0.16` | 0.0 to 0.5 | Freeze length for the strongest hit (seconds). | default |
+| `hitstop_min` | `0.03` | 0.0 to 0.3 | Freeze length at strength 0 and at strength 1 (seconds, real time). | `0.03` |
+| `hitstop_max` | `0.16` | 0.0 to 0.5 | Freeze length for the strongest hit (seconds). | `0.17` |
 | `hitstop_time_scale` | `0.03` | 0.0 to 1.0 | Game speed during the freeze (0.02 = almost frozen). | default |
 | `hitstop_threshold` | `0.15` | 0.0 to 1.0 | Impacts weaker than this cause no freeze. | default |
+| `tip_hitstop_bonus` | `1.3` | 1.0 to 3.0 | Tip-first hits freeze this much longer than a normal hit of the same strength. | default |
+| `prop_hit_scale` | `0.45` | 0.0 to 1.0 | How much of the freeze, shake and camera punch a hit on an obstacle gets (pens = 1). | default |
 
 ### FeelConfig: Screen Shake
 
@@ -264,10 +307,15 @@ How big hits feel. Never changes who wins. Lives in: `data/feel/default_feel.tre
 |---|---|---|---|---|
 | `shake_enabled` | `true` | on / off | Master switch for screen shake. | default |
 | `shake_intensity` | `1.0` | 0.0 to 3.0 | Global multiplier (also exposed to players as an accessibility setting). | default |
-| `shake_max_offset` | `0.4` | 0.0 to 2.0 | Furthest the camera can shift. | default |
+| `shake_max_offset` | `0.4` | 0.0 to 2.0 | Furthest the camera can shift. | `0.42` |
 | `shake_max_roll_deg` | `3.5` | 0.0 to 15.0 | Furthest the camera can tilt, in degrees. | default |
 | `shake_decay` | `5.5` | 0.5 to 20.0 | How fast shake dies down (higher = shorter). | default |
 | `shake_frequency` | `28.0` | 5.0 to 60.0 | How fast it rattles. | default |
+| `shake_direction_bias` | `0.8` | 0.0 to 2.0 | How much the shake is pushed along the hit direction (0 = pure random jitter). | default |
+| `tip_shake_bonus` | `1.25` | 1.0 to 3.0 | Extra shake for tip-first hits. | default |
+| `launch_shake` | `0.25` | 0.0 to 1.0 | Shake at a full-power launch (0..1, same scale as impact strength). | default |
+| `ring_out_shake` | `1.0` | 0.0 to 1.0 | Shake when a pen goes over the edge. | default |
+| `floor_crash_shake` | `0.6` | 0.0 to 1.0 | Shake when the fallen pen crashes on the floor. | default |
 
 ### FeelConfig: Impact Frames
 
@@ -276,15 +324,19 @@ How big hits feel. Never changes who wins. Lives in: `data/feel/default_feel.tre
 | `impact_frames_enabled` | `true` | on / off | Master switch for the full-screen comic flash. | default |
 | `impact_frame_threshold` | `0.5` | 0.0 to 1.0 | Minimum strength for the full-screen comic flash. | default |
 | `impact_frame_duration` | `0.08` | 0.0 to 0.4 | How long the flash stays (seconds). | default |
-| `impact_frame_color_a` | `Color.WHITE` | Color | Light tone of the flash. | default |
-| `impact_frame_color_b` | `Color.BLACK` | Color | Dark tone of the flash. | default |
+| `impact_frame_tip_threshold` | `0.35` | 0.0 to 1.0 | Tip-first hits flash from this (usually lower) strength. | default |
+| `impact_frame_min_gap` | `0.4` | 0.1 to 2.0 | Minimum seconds between two flashes, so chains of hits never strobe (photosensitivity). | default |
+| `impact_frame_color_a` | `Style.PAPER` | Color | Light tone of the flash. | default |
+| `impact_frame_color_b` | `Style.INK` | Color | Dark tone of the flash. | default |
 
 ### FeelConfig: Camera
 
 | Field | Default | Range | What it does | Shipped |
 |---|---|---|---|---|
-| `fov_kick` | `9.0` | 0.0 to 30.0 | Field-of-view punch on impact, degrees at strength 1. | default |
+| `fov_kick` | `9.0` | 0.0 to 30.0 | Field-of-view punch on impact, degrees at strength 1. | `9.0` |
 | `fov_kick_recover` | `6.0` | 0.5 to 20.0 | How fast the zoom punch returns to normal (higher = faster). | default |
+| `launch_fov_kick` | `5.0` | 0.0 to 30.0 | Field-of-view punch of a full-power launch (degrees). | default |
+| `ring_out_fov_kick` | `-10.0` | -30.0 to 30.0 | Field-of-view punch on a ring-out (degrees; negative zooms in). | default |
 | `ko_slowmo_scale` | `0.22` | 0.05 to 1.0 | Slow motion when a pen goes over the edge. | default |
 | `ko_slowmo_duration` | `0.9` | 0.0 to 3.0 | How long the knock-out slow motion lasts (seconds). | default |
 
@@ -293,13 +345,30 @@ How big hits feel. Never changes who wins. Lives in: `data/feel/default_feel.tre
 | Field | Default | Range | What it does | Shipped |
 |---|---|---|---|---|
 | `popups_enabled` | `true` | on / off | Master switch for comic words. | default |
+| `popup_width_weak` | `0.35` | 0.1 to 1.0 | Widest a weak and a strong word (with its starburst) may get, as a share of screen width. | default |
+| `popup_width_strong` | `0.7` | 0.1 to 1.0 | (undocumented) | default |
 | `popup_words_weak` | `["TIK!", "TAP!", "CLACK!"]` | PackedStringArray | Comic words by strength tier (weak to strong). | default |
-| `popup_words_medium` | `["BAM!", "POW!", "WHAM!"]` | PackedStringArray | Words for medium hits. | default |
+| `popup_words_medium` | `["WHACK!", "SMACK!", "THWAP!", "BAM!"]` | PackedStringArray | Words for medium hits. | default |
 | `popup_words_strong` | `["KABOOM!", "SMAAASH!", "KRAK-OW!"]` | PackedStringArray | Words for the strongest hits. | default |
 | `popup_medium_threshold` | `0.35` | 0.0 to 1.0 | Hit strength where medium words begin. | default |
 | `popup_strong_threshold` | `0.7` | 0.0 to 1.0 | Hit strength where strong words begin. | default |
-| `particles_at_max` | `48` | 0 to 200 | Stars and splats at full strength. | default |
+| `popup_words_tip` | `["SHUNK!", "ZING!", "SKEWERED!"]` | PackedStringArray | Words for tip-first hits and for hits on obstacles. | default |
+| `popup_words_prop` | `["BONK!", "DONK!", "CLONK!"]` | PackedStringArray | (undocumented) | default |
+| `popup_min_strength` | `0.1` | 0.0 to 1.0 | Hits weaker than this show no word. | default |
+| `popup_min_gap` | `0.12` | 0.0 to 1.0 | Minimum seconds between two words. | default |
+| `popup_duration` | `0.6` | 0.2 to 2.0 | How long a word stays on screen (seconds). | default |
+| `popup_size_min` | `72` | 20 to 300 | Letter height of the weakest and strongest words (pixels on a 720 wide screen). | default |
+| `popup_size_max` | `128` | 20 to 300 | (undocumented) | default |
+| `ring_out_text` | `"RING OUT!"` | String | Text slammed across the screen when a pen goes over the edge. | default |
+| `particles_at_max` | `27` | 0 to 200 | Stars and splats at full strength. | default |
+| `particle_size` | `0.6` | 0.05 to 2.0 | Size of the biggest star/bolt/splat (world units, 1 = about 10 cm). | default |
+| `shock_ring_radius` | `2.6` | 0.0 to 8.0 | Radius the table shock ring reaches at strength 1 (world units). | default |
+| `shock_ring_duration` | `0.22` | 0.05 to 1.0 | (undocumented) | default |
+| `trail_duration` | `0.3` | 0.0 to 1.0 | Coloured streak behind a launched pen: how long it lingers (seconds) and how wide it is. | default |
+| `trail_width` | `0.14` | 0.0 to 1.0 | (undocumented) | default |
 | `speed_lines_enabled` | `true` | on / off | Speed lines on or off. | default |
+| `speed_lines_min_power` | `0.4` | 0.0 to 1.0 | Launches weaker than this pull show no full-screen speed lines. | default |
+| `speed_lines_duration` | `0.2` | 0.0 to 1.0 | (undocumented) | default |
 
 ### FeelConfig: Audio
 
@@ -308,6 +377,13 @@ How big hits feel. Never changes who wins. Lives in: `data/feel/default_feel.tre
 | `hit_pitch_weak` | `1.25` | 0.5 to 2.0 | Pitch range applied to hit sounds from weak to strong. | default |
 | `hit_pitch_strong` | `0.8` | 0.5 to 2.0 | Pitch of the strongest hits (lower = heavier). | default |
 | `pitch_jitter` | `0.06` | 0.0 to 0.5 | Random pitch variation so repeats do not sound identical. | default |
+| `hit_volume_weak_db` | `-12.0` | -40.0 to 0.0 | Volume of the weakest hit in decibels (the strongest plays at 0). | default |
+| `charge_pitch_min` | `0.8` | 0.5 to 3.0 | Pitch of the charging hum at no pull and at full pull. | default |
+| `charge_pitch_max` | `2.0` | 0.5 to 3.0 | (undocumented) | default |
+| `charge_spin_wobble` | `0.08` | 0.0 to 0.5 | Pitch wobble of the charging hum when the shot has full spin (0 = none). | default |
+| `charge_spin_wobble_rate` | `7.0` | 0.5 to 20.0 | Wobbles per second at full spin. | default |
+| `charge_ticks` | `10` | 0 to 40 | Number of ratchet clicks over a full pull. | default |
+| `sudden_death_music_pitch` | `1.12` | 1.0 to 1.5 | Music speed-up during sudden death (1 = none). | default |
 
 ### FeelConfig: Haptics
 
@@ -330,4 +406,13 @@ AI difficulty. Lives in: `data/bots/`.
 | `caution` | `0.7` | 0.0 to 1.0 | 0 = reckless (will fly off the table), 1 = always keeps a safe stopping distance. |
 | `think_time_min` | `0.7` | float | Seconds the bot pretends to think (ignored by the simulator). |
 | `think_time_max` | `1.6` | float | Longest pretend thinking time (seconds). |
+
+### BotProfile: Search
+
+| Field | Default | Range | What it does |
+|---|---|---|---|
+| `yaw_samples` | `21` | 5 to 91 | Aim directions considered per turn, fanned around the opponent. More = finds better shots, costs CPU. |
+| `spin_samples` | `3` | 1 to 9 | Spin amounts considered per direction. 1 = never spins, 3 = left/none/right, 5 = also half spins. |
+| `power_samples` | `6` | 2 to 12 | Pull amounts considered per direction. |
+| `good_shot_score` | `0.35` | 0.0 to 1.0 | With a shot scoring at least this, the bot always attacks. Below it, it may reposition if that helps. A likely ring-out scores about 1, a glancing tap about 0.2. |
 

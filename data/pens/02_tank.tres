@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://game/core/defs/pen_def.gd" id="1"]
 [ext_resource type="Script" path="res://game/core/defs/skin_def.gd" id="2"]
 [ext_resource type="Resource" path="res://data/skins/tank_hazard.tres" id="s0"]
-[ext_resource type="Resource" path="res://data/skins/tank_grape.tres" id="s1"]
+[ext_resource type="Resource" path="res://data/skins/tank_blueprint.tres" id="s1"]
 [ext_resource type="Resource" path="res://data/skins/tank_redline.tres" id="s2"]
 
 [resource]
@@ -11,20 +11,21 @@ script = ExtResource("1")
 id = &"tank"
 display_name = "Big Chonk"
 archetype = "Tank"
-description = "Slow to turn, impossible to bully. Let them bounce off you."
+description = "Slow to start, impossible to bully. Let them bounce off you."
 length = 1.4
 radius = 0.2
 mass = 2.4
-max_launch_speed = 14.0
-min_launch_speed = 4.5
-turn_arc_deg = 32.0
-power = 0.8
-resistance = 1.65
+max_launch_speed = 12.5
+min_launch_speed = 4.0
+flick_spin = 5.0
+spin_speed_cost = 0.3
+power = 0.75
+resistance = 1.4
 tip_bonus = 1.05
 recoil_keep = 0.5
 spin_on_hit = 0.8
 linear_damp = 1.9
-angular_damp = 3.0
+angular_damp = 1.0
 bounce = 0.2
 model_scene_path = "res://assets/pens/tank.tscn"
 default_skin = ExtResource("s0")

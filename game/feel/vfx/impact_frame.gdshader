@@ -25,7 +25,7 @@ void fragment() {
 	tone = mix(tone, 1.0 - tone, step(0.22, edge));
 	vec2 p = (UV - focus) * vec2(1.0, aspect);
 	float wedges = ink_wedges(p, line_count, 0.16, 0.95, seed);
-	tone = mix(tone, 0.0, wedges);
+	tone = mix(tone, 1.0 - tone, wedges); // always contrasts with what is behind it
 	tone = mix(tone, 1.0 - tone, invert);
 	COLOR = vec4(mix(color_dark.rgb, color_light.rgb, tone), 1.0);
 }

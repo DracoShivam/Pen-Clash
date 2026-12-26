@@ -113,8 +113,21 @@ func _load_folder(folder: String) -> Dictionary:
 		var res := ResourceLoader.load(path)
 		if res:
 			out[path] = res
+			for field_name in unknown_fields(FileAccess.get_file_as_string(path), res):
+				_warn(path, "%s is not a known field and is ignored (typo, or removed from the game)" % field_name)
 		else:
 			_error(path, "cannot be opened (broken file or missing script)")
+	return out
+
+
+## Values written in a .tres that its resource type does not have. Godot drops them silently.
+static func unknown_fields(tres_text: String, res: Resource) -> PackedStringArray:
+	var out: PackedStringArray = []
+	var body := tres_text.substr(maxi(tres_text.rfind("\n[resource]"), 0))
+	for found in RegEx.create_from_string("(?m)^(\\w+) = ").search_all(body):
+		var field_name := found.get_string(1)
+		if not field_name in res:
+			out.append(field_name)
 	return out
 
 

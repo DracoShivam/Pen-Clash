@@ -58,4 +58,4 @@ func _draw() -> void:
 		var points := PackedVector2Array([
 			Vector2(left + slant, top), Vector2(left + block - GAP + slant, top),
 			Vector2(left + block - GAP, bottom), Vector2(left, bottom)])
-		UiKit.draw_inked_polygon(self, points, color if on else Style.shade(Style.PURPLE, 0.5), 4.0)
+		UiKit.draw_inked_polygon(self, points, color if on else Style.shade(Style.PURPLE, 0.7), 4.0)

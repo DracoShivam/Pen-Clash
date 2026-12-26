@@ -8,10 +8,10 @@ const STATS := {
 	"WEIGHT": &"mass",
 	"POWER": &"power",
 	"TOUGH": &"resistance",
-	"HANDLING": &"turn_arc_deg",
+	"SPIN": &"flick_spin",
+	"REACH": &"length",
 	"BOUNCE": &"bounce",
 }
-const COLORS: Array[Color] = [Style.YELLOW, Style.ORANGE, Style.RED, Style.GREEN, Style.CYAN, Style.PINK]
 ## The weakest pen in a stat still shows this much, so no bar is empty.
 const MIN_BAR := 0.2
 

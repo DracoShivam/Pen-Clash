@@ -32,8 +32,8 @@ enum TableShape { RECT, ROUND }
 @export var obstacles: Array[ObstaclePlacement] = []
 
 @export_group("Look")
-@export var table_color: Color = Color("f4a259")
-@export var accent_color: Color = Color("2ec4b6")
+@export var table_color: Color = Style.PAPER
+@export var accent_color: Color = Style.PURPLE
 ## Scene with lights, sky and scenery around the table.
 @export_file("*.tscn") var backdrop_scene_path: String = "res://assets/environment/backdrop_default.tscn"
 ## Music track id (see Audio). Empty = default battle track.

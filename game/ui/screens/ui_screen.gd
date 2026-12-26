@@ -3,8 +3,6 @@ extends Control
 ## Base for every menu screen: theme, halftone backdrop, safe area, header row and a
 ## `body` column. Subclasses override _build() and, if needed, on_back().
 
-const HEADER_BUTTON := Vector2(84, 76)
-
 ## Text in the header. Empty = no header row.
 @export var title: String = ""
 @export var background_tint: Color = Style.PURPLE
@@ -46,6 +44,11 @@ func on_back() -> void:
 	App.goto_menu()
 
 
+## Override to put an extra button at the left of the header.
+func _make_header_button() -> PunkButton:
+	return null
+
+
 ## Changes the header text.
 func set_title(text: String) -> void:
 	title = text
@@ -83,9 +86,12 @@ func add_scroll_column(gap: int = 22) -> VBoxContainer:
 func _make_header() -> Control:
 	var row := HBoxContainer.new()
 	if show_back:
-		var back := PunkButton.create_icon(&"left", &"AccentButton", on_back)
+		var back := PunkButton.create_icon(&"left", &"GhostButton", on_back)
 		back.sound = &"back"
 		row.add_child(back)
+	var extra := _make_header_button()
+	if extra:
+		row.add_child(extra)
 	_title_label = UiKit.label(title.to_upper(), &"HeaderLabel")
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_label.clip_text = false

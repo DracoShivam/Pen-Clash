@@ -143,9 +143,7 @@ func _show_impact(info: ImpactInfo, is_pen_hit: bool) -> void:
 	if info.kind == &"land":
 		_stage.dust(info.position, info.strength)
 		return
-	var colors: Array[Color] = [Style.YELLOW, player_color, Style.PAPER]
-	if _tier(info.strength) == 2:
-		colors.append(Style.ORANGE)
+	var colors: Array[Color] = [player_color, Style.YELLOW, Style.PAPER]
 	_stage.impact_burst(info, colors)
 	var frame_threshold := feel.impact_frame_tip_threshold if info.is_tip_hit else feel.impact_frame_threshold
 	if is_pen_hit and info.strength >= frame_threshold:
@@ -166,7 +164,7 @@ func _popup(info: ImpactInfo, player_color: Color, is_pen_hit: bool) -> void:
 	if words.is_empty():
 		return
 	var burst: Color = [Style.PAPER, Style.YELLOW, Style.ORANGE][tier]
-	var burst_inner: Color = [Style.YELLOW, Style.PAPER, Style.YELLOW][tier]
+	var burst_inner: Color = Style.YELLOW if tier == 0 else Style.PAPER
 	var size := info.strength * (1.0 if is_pen_hit else feel.prop_hit_scale)
 	_stage.popup(words[randi() % words.size()], info.position, size, player_color, burst, burst_inner)
 

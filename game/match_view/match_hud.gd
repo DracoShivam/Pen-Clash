@@ -20,6 +20,8 @@ signal phone_passed
 ## Gap to the screen edges (on top of the phone's safe area).
 @export_range(0.0, 80.0, 1.0) var edge_margin: float = 22.0
 @export_range(200.0, 600.0, 1.0) var pull_area_height: float = 330.0
+## Height of the calm plate behind the controls.
+@export_range(100.0, 600.0, 1.0) var deck_height: float = 322.0
 ## Height of the banner band's centre, 0 = top, 1 = bottom.
 @export_range(0.0, 1.0, 0.01) var banner_height01: float = 0.225
 @export_group("Danger")
@@ -32,6 +34,7 @@ var _hotseat: bool = false
 ## Local seat in bot / online play, -1 when nobody local plays.
 var _local_seat: int = -1
 var _human_turn: bool = false
+var _pause_open: bool = false
 var _time: float = 0.0
 
 var _safe := Control.new()
@@ -40,6 +43,7 @@ var _badge := TurnBadge.new()
 var _rage := HudKit.label("", 30, Style.YELLOW)
 var _rage_box := PanelContainer.new()
 var _banner := MatchBanner.new()
+var _deck := ControlDeck.new()
 var _pull := PullHandle.new()
 var _move_button: Button
 var _pause_button: Button
@@ -80,6 +84,7 @@ func is_on_pull_handle(point: Vector2) -> bool:
 ## Shows the controls for the current input mode.
 func show_mode(mode: TurnInput.Mode) -> void:
 	_human_turn = mode != TurnInput.Mode.OFF
+	_deck.visible = _human_turn
 	_pull.visible = mode == TurnInput.Mode.AIM
 	_move_button.visible = mode == TurnInput.Mode.AIM
 	_move_bar.visible = mode == TurnInput.Mode.REPOSITION
@@ -93,8 +98,9 @@ func show_mode(mode: TurnInput.Mode) -> void:
 		_pop(_confirm_button)
 
 
-func show_pull(power01: float, held: bool) -> void:
+func show_pull(power01: float, spin: float, held: bool) -> void:
 	_pull.power01 = power01
+	_pull.spin = spin
 	_pull.held = held
 
 
@@ -105,12 +111,27 @@ func show_drop_allowed(allowed: bool) -> void:
 
 
 func show_pause() -> void:
+	_pause_open = true
 	_overlay.open()
 	_overlay.add_title("PAUSED", Style.PURPLE, 84)
-	_overlay.add_button("RESUME", Style.YELLOW, func() -> void:
-		_overlay.close()
-		resume_pressed.emit())
-	_overlay.add_button("QUIT", Style.PINK, quit_pressed.emit)
+	_overlay.add_button("RESUME", Style.YELLOW, close_pause)
+	_overlay.add_button("QUIT", Style.PAPER, quit_pressed.emit)
+
+
+## Closes the pause menu and lets the match continue.
+func close_pause() -> void:
+	_pause_open = false
+	_overlay.close()
+	resume_pressed.emit()
+
+
+func is_pause_open() -> bool:
+	return _pause_open
+
+
+## Is any full-screen panel (pause, pass the phone, result) up?
+func is_overlay_open() -> bool:
+	return _overlay.visible
 
 
 ## Hotseat cover so the next player can take the phone without the clock running.
@@ -125,13 +146,14 @@ func show_pass_phone(player_index: int) -> void:
 
 ## Final screen. coins < 0 hides the coin line.
 func show_match_result(winner_index: int, scores: PackedInt32Array, coins: int) -> void:
+	_pause_open = false
 	_overlay.open_burst(Style.player_color(winner_index) if winner_index >= 0 else Style.PURPLE)
-	_overlay.add_title(_match_title(winner_index), Style.YELLOW, 104)
+	_overlay.add_title(_match_title(winner_index), Style.PAPER, 104)
 	_overlay.add_line("%d - %d" % [scores[0], scores[1]], Style.PAPER, 150)
 	if coins >= 0:
-		_overlay.add_title("+%d COINS" % coins, Style.ORANGE, 48)
+		_overlay.add_title("+%d COINS" % coins, Style.YELLOW, 48)
 	_overlay.add_button("REMATCH", Style.YELLOW, rematch_pressed.emit)
-	_overlay.add_button("MENU", Style.PURPLE, quit_pressed.emit)
+	_overlay.add_button("MENU", Style.PURPLE_DEEP, quit_pressed.emit)
 
 
 func _process(delta: float) -> void:
@@ -153,6 +175,8 @@ func _build() -> void:
 	_safe.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_safe.theme = theme
 	_overlay.theme = theme
+	_deck.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_deck)
 	add_child(_safe)
 	_build_top_bar()
 	_build_bottom()
@@ -196,7 +220,7 @@ func _build_bottom() -> void:
 	_pull.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_pull.offset_top = -pull_area_height
 	_safe.add_child(_pull)
-	_move_button = HudKit.button("MOVE", Style.PURPLE, 38, Vector2(168, 104))
+	_move_button = HudKit.button("MOVE", Style.PAPER, 38, Vector2(168, 104))
 	_move_button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_move_button.offset_top = -124.0
 	_move_button.offset_bottom = -20.0
@@ -239,6 +263,8 @@ func _apply_safe_area() -> void:
 	_safe.offset_top = insets.y
 	_safe.offset_right = -insets.z
 	_safe.offset_bottom = -insets.w
+	_deck.anchor_top = 1.0
+	_deck.offset_top = -(insets.w + deck_height)
 
 
 func _player_name(player_index: int) -> String:

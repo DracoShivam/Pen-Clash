@@ -4,12 +4,15 @@ import json
 import re
 
 import pytest
+from sqlalchemy.exc import OperationalError
 
 from app.config import Settings
 from app.security import make_join_ticket, verify_join_ticket
 from app.services.remote_config import bucket
-from tests.conftest import ADMIN_TOKEN, CATALOG, Api, error_code
+from tests.conftest import ADMIN_TOKEN, CATALOG, error_code, room_match
 
+# openssl dgst -sha256 -hmac penfight-test-secret  over  match-0001|player-0001|0|1893456000
+TICKET_VECTOR = "1893456000.9783327beb83c74a52f192601fbcfb091b5ffd741dcca1012f8bd73667ff302a"
 ADMIN = {"X-Admin-Token": ADMIN_TOKEN}
 
 
@@ -38,7 +41,7 @@ def put_config(client, **body):
     return client.put("/admin/config", json={"expected_version": 0, **body}, headers=ADMIN)
 
 
-def test_remote_config_shape_and_versions(client, new_player, report):
+def test_remote_config_shape_and_versions(client):
     empty = client.get("/v1/config")
     assert empty.json() == {"rules": {}, "physics": {}, "feel": {}}
     assert empty.headers["x-config-version"] == "0"
@@ -51,8 +54,6 @@ def test_remote_config_shape_and_versions(client, new_player, report):
 
 
 def test_remote_config_changes_match_rewards(client, new_player, report):
-    from tests.conftest import room_match
-
     put_config(client, overrides={"rules": {"coins_win": 100}})
     match_id = room_match(new_player(), new_player())[0]["match_id"]
     assert report(match_id).json()["coins_awarded"] == [120, 25]
@@ -65,7 +66,9 @@ def test_remote_config_is_validated_and_admin_only(client):
         assert response.status_code == 401 and error_code(response) == "not_admin"
     assert error_code(put_config(client, overrides={"cheats": {}})) == "invalid_request"
     assert error_code(put_config(client, overrides={"rules": {"a": [1]}})) == "invalid_request"
-    assert error_code(put_config(client, overrides={"rules": {"coins_win": -1}})) == "invalid_reward"
+    assert (
+        error_code(put_config(client, overrides={"rules": {"coins_win": -1}})) == "invalid_reward"
+    )
     half = [{"name": "x", "variants": [{"name": "a", "weight": 50}]}]
     assert error_code(put_config(client, overrides={}, experiments=half)) == "invalid_experiment"
 
@@ -103,9 +106,10 @@ def test_request_ids_and_error_envelope(client):
     assert re.fullmatch("[0-9a-f]{32}", replaced.headers["x-request-id"])
     assert error_code(client.get("/nope")) == "not_found"
     assert error_code(client.delete("/healthz")) == "method_not_allowed"
-    assert "access-control-allow-origin" not in client.get(
-        "/healthz", headers={"Origin": "https://evil.example"}
-    ).headers
+    assert (
+        "access-control-allow-origin"
+        not in client.get("/healthz", headers={"Origin": "https://evil.example"}).headers
+    )
 
 
 def test_unexpected_errors_do_not_leak(client, new_player, monkeypatch):
@@ -114,6 +118,18 @@ def test_unexpected_errors_do_not_leak(client, new_player, monkeypatch):
     response = player.get("/v1/wallet")
     assert response.status_code == 500 and error_code(response) == "internal_error"
     assert "ZeroDivision" not in response.text and response.headers["x-request-id"]
+
+
+def test_database_trouble_is_retryable(client, new_player, monkeypatch):
+    player = new_player()
+
+    def deadlock(*_):
+        raise OperationalError("SELECT secret", {}, Exception("deadlock detected"))
+
+    monkeypatch.setattr("app.services.economy.wallet", deadlock)
+    response = player.get("/v1/wallet")
+    assert response.status_code == 503 and error_code(response) == "database_busy"
+    assert response.headers["retry-after"] == "1" and "secret" not in response.text
 
 
 def test_rate_limits(make_client, new_player):
@@ -170,6 +186,3 @@ def test_join_ticket_vector():
     assert not verify_join_ticket(*ok, now=1893456000)
     for bad in ("", ".", "abc", ticket[:-1] + "x", "1893456001." + ticket.split(".")[1]):
         assert not verify_join_ticket(ok[0], bad, *ok[2:], now=0)
-
-
-TICKET_VECTOR = "1893456000.9783327beb83c74a52f192601fbcfb091b5ffd741dcca1012f8bd73667ff302a"

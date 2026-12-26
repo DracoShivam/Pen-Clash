@@ -42,7 +42,9 @@ def current_player(
 ) -> Player:
     if credentials is None:
         raise ApiError(401, "not_authenticated", "Send Authorization: Bearer <access token>")
-    player = db.get(Player, read_access_token(container.settings.jwt_secret, credentials.credentials))
+    player = db.get(
+        Player, read_access_token(container.settings.jwt_secret, credentials.credentials)
+    )
     if player is None:
         raise ApiError(401, "invalid_token", "Access token is not valid")
     return player
@@ -64,7 +66,9 @@ IdempotencyKey = Annotated[
 async def signed_body(
     request: Request,
     container: ContainerDep,
-    x_signature: Annotated[str, Header(description="hex hmac_sha256(server secret, raw body)")] = "",
+    x_signature: Annotated[
+        str, Header(description="hex hmac_sha256(server secret, raw body)")
+    ] = "",
 ) -> bytes:
     """Raw body of a server-to-server call, after its signature has been checked."""
     body = await request.body()
@@ -74,8 +78,6 @@ async def signed_body(
     return body
 
 
-def require_admin(
-    container: ContainerDep, x_admin_token: Annotated[str, Header()] = ""
-) -> None:
+def require_admin(container: ContainerDep, x_admin_token: Annotated[str, Header()] = "") -> None:
     if not constant_time_equals(x_admin_token, container.settings.admin_token):
         raise ApiError(401, "not_admin", "A valid X-Admin-Token is required")

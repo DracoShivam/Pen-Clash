@@ -17,6 +17,8 @@ var game: MatchController
 ## Props that can be pushed around, in the same order on every device.
 var props: Array[RigidBody3D] = []
 
+var _banner: NetBanner
+
 
 static func create(p_net: Node, is_host: bool) -> MatchNetSync:
 	var sync: MatchNetSync = MatchNetHost.new() if is_host else MatchNetClient.new()
@@ -32,6 +34,19 @@ func _enter_tree() -> void:
 		var body := node as RigidBody3D
 		if body.collision_layer & PROP_LAYER and not body.freeze:
 			props.append(body)
+	if not Config.is_headless():
+		_banner = NetBanner.new()
+		add_child(_banner)
+
+
+func _process(_delta: float) -> void:
+	if _banner:
+		_banner.show_status(_status_text(), net.get_rtt_ms())
+
+
+## Override: what the player should know about the connection ("" = all good).
+func _status_text() -> String:
+	return ""
 
 
 func _settings() -> NetSettings:

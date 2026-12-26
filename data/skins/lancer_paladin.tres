@@ -6,9 +6,9 @@
 script = ExtResource("1")
 id = &"lancer_paladin"
 display_name = "Paladin"
-primary = Color(1, 0.968627, 0.901961, 1)
-secondary = Color(0.482353, 0.184314, 0.968627, 1)
-accent = Color(1, 0.882353, 0.301961, 1)
+primary = Color(0.968627, 0.92549, 0.831373, 1)
+secondary = Color(0.278431, 0.309804, 0.658824, 1)
+accent = Color(0.972549, 0.776471, 0.188235, 1)
 unlocked_by_default = false
 price_coins = 900
 price_gems = 0

@@ -3,6 +3,8 @@ extends PanelContainer
 ## One player's corner of the top bar: name, pen, round pips. Lights up on their turn.
 
 @export_range(0.0, 0.2, 0.005) var active_bob: float = 0.025
+## Height of the player-colour strip while it is not their turn.
+@export_range(0.0, 40.0, 1.0) var strip_height: float = 12.0
 @export_range(0.0, 20.0, 0.5) var active_bob_speed: float = 6.0
 
 var _color: Color = Style.PINK
@@ -49,9 +51,22 @@ func _process(delta: float) -> void:
 	scale = Vector2.ONE * (1.0 + sin(_time * active_bob_speed) * active_bob if _active else 0.94)
 
 
+## Waiting players keep a strip of their colour along the top of a dark card.
+func _draw() -> void:
+	if _active:
+		return
+	var top := float(Style.UI_OUTLINE)
+	var lean_top := Style.UI_SKEW * (size.y * 0.5 - top)
+	var lean_bottom := lean_top - Style.UI_SKEW * strip_height
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(top + lean_top, top), Vector2(size.x - top + lean_top, top),
+		Vector2(size.x - top + lean_bottom, top + strip_height), Vector2(top + lean_bottom, top + strip_height)]), _color)
+
+
 func _restyle() -> void:
-	var box := Style.box(_color if _active else Style.shade(_color, 0.35))
-	box.set_content_margin_all(12)
+	var box := Style.box(_color if _active else Style.PURPLE_DEEP)
+	box.set_content_margin_all(16)
 	if _active:
 		box.border_color = Style.YELLOW
 	add_theme_stylebox_override(&"panel", box)
+	queue_redraw()

@@ -19,6 +19,7 @@ func _build() -> void:
 	set_title("PICK A PEN")
 	App.draft_pens.clear()
 	_turn_sticker = Sticker.create("", Style.PINK, -2.0, 34)
+	_turn_sticker.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_turn_sticker.visible = App.draft_mode == App.MODE_HOTSEAT
 	body.add_child(_turn_sticker)
 	_card = PenCard.new()

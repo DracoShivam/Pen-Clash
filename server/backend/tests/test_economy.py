@@ -2,6 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 from app.models import LedgerEntry
 from app.services import economy
@@ -107,7 +108,7 @@ def test_the_same_event_cannot_be_paid_twice(client, new_player):
     player = new_player()
     with client.app.state.container.sessions() as db:
         economy.change_balance(db, player.id, "coins", 5, "match_reward", "m1")
-        with pytest.raises(Exception, match="UNIQUE"):
+        with pytest.raises(IntegrityError):
             economy.change_balance(db, player.id, "coins", 5, "match_reward", "m1")
 
 

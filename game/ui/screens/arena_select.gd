@@ -23,7 +23,9 @@ func _build() -> void:
 	body.add_child(_dots)
 	_bot_row = HBoxContainer.new()
 	if App.draft_mode == App.MODE_BOT:
-		body.add_child(Sticker.create("BOT LEVEL", Style.CYAN, -2.0, 30))
+		var heading := Sticker.create("BOT LEVEL", Style.PAPER, -2.0, 30)
+		heading.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		body.add_child(heading)
 		body.add_child(_bot_row)
 		_refresh_bots()
 	_action_row = HBoxContainer.new()
@@ -41,7 +43,7 @@ func _make_card() -> Control:
 	_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var column := VBoxContainer.new()
 	_card.add_child(column)
-	_name = UiKit.label("", &"TitleLabel", 64)
+	_name = UiKit.label("", &"TitleLabel", 64, Style.PAPER)
 	column.add_child(_name)
 	_map = MiniMap.new()
 	_map.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -98,8 +100,10 @@ func _make_main_button(arena: ArenaDef) -> PunkButton:
 
 func _refresh_bots() -> void:
 	UiKit.clear(_bot_row)
-	for bot: BotProfile in Catalog.bots:
-		var button := PunkButton.create(bot.display_name.to_upper(), &"AccentButton" if bot == _bot else &"GhostButton", _pick_bot.bind(bot), 36)
+	var easiest_first := Catalog.bots.duplicate()
+	easiest_first.sort_custom(func(a: BotProfile, b: BotProfile) -> bool: return a.aim_error_deg > b.aim_error_deg)
+	for bot: BotProfile in easiest_first:
+		var button := PunkButton.create(bot.display_name.to_upper(), &"EnergyButton" if bot == _bot else &"GhostButton", _pick_bot.bind(bot), 36)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.custom_minimum_size.y = 74
 		button.pop_delay = -1.0

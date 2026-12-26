@@ -5,7 +5,7 @@ extends Control
 const TOOTH_HEIGHT := 90.0
 const TOOTH_DEPTH := 70.0
 ## Slabs drawn back to front: each trails the previous one by LAG of the sweep.
-const COLORS: Array[Color] = [Style.YELLOW, Style.PINK, Style.INK]
+const COLORS: Array[Color] = [Style.YELLOW, Style.PAPER, Style.INK]
 const LAG := 0.14
 
 ## 0 = clear, 1 = fully covered, 2 = clear again.

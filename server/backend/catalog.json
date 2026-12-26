@@ -1,5 +1,5 @@
 {
-  "version": "6feec40d6bd3fe0a",
+  "version": "3301a79d0cb45de8",
   "pens": [
     {
       "id": "classic",
@@ -54,6 +54,14 @@
     {
       "id": "bouncer_bubblegum",
       "display_name": "Bubblegum",
+      "price_coins": 150,
+      "price_gems": 0,
+      "unlocked_by_default": false,
+      "rarity": "Common"
+    },
+    {
+      "id": "bouncer_highlighter",
+      "display_name": "High Voltage",
       "price_coins": 0,
       "price_gems": 0,
       "unlocked_by_default": true,
@@ -85,18 +93,18 @@
     },
     {
       "id": "classic_hotpink",
-      "display_name": "Hot Pink",
-      "price_coins": 0,
+      "display_name": "Raspberry Smash",
+      "price_coins": 150,
       "price_gems": 0,
-      "unlocked_by_default": true,
+      "unlocked_by_default": false,
       "rarity": "Common"
     },
     {
       "id": "classic_mint",
       "display_name": "Mint Condition",
-      "price_coins": 150,
+      "price_coins": 0,
       "price_gems": 0,
-      "unlocked_by_default": false,
+      "unlocked_by_default": true,
       "rarity": "Common"
     },
     {
@@ -124,6 +132,14 @@
       "rarity": "Common"
     },
     {
+      "id": "needle_deep_ink",
+      "display_name": "Deep Ink",
+      "price_coins": 0,
+      "price_gems": 40,
+      "unlocked_by_default": false,
+      "rarity": "Legendary"
+    },
+    {
       "id": "needle_ghost",
       "display_name": "Ghostwriter",
       "price_coins": 350,
@@ -140,19 +156,11 @@
       "rarity": "Common"
     },
     {
-      "id": "needle_ultraviolet",
-      "display_name": "Ultraviolet",
-      "price_coins": 0,
-      "price_gems": 40,
-      "unlocked_by_default": false,
-      "rarity": "Legendary"
-    },
-    {
       "id": "spinner_cyclone",
       "display_name": "Cyclone",
-      "price_coins": 0,
+      "price_coins": 150,
       "price_gems": 0,
-      "unlocked_by_default": true,
+      "unlocked_by_default": false,
       "rarity": "Common"
     },
     {
@@ -164,6 +172,14 @@
       "rarity": "Legendary"
     },
     {
+      "id": "spinner_siren",
+      "display_name": "Siren",
+      "price_coins": 0,
+      "price_gems": 0,
+      "unlocked_by_default": true,
+      "rarity": "Common"
+    },
+    {
       "id": "spinner_sunburst",
       "display_name": "Sunburst",
       "price_coins": 400,
@@ -172,8 +188,8 @@
       "rarity": "Rare"
     },
     {
-      "id": "tank_grape",
-      "display_name": "Grape Crush",
+      "id": "tank_blueprint",
+      "display_name": "Blueprint",
       "price_coins": 250,
       "price_gems": 0,
       "unlocked_by_default": false,

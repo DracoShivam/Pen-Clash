@@ -20,7 +20,7 @@ func _build() -> void:
 	_grid.add_theme_constant_override(&"h_separation", 18)
 	_grid.add_theme_constant_override(&"v_separation", 18)
 	body.add_child(_grid)
-	body.add_child(PunkButton.create("GET MORE IN THE SHOP", &"BuyButton", App.goto.bind(SHOP), 42))
+	body.add_child(PunkButton.create("GET MORE IN THE SHOP", &"", App.goto.bind(SHOP), 42))
 	_refresh()
 
 
@@ -29,7 +29,8 @@ func _refresh() -> void:
 	UiKit.clear(_grid)
 	for pen: PenDef in Catalog.pens:
 		var owned: bool = SaveGame.owns(pen.id)
-		var tile := PunkButton.create("", &"EnergyButton" if pen == _pen else &"", _on_pen_tapped.bind(pen))
+		var look := &"EnergyButton" if pen == _pen else (&"" if owned else &"GhostButton")
+		var tile := PunkButton.create("", look, _on_pen_tapped.bind(pen))
 		tile.custom_minimum_size.y = 130
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tile.pop_delay = -1.0

@@ -4,24 +4,23 @@ extends Node
 ## player whose turn it is. Knows nothing about cameras or HUD drawing: it keeps the
 ## current aim in plain variables and announces decisions through signals.
 ##
-## Touch: drag anywhere = aim, drag the pull handle down = charge, let go = fire.
-## Keys:  A/D or left/right aim, W/S or up/down tilt camera, hold Space charge,
-##        R reposition, Enter confirm, Backspace cancel.
+## Touch: drag anywhere = orbit around the pen (camera direction = flick direction),
+##        drag the pull handle down = power, sideways = spin, let go = flick.
+## Keys:  A/D or left/right orbit, W/S or up/down tilt camera, Q/E spin, hold Space to
+##        charge, R reposition, Enter confirm, Backspace cancel.
 
 enum Mode { OFF, AIM, REPOSITION }
 
 ## The player let go of the bow with enough power.
-signal fire_requested(yaw: float, power01: float)
+signal fire_requested(yaw: float, power01: float, spin: float)
 signal reposition_requested(position: Vector3)
 signal mode_changed(mode: Mode)
 ## Vertical drag, as a change of camera height in 0..1 units.
 signal camera_height_dragged(delta01: float)
 
 @export_group("Aim")
-## Degrees of swing per pixel dragged sideways (720 px wide screen).
-@export_range(0.02, 1.0, 0.01) var yaw_degrees_per_pixel: float = 0.22
-## Same, for sideways movement of the thumb that is pulling (fine correction).
-@export_range(0.0, 1.0, 0.01) var pulling_yaw_degrees_per_pixel: float = 0.07
+## Degrees of orbit per pixel dragged sideways (720 px wide screen).
+@export_range(0.02, 1.0, 0.01) var yaw_degrees_per_pixel: float = 0.28
 ## Camera height change per pixel dragged up or down.
 @export_range(0.0, 0.02, 0.0005) var height_per_pixel: float = 0.0022
 
@@ -30,6 +29,10 @@ signal camera_height_dragged(delta01: float)
 @export_range(60.0, 600.0, 5.0) var pull_distance: float = 210.0
 ## Shape of the pull. 1 = even, above 1 = fine control at low power, below 1 = quick to charge.
 @export_range(0.3, 3.0, 0.05) var pull_curve: float = 1.2
+## Sideways pixels from where the pull began that still count as "no spin".
+@export_range(0.0, 150.0, 1.0) var spin_dead_zone: float = 32.0
+## Sideways pixels beyond the dead zone for full spin.
+@export_range(20.0, 400.0, 5.0) var spin_distance: float = 130.0
 ## Letting go below this pull cancels the shot.
 @export_range(0.0, 0.5, 0.01) var min_fire_power: float = 0.08
 ## Seconds for the bow to snap back after a cancel.
@@ -40,8 +43,10 @@ signal camera_height_dragged(delta01: float)
 @export_range(0.0, 5.0, 0.1) var grab_radius: float = 1.6
 
 @export_group("Keyboard (desktop testing)")
-@export_range(10.0, 360.0, 5.0) var key_yaw_degrees_per_second: float = 75.0
+@export_range(10.0, 360.0, 5.0) var key_yaw_degrees_per_second: float = 100.0
 @export_range(0.1, 3.0, 0.05) var key_height_per_second: float = 0.9
+## Spin change per second while holding Q or E.
+@export_range(0.1, 5.0, 0.05) var key_spin_per_second: float = 1.6
 ## Seconds of holding Space for full power.
 @export_range(0.1, 5.0, 0.05) var key_charge_time: float = 1.1
 
@@ -49,8 +54,10 @@ const NO_FINGER := -1
 
 var mode: Mode = Mode.OFF
 var player_index: int = 0
-## Aimed world yaw in radians, always inside the allowed arc.
+## Flick direction as a world yaw in radians. The pen itself does not turn.
 var aim_yaw: float = 0.0
+## -1..1. Positive = flicked nearer the end on the player's right, spins counter-clockwise.
+var spin: float = 0.0
 ## Shaped pull amount 0..1.
 var power01: float = 0.0
 ## Set by the match view: is this screen point on the pull handle?
@@ -62,7 +69,7 @@ var _match: MatchController
 var _ghost: RepositionGhost
 var _aim_finger: int = NO_FINGER
 var _pull_finger: int = NO_FINGER
-var _pull_start_y: float = 0.0
+var _pull_start: Vector2 = Vector2.ZERO
 var _key_charging: bool = false
 var _grab_offset: Vector3 = Vector3.ZERO
 var _snap_tween: Tween
@@ -95,8 +102,8 @@ func is_pulling() -> bool:
 func start_reposition() -> bool:
 	if mode != Mode.AIM or not _match.can_reposition(player_index):
 		return false
-	_reset_aim()
-	_ghost.open(_match.get_pen(player_index))
+	_release_fingers()
+	_ghost.open(_match.get_pen(player_index), _match.get_pen(_match.get_opponent_index(player_index)))
 	_set_mode(Mode.REPOSITION)
 	_validate_ghost()
 	return true
@@ -152,7 +159,7 @@ func _finger_down(index: int, position: Vector2) -> void:
 			_move_ghost(hit)
 	elif _pull_finger == NO_FINGER and is_on_pull_handle.call(position):
 		_pull_finger = index
-		_pull_start_y = position.y
+		_pull_start = position
 		_stop_snap()
 		Events.ui_sound.emit(&"tick")
 	elif _aim_finger == NO_FINGER:
@@ -164,8 +171,7 @@ func _finger_moved(index: int, position: Vector2, relative: Vector2) -> void:
 		if index == _aim_finger:
 			_move_ghost(screen_to_table.call(position))
 	elif index == _pull_finger:
-		_set_pull((position.y - _pull_start_y) / pull_distance)
-		_swing(-relative.x * pulling_yaw_degrees_per_pixel)
+		_set_pull(position - _pull_start)
 	elif index == _aim_finger:
 		_swing(-relative.x * yaw_degrees_per_pixel)
 		camera_height_dragged.emit(relative.y * height_per_pixel)
@@ -204,6 +210,10 @@ func _poll_keys(delta: float) -> void:
 	var lift := _key_axis(KEY_S, KEY_DOWN, KEY_W, KEY_UP)
 	if lift != 0.0:
 		camera_height_dragged.emit(lift * key_height_per_second * delta)
+	var twist := _key_axis(KEY_Q, KEY_Q, KEY_E, KEY_E)
+	if twist != 0.0:
+		spin = clampf(spin + twist * key_spin_per_second * delta, -1.0, 1.0)
+		_announce_aim()
 	if _key_charging:
 		if Input.is_physical_key_pressed(KEY_SPACE):
 			power01 = minf(power01 + delta / key_charge_time, 1.0)
@@ -219,22 +229,25 @@ static func _key_axis(minus_a: Key, minus_b: Key, plus_a: Key, plus_b: Key) -> f
 	return float(plus) - float(minus)
 
 
-## Swings the aim by degrees (positive = left), staying inside the allowed arc.
+## Orbits the flick direction by degrees (positive = left). Any direction is allowed.
 func _swing(degrees: float) -> void:
-	aim_yaw = _match.clamp_aim_yaw(player_index, aim_yaw + deg_to_rad(degrees))
+	aim_yaw = wrapf(aim_yaw + deg_to_rad(degrees), -PI, PI)
 	_announce_aim()
 
 
-func _set_pull(raw: float) -> void:
-	power01 = pow(clampf(raw, 0.0, 1.0), pull_curve)
+## Down = power, sideways = spin.
+func _set_pull(drag: Vector2) -> void:
+	power01 = pow(clampf(drag.y / pull_distance, 0.0, 1.0), pull_curve)
+	spin = signf(drag.x) * clampf((absf(drag.x) - spin_dead_zone) / spin_distance, 0.0, 1.0)
 	_announce_aim()
 
 
 func _release_bow(canceled: bool) -> void:
 	if not canceled and power01 >= min_fire_power:
-		fire_requested.emit(aim_yaw, power01)
+		fire_requested.emit(aim_yaw, power01, spin)
 		return
 	_stop_snap()
+	spin = 0.0
 	_snap_tween = create_tween()
 	_snap_tween.tween_method(func(p: float) -> void:
 		power01 = p
@@ -248,12 +261,14 @@ func _stop_snap() -> void:
 
 
 func _announce_aim() -> void:
-	Events.aim_changed.emit(player_index, aim_yaw, power01)
+	Events.aim_changed.emit(player_index, aim_yaw, power01, spin)
 
 
+## Every turn starts looking from the player's pen towards the opponent.
 func _reset_aim() -> void:
 	_release_fingers()
-	aim_yaw = _match.get_turn_base_yaw(player_index)
+	var opponent := _match.get_pen(_match.get_opponent_index(player_index))
+	aim_yaw = FlickMath.yaw_towards(_match.get_pen(player_index).global_position, opponent.global_position)
 	_announce_aim()
 
 
@@ -263,6 +278,7 @@ func _release_fingers() -> void:
 	_pull_finger = NO_FINGER
 	_key_charging = false
 	power01 = 0.0
+	spin = 0.0
 
 
 func _set_mode(new_mode: Mode) -> void:

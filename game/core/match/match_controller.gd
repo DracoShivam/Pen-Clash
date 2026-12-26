@@ -40,13 +40,13 @@ var current_player: int = 0
 var turn_time_left: float = 0.0
 var authoritative: bool = true
 
-var _base_yaws: PackedFloat64Array = [0.0, 0.0]
 var _attacks_since_reposition: PackedInt32Array = [0, 0]
 ## Physics tick each pen went out on, -1 while it is on the table.
 var _out_ticks: PackedInt64Array = [-1, -1]
 var _has_fallen: Array[bool] = [false, false]
-## Where the current player is pointing; used if their time runs out.
+## What the current player is aiming; fired for them if their time runs out.
 var _live_aim_yaw: float = 0.0
+var _live_aim_spin: float = 0.0
 var _phase_time: float = 0.0
 var _settled_time: float = 0.0
 var _out_time: float = 0.0
@@ -121,7 +121,6 @@ func _create_controller(kind: StringName) -> PlayerController:
 # --- Public API -----------------------------------------------------------------
 
 ## Entry point for every controller. Returns false (and does nothing) if illegal.
-## An attack aimed outside the turn arc is clamped into it, not rejected.
 func submit_command(cmd: TurnCommand) -> bool:
 	if not authoritative:
 		# The host decides; it answers through apply_sync_state().
@@ -152,14 +151,20 @@ func can_reposition(player_index: int) -> bool:
 	return TurnRules.can_reposition(rules, _attacks_since_reposition[player_index])
 
 
-## Yaw the pen had when its turn began: the centre of the allowed aim arc.
+## Deprecated: there is no aim arc any more. Same as the pen's current facing.
 func get_turn_base_yaw(player_index: int) -> float:
-	return _base_yaws[player_index]
+	return pens[player_index].get_yaw()
 
 
-## Clamp a wanted yaw into the player's allowed arc.
-func clamp_aim_yaw(player_index: int, wanted_yaw: float) -> float:
-	return TurnRules.clamp_yaw(_base_yaws[player_index], wanted_yaw, pens[player_index].def.turn_arc_deg)
+## Deprecated: a flick may go in any direction. Returns the yaw wrapped to -PI..PI.
+func clamp_aim_yaw(_player_index: int, wanted_yaw: float) -> float:
+	return wrapf(wanted_yaw, -PI, PI)
+
+
+## Yaw (radians) of a flick from this player's pen straight at the opponent's.
+func get_yaw_to_opponent(player_index: int) -> float:
+	var to_foe := pens[get_opponent_index(player_index)].global_position - pens[player_index].global_position
+	return atan2(-to_foe.x, -to_foe.z)
 
 
 func get_pen(player_index: int) -> PenBody:
@@ -223,16 +228,14 @@ func _start_round() -> void:
 func _reset_table() -> void:
 	arena.reset_props()
 	for i in pens.size():
-		var spawn_yaw := arena.get_spawn_yaw(i)
-		pens[i].place(arena.get_spawn_position(i), spawn_yaw)
-		_base_yaws[i] = spawn_yaw
+		pens[i].place(arena.get_spawn_position(i), arena.get_spawn_yaw(i))
 
 
 func _begin_turn(player_index: int) -> void:
 	turn_number += 1
 	current_player = player_index
-	_base_yaws[player_index] = pens[player_index].get_yaw()
-	_live_aim_yaw = _base_yaws[player_index]
+	_live_aim_yaw = get_yaw_to_opponent(player_index)
+	_live_aim_spin = 0.0
 	turn_time_left = rules.turn_time
 	_set_phase(Phase.AIMING)
 	Events.turn_started.emit(player_index, turn_number)
@@ -248,7 +251,7 @@ func _tick_aiming(delta: float) -> void:
 	turn_time_left = maxf(turn_time_left - delta, 0.0)
 	if turn_time_left == 0.0:
 		turn_timed_out.emit(current_player)
-		_execute(TurnCommand.attack(current_player, _live_aim_yaw, rules.timeout_shot_power))
+		_execute(TurnCommand.attack(current_player, _live_aim_yaw, rules.timeout_shot_power, _live_aim_spin))
 
 
 ## Applies an already validated command.
@@ -261,12 +264,12 @@ func _execute(cmd: TurnCommand) -> void:
 
 
 func _execute_attack(cmd: TurnCommand) -> void:
-	cmd.yaw = clamp_aim_yaw(current_player, cmd.yaw)
+	cmd.yaw = wrapf(cmd.yaw, -PI, PI)
 	_attacks_since_reposition[current_player] += 1
 	_unstick_passes = 0
 	_begin_settling()
 	_set_phase(Phase.RESOLVING)
-	pens[current_player].launch(cmd.yaw, cmd.power01, rage_multiplier())
+	pens[current_player].launch(cmd.yaw, cmd.power01, rage_multiplier(), cmd.spin)
 	Events.pen_launched.emit(current_player, cmd.power01)
 	command_executed.emit(cmd)
 
@@ -372,9 +375,10 @@ func _on_pen_fell(pen: PenBody) -> void:
 	_has_fallen[pen.player_index] = true
 
 
-func _on_aim_changed(player_index: int, yaw: float, _power01: float) -> void:
-	if phase == Phase.AIMING and player_index == current_player and is_finite(yaw):
+func _on_aim_changed(player_index: int, yaw: float, _power01: float, spin: float) -> void:
+	if phase == Phase.AIMING and player_index == current_player and is_finite(yaw) and is_finite(spin):
 		_live_aim_yaw = yaw
+		_live_aim_spin = spin
 
 
 # --- Network mirror ---------------------------------------------------------------
@@ -387,7 +391,7 @@ func _on_aim_changed(player_index: int, yaw: float, _power01: float) -> void:
 func get_sync_state() -> Dictionary:
 	return {
 		"phase": int(phase), "round": round_index, "turn": turn_number, "player": current_player,
-		"time": turn_time_left, "scores": Array(scores), "yaws": Array(_base_yaws),
+		"time": turn_time_left, "scores": Array(scores),
 		"attacks": Array(_attacks_since_reposition),
 	}
 
@@ -407,7 +411,6 @@ func apply_sync_state(state: Dictionary) -> void:
 	current_player = new_player
 	turn_time_left = float(state.get("time", turn_time_left))
 	scores = PackedInt32Array(state.get("scores", scores))
-	_base_yaws = PackedFloat64Array(state.get("yaws", _base_yaws))
 	_attacks_since_reposition = PackedInt32Array(state.get("attacks", _attacks_since_reposition))
 
 	if new_phase != phase or not same_turn:

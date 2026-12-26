@@ -4,24 +4,32 @@ extends RefCounted
 ## UI, VFX, models and shaders all pull colours and proportions from here so the
 ## whole game reads as one design. Change a value here and everything follows.
 
-# --- Palette ---------------------------------------------------------------------
-## Outlines, shadows, text. Never use pure black or grey.
-const INK := Color("14121f")
-## Light surfaces and text on dark.
-const PAPER := Color("fff7e6")
-## Player 1, primary brand colour.
-const PINK := Color("ff3b6b")
-## Player 2.
-const CYAN := Color("2ec4b6")
-## Energy, power, the active thing, highlights.
-const YELLOW := Color("ffe14d")
-## Backgrounds and depth.
-const PURPLE := Color("7b2ff7")
-const PURPLE_DEEP := Color("2a1a5e")
-## Warnings, coins, danger ramps towards RED.
-const ORANGE := Color("ff9f1c")
-const RED := Color("ff2e2e")
-const GREEN := Color("7ae582")
+# --- Palette: "pencil case" -------------------------------------------------------
+# Named after the things in a school pencil case, tuned as an ink-on-paper print: warm
+# paper, warm ink, blue ballpoint ground, pencil yellow as the brand colour.
+# Token names are historic (PURPLE is ballpoint blue); the values are what counts.
+# Lightness (0 = black, 100 = white) is noted because the look must also read in greyscale.
+
+## Outlines, shadows, text. Warm aubergine black. Never pure black or grey. L 11.
+const INK := Color("211a26")
+## Light surfaces and text on dark: exercise-book paper. L 94.
+const PAPER := Color("f7ecd4")
+## Player 1: correction-pen raspberry. Always the DARKER of the two player colours. L 51.
+const PINK := Color("dd3765")
+## Player 2: eraser aqua. Always the LIGHTER of the two (colour-blind safe). L 77.
+const CYAN := Color("62cfc0")
+## Brand colour and energy: pencil yellow. L 82.
+const YELLOW := Color("f8c630")
+## Calm ground: ballpoint blue. L 37.
+const PURPLE := Color("474fa8")
+## Depth and shadows: ink-pad navy. L 19.
+const PURPLE_DEEP := Color("272b57")
+## Hazard stripes, coins, danger ramp towards RED. L 65.
+const ORANGE := Color("ee7f2d")
+## Only for "you are about to lose something". L 48.
+const RED := Color("d9301a")
+## Only for yes / legal / owned. L 72.
+const GREEN := Color("93bf4b")
 
 const PLAYER_COLORS: Array[Color] = [PINK, CYAN]
 const RARITY_COLORS: Array[Color] = [PAPER, CYAN, PURPLE, YELLOW]
@@ -37,6 +45,24 @@ const TILT_DEG := 3.0
 ## World-space ink outline width for models (outline shader `outline_width`).
 const WORLD_OUTLINE := 0.035
 
+# --- Hierarchy: outline weight (pixels at 720 wide) --------------------------------
+## The one hero of a screen: logo, turn banner, comic popup, main button.
+const OUTLINE_HERO := 10
+## Everything normal. Same value as UI_OUTLINE.
+const OUTLINE_NORMAL := UI_OUTLINE
+## Small parts inside a panel: stat chips, swatches, icons.
+const OUTLINE_SMALL := 4
+
+# --- Print texture (one halftone screen and one stripe angle for the whole game) ---
+## Distance between halftone dots in pixels at 720 wide: shading on models.
+const HALFTONE_FINE := 8.0
+## Distance between halftone dots in pixels at 720 wide: backgrounds and panels.
+const HALFTONE_COARSE := 24.0
+## Every halftone grid is rotated by this much, like a print screen.
+const HALFTONE_ANGLE_DEG := 45.0
+## Every decorative stripe leans the way UI_SKEW does: "/" at this angle from vertical.
+const STRIPE_ANGLE_DEG := 30.0
+
 # --- Motion ----------------------------------------------------------------------
 const POP_TIME := 0.22
 const POP_OVERSHOOT := 1.15
@@ -47,7 +73,7 @@ static func player_color(player_index: int) -> Color:
 	return PLAYER_COLORS[clampi(player_index, 0, PLAYER_COLORS.size() - 1)]
 
 
-## Shadow tone of a colour: darker and pushed towards purple, never grey.
+## Shadow tone of a colour: darker and pushed towards navy ink, never grey.
 static func shade(c: Color, amount: float = 0.35) -> Color:
 	return c.lerp(PURPLE_DEEP, amount)
 
@@ -96,9 +122,16 @@ static func center_pivot(node: CanvasItem) -> void:
 		control.pivot_offset = control.size * 0.5
 
 
-## A random slightly-crooked angle in degrees for stickers, banners and popups.
+## A slightly-crooked angle in degrees for stickers, banners and popups.
+## Everything rises to the right, as if stuck on by the same hand.
 static func random_tilt(max_degrees: float = TILT_DEG) -> float:
-	return randf_range(-max_degrees, max_degrees)
+	return -randf_range(max_degrees * 0.35, max_degrees)
+
+
+## A colour printed thin on paper: keeps the hue but calms it down.
+## Use for big areas (table tops, large panels), so hot accents stay special.
+static func wash(c: Color, amount: float = 0.45) -> Color:
+	return c.lerp(PAPER, amount)
 
 
 ## Text colour that reads on top of a flat fill: INK on light fills, PAPER on dark ones.

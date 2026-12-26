@@ -46,6 +46,8 @@ func _font(path: String) -> Font:
 
 func _build_labels() -> void:
 	_theme.set_color("font_color", "Label", Style.PAPER)
+	# The body font has tall built-in leading; pull wrapped lines together.
+	_theme.set_constant("line_spacing", "Label", -8)
 	_label("HeaderLabel", SIZE_HEADER, Style.PAPER)
 	_label("TitleLabel", SIZE_TITLE, Style.YELLOW)
 	_label("StickerLabel", SIZE_STICKER, Style.INK)
@@ -75,6 +77,7 @@ func _build_buttons() -> void:
 	_button("GhostButton", Style.PURPLE_DEEP, Style.PAPER)
 	_button("EnergyButton", Style.YELLOW, Style.INK)
 	_button("BuyButton", Style.ORANGE, Style.INK)
+	_button("PaperButton", Style.PAPER, Style.INK)
 
 
 func _button(type: String, fill: Color, text: Color) -> void:
@@ -128,11 +131,11 @@ func _build_controls() -> void:
 	_theme.set_stylebox("fill", "ProgressBar", Style.box(Style.YELLOW, Style.UI_SKEW, Style.UI_OUTLINE, Vector2.ZERO))
 	_theme.set_font("font", "ProgressBar", _display)
 
-	var knob := _icon("<rect x='10' y='6' width='36' height='44' rx='4' fill='%s' stroke='%s' stroke-width='7' transform='skewX(-8) translate(4 0)'/>" % [_hex(Style.YELLOW), _hex(Style.INK)], KNOB, KNOB)
+	var knob := _icon("<rect x='10' y='6' width='36' height='44' rx='4' fill='%s' stroke='%s' stroke-width='7' transform='skewX(-8) translate(4 0)'/>" % [_hex(Style.PAPER), _hex(Style.INK)], KNOB, KNOB)
 	for slider: String in ["HSlider", "VSlider"]:
-		_theme.set_stylebox("slider", slider, _padded(Style.box(Style.PAPER, 0.0, 5, Vector2(4, 4)), SLIDER_HEIGHT, SLIDER_HEIGHT))
-		_theme.set_stylebox("grabber_area", slider, _padded(Style.box(Style.PINK, 0.0, 5, Vector2.ZERO), SLIDER_HEIGHT, SLIDER_HEIGHT))
-		_theme.set_stylebox("grabber_area_highlight", slider, _padded(Style.box(Style.PINK, 0.0, 5, Vector2.ZERO), SLIDER_HEIGHT, SLIDER_HEIGHT))
+		_theme.set_stylebox("slider", slider, _padded(Style.box(Style.PURPLE, 0.0, 5, Vector2(4, 4)), SLIDER_HEIGHT, SLIDER_HEIGHT))
+		_theme.set_stylebox("grabber_area", slider, _padded(Style.box(Style.YELLOW, 0.0, 5, Vector2.ZERO), SLIDER_HEIGHT, SLIDER_HEIGHT))
+		_theme.set_stylebox("grabber_area_highlight", slider, _padded(Style.box(Style.YELLOW, 0.0, 5, Vector2.ZERO), SLIDER_HEIGHT, SLIDER_HEIGHT))
 		for state: String in ["grabber", "grabber_highlight", "grabber_disabled"]:
 			_theme.set_icon(state, slider, knob)
 
@@ -173,7 +176,7 @@ func _build_dev_controls() -> void:
 	_theme.set_stylebox("panel", "PopupPanel", Style.box(Style.PURPLE_DEEP, 0.0))
 	_theme.set_stylebox("panel", "TooltipPanel", Style.box(Style.PAPER, 0.0, 4, Vector2(4, 4)))
 	_theme.set_color("font_color", "TooltipLabel", Style.INK)
-	_theme.set_stylebox("hover", "PopupMenu", Style.box(Style.PINK, 0.0, 4, Vector2.ZERO))
+	_theme.set_stylebox("hover", "PopupMenu", Style.box(Style.PURPLE, 0.0, 4, Vector2.ZERO))
 	_theme.set_font("font", "PopupMenu", _display)
 	_theme.set_font_size("font_size", "PopupMenu", 32)
 	_theme.set_color("font_color", "PopupMenu", Style.PAPER)
@@ -188,11 +191,11 @@ func _build_dev_controls() -> void:
 	for type: String in ["TabBar", "TabContainer"]:
 		_theme.set_font("font", type, _display)
 		_theme.set_font_size("font_size", type, 32)
-		_theme.set_stylebox("tab_selected", type, _padded(Style.box(Style.PINK, Style.UI_SKEW, Style.UI_OUTLINE, Vector2.ZERO), 20, 8))
+		_theme.set_stylebox("tab_selected", type, _padded(Style.box(Style.YELLOW, Style.UI_SKEW, Style.UI_OUTLINE, Vector2.ZERO), 20, 8))
 		for state: String in ["tab_unselected", "tab_hovered", "tab_disabled"]:
 			_theme.set_stylebox(state, type, _padded(Style.box(Style.PURPLE_DEEP, Style.UI_SKEW, Style.UI_OUTLINE, Vector2.ZERO), 20, 8))
 		_theme.set_stylebox("tab_focus", type, StyleBoxEmpty.new())
-		_theme.set_color("font_selected_color", type, Style.PAPER)
+		_theme.set_color("font_selected_color", type, Style.INK)
 		_theme.set_color("font_unselected_color", type, Style.shade(Style.PAPER))
 	_theme.set_stylebox("panel", "TabContainer", Style.box(Style.PURPLE_DEEP, 0.0))
 
@@ -206,7 +209,7 @@ func _build_dev_controls() -> void:
 func _check_box(on: bool) -> Texture2D:
 	var body := "<rect x='4' y='4' width='34' height='34' rx='4' fill='%s' stroke='%s' stroke-width='6'/>" % [_hex(Style.PAPER), _hex(Style.INK)]
 	if on:
-		body += "<path d='M10 20 L19 30 L36 6' fill='none' stroke='%s' stroke-width='8'/>" % _hex(Style.PINK)
+		body += "<path d='M10 20 L19 30 L36 6' fill='none' stroke='%s' stroke-width='8'/>" % _hex(Style.INK)
 	return _icon(body, 44, 44)
 
 

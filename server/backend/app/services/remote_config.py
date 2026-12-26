@@ -21,7 +21,9 @@ REWARD_KEYS = ("coins_win", "coins_loss", "coins_per_ring_out")
 
 def latest(db: Session) -> RemoteConfigVersion:
     row = db.scalar(select(RemoteConfigVersion).order_by(RemoteConfigVersion.version.desc()))
-    return row or RemoteConfigVersion(version=0, overrides={}, experiments=[], note="", created_at=0)
+    return row or RemoteConfigVersion(
+        version=0, overrides={}, experiments=[], note="", created_at=0
+    )
 
 
 def save(db: Session, update: RemoteConfigUpdate) -> RemoteConfigVersion:

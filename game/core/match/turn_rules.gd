@@ -4,18 +4,6 @@ extends RefCounted
 ## and the client, host and bot all agree on what is legal.
 
 
-## Keeps an aim inside the turn arc. `arc_deg` is how far the pen may swing left OR
-## right of `base_yaw`. Works across the -180/180 wrap; the result is in -PI..PI.
-static func clamp_yaw(base_yaw: float, wanted_yaw: float, arc_deg: float) -> float:
-	var arc := deg_to_rad(clampf(arc_deg, 0.0, 180.0))
-	return wrapf(base_yaw + clampf(angle_difference(base_yaw, wanted_yaw), -arc, arc), -PI, PI)
-
-
-## true if `yaw` is already inside the turn arc.
-static func is_yaw_in_arc(base_yaw: float, yaw: float, arc_deg: float) -> bool:
-	return absf(angle_difference(base_yaw, yaw)) <= deg_to_rad(clampf(arc_deg, 0.0, 180.0)) + 0.0001
-
-
 ## May a player reposition, given how many attacks they made since their last one?
 static func can_reposition(rules: MatchRules, attacks_since_reposition: int) -> bool:
 	return rules.reposition_enabled and attacks_since_reposition >= rules.attacks_between_repositions
@@ -32,7 +20,7 @@ static func validate(cmd: TurnCommand, rules: MatchRules, is_aiming: bool, curre
 		return "It is not your turn"
 	match cmd.type:
 		TurnCommand.Type.ATTACK:
-			if not is_finite(cmd.yaw) or not is_finite(cmd.power01):
+			if not is_finite(cmd.yaw) or not is_finite(cmd.power01) or not is_finite(cmd.spin):
 				return "Invalid aim"
 		TurnCommand.Type.REPOSITION:
 			if not cmd.position.is_finite():

@@ -91,7 +91,7 @@ func dust(world: Vector3, amount: float) -> void:
 	if count > 0:
 		var burst: StickerBurst = _take(&"dust", _dusts)
 		burst.fire(world + Vector3.UP * 0.1, Vector3.UP, 80.0, count, Config.feel.particle_size * 1.3, 6.0 * amount,
-			[Style.PAPER, Style.PAPER, Style.PURPLE])
+			[Style.PAPER])
 
 
 func popup(word: String, world: Vector3, strength: float, word_color: Color, burst: Color, burst_inner: Color) -> void:

@@ -43,9 +43,7 @@ def join_room(
 
 
 @router.post("/rooms/{code}/leave", status_code=204)
-def leave_room(
-    code: RoomCode, player: PlayerDep, container: ContainerDep, db: SessionDep
-) -> None:
+def leave_room(code: RoomCode, player: PlayerDep, container: ContainerDep, db: SessionDep) -> None:
     container.matchmaker.leave_room(db, player.id, code)
 
 

@@ -1,28 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <!-- Pen Fight app icon, INK PUNK style: two crossed pens over a starburst. -->
-  <rect width="256" height="256" rx="44" fill="#7b2ff7"/>
-  <g fill="#2a1a5e" opacity="0.55">
+  <rect width="256" height="256" rx="44" fill="#474fa8"/>
+  <g fill="#272b57" opacity="0.55">
     <circle cx="28" cy="30" r="9"/><circle cx="72" cy="30" r="8"/><circle cx="116" cy="30" r="7"/><circle cx="160" cy="30" r="6"/><circle cx="204" cy="30" r="5"/>
     <circle cx="50" cy="66" r="8"/><circle cx="94" cy="66" r="7"/><circle cx="138" cy="66" r="6"/><circle cx="182" cy="66" r="5"/>
     <circle cx="28" cy="102" r="7"/><circle cx="72" cy="102" r="6"/><circle cx="50" cy="138" r="6"/><circle cx="28" cy="174" r="5"/>
   </g>
-  <polygon fill="#ffe14d" stroke="#14121f" stroke-width="9" stroke-linejoin="round"
+  <polygon fill="#f8c630" stroke="#211a26" stroke-width="9" stroke-linejoin="round"
     points="128,22 150,74 200,44 184,100 240,112 192,142 226,190 170,182 160,238 128,192 96,238 86,182 30,190 64,142 16,112 72,100 56,44 106,74"/>
-  <!-- cyan pen -->
+  <!-- P2 aqua pen -->
   <g transform="rotate(-42 128 132)">
-    <rect x="113" y="50" width="30" height="130" rx="8" fill="#2ec4b6" stroke="#14121f" stroke-width="9"/>
-    <rect x="113" y="50" width="30" height="34" rx="8" fill="#fff7e6" stroke="#14121f" stroke-width="9"/>
-    <polygon points="113,180 143,180 128,222" fill="#fff7e6" stroke="#14121f" stroke-width="9" stroke-linejoin="round"/>
-    <polygon points="122,205 134,205 128,222" fill="#14121f"/>
+    <rect x="113" y="50" width="30" height="130" rx="8" fill="#62cfc0" stroke="#211a26" stroke-width="9"/>
+    <rect x="113" y="50" width="30" height="34" rx="8" fill="#f7ecd4" stroke="#211a26" stroke-width="9"/>
+    <polygon points="113,180 143,180 128,222" fill="#f7ecd4" stroke="#211a26" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="122,205 134,205 128,222" fill="#211a26"/>
   </g>
-  <!-- pink pen -->
+  <!-- P1 raspberry pen -->
   <g transform="rotate(42 128 132)">
-    <rect x="113" y="50" width="30" height="130" rx="8" fill="#ff3b6b" stroke="#14121f" stroke-width="9"/>
-    <rect x="113" y="50" width="30" height="34" rx="8" fill="#fff7e6" stroke="#14121f" stroke-width="9"/>
-    <polygon points="113,180 143,180 128,222" fill="#fff7e6" stroke="#14121f" stroke-width="9" stroke-linejoin="round"/>
-    <polygon points="122,205 134,205 128,222" fill="#14121f"/>
+    <rect x="113" y="50" width="30" height="130" rx="8" fill="#dd3765" stroke="#211a26" stroke-width="9"/>
+    <rect x="113" y="50" width="30" height="34" rx="8" fill="#f7ecd4" stroke="#211a26" stroke-width="9"/>
+    <polygon points="113,180 143,180 128,222" fill="#f7ecd4" stroke="#211a26" stroke-width="9" stroke-linejoin="round"/>
+    <polygon points="122,205 134,205 128,222" fill="#211a26"/>
   </g>
   <!-- clash spark -->
-  <polygon fill="#fff7e6" stroke="#14121f" stroke-width="7" stroke-linejoin="round"
+  <polygon fill="#f7ecd4" stroke="#211a26" stroke-width="7" stroke-linejoin="round"
     points="128,96 137,120 162,124 141,138 148,163 128,148 108,163 115,138 94,124 119,120"/>
 </svg>

@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://assets/materials/toon_model.gd" id="look"]
+[ext_resource type="Script" path="res://assets/materials/palette_material.gd" id="paint"]
 [ext_resource type="Shader" path="res://assets/shaders/floor.gdshader" id="floor"]
 [ext_resource type="Shader" path="res://assets/shaders/sky_shelf.gdshader" id="sky"]
 [ext_resource type="Shader" path="res://assets/shaders/toon.gdshader" id="toon"]
@@ -18,6 +19,8 @@
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("sky")
+script = ExtResource("paint")
+palette = Dictionary[StringName, String]({&"deep": "PURPLE_DEEP", &"bright": "PURPLE", &"ink": "INK", &"player_1": "PINK", &"player_2": "CYAN"})
 
 [sub_resource type="Sky" id="sky"]
 sky_material = SubResource("sky_mat")
@@ -27,13 +30,13 @@ radiance_size = 0
 [sub_resource type="Environment" id="env"]
 background_mode = 2
 sky = SubResource("sky")
-ambient_light_source = 2
-ambient_light_color = Color(0.4824, 0.1843, 0.9686, 1)
-ambient_light_energy = 0.6
+ambient_light_source = 1
 reflected_light_source = 1
 
 [sub_resource type="ShaderMaterial" id="floor_mat"]
 shader = ExtResource("floor")
+script = ExtResource("paint")
+palette = Dictionary[StringName, String]({&"tone_a": "PURPLE_DEEP", &"tone_b": "PURPLE"})
 
 [sub_resource type="PlaneMesh" id="floor_mesh"]
 material = SubResource("floor_mat")
@@ -41,12 +44,16 @@ size = Vector2(160, 160)
 
 [sub_resource type="ShaderMaterial" id="ink_mat"]
 shader = ExtResource("outline")
+script = ExtResource("paint")
+palette = Dictionary[StringName, String]({&"outline_color": "INK"})
 
 [sub_resource type="ShaderMaterial" id="desk_mat"]
 next_pass = SubResource("ink_mat")
 shader = ExtResource("toon")
-shader_parameter/base_color = Color(0.32, 0.16, 0.66, 1)
 shader_parameter/specular_size = 0.0
+shader_parameter/shade_amount = 0.4
+script = ExtResource("paint")
+palette = Dictionary[StringName, String]({&"base_color": "PURPLE_DEEP", &"shade_color": "INK"})
 
 [sub_resource type="CylinderMesh" id="column_mesh"]
 material = SubResource("desk_mat")
@@ -100,10 +107,10 @@ mesh = SubResource("foot_mesh")
 [node name="NorthBooks1" type="Node3D" parent="Scenery"]
 transform = Transform3D(2.59808, 0, 1.5, 0, 3, 0, -1.5, 0, 2.59808, -9.00863, -6, -14.4168)
 script = ExtResource("look")
-primary = "RED"
+primary = "PURPLE_DEEP"
 secondary = "PURPLE"
-accent = "YELLOW"
-background_fade = 0.5
+accent = "CYAN"
+background_fade = 0.55
 outline_scale = 1.6
 casts_shadow = false
 
@@ -112,10 +119,10 @@ casts_shadow = false
 [node name="NorthBooks2" type="Node3D" parent="Scenery"]
 transform = Transform3D(2.15802, 0, 2.08398, 0, 3, 0, -2.08398, 0, 2.15802, -9.00863, -4.44, -14.4168)
 script = ExtResource("look")
-primary = "CYAN"
+primary = "PURPLE"
 secondary = "PURPLE_DEEP"
-accent = "PINK"
-background_fade = 0.5
+accent = "PURPLE_DEEP"
+background_fade = 0.55
 outline_scale = 1.6
 casts_shadow = false
 
@@ -124,10 +131,10 @@ casts_shadow = false
 [node name="NorthBooks3" type="Node3D" parent="Scenery"]
 transform = Transform3D(2.81908, 0, 1.02606, 0, 3, 0, -1.02606, 0, 2.81908, -9.00863, -2.88, -14.4168)
 script = ExtResource("look")
-primary = "PURPLE"
-secondary = "PINK"
-accent = "YELLOW"
-background_fade = 0.5
+primary = "CYAN"
+secondary = "PURPLE_DEEP"
+accent = "PURPLE_DEEP"
+background_fade = 0.55
 outline_scale = 1.6
 casts_shadow = false
 
@@ -136,10 +143,10 @@ casts_shadow = false
 [node name="NorthBooks4" type="Node3D" parent="Scenery"]
 transform = Transform3D(1.84698, 0, 2.36403, 0, 3, 0, -2.36403, 0, 1.84698, -9.00863, -1.32, -14.4168)
 script = ExtResource("look")
-primary = "ORANGE"
+primary = "PURPLE_DEEP"
 secondary = "PURPLE"
-accent = "CYAN"
-background_fade = 0.5
+accent = "PURPLE"
+background_fade = 0.55
 outline_scale = 1.6
 casts_shadow = false
 
@@ -148,10 +155,10 @@ casts_shadow = false
 [node name="NorthBooks5" type="Node3D" parent="Scenery"]
 transform = Transform3D(2.69638, 0, 1.31511, 0, 3, 0, -1.31511, 0, 2.69638, -9.00863, 0.24, -14.4168)
 script = ExtResource("look")
-primary = "PINK"
-secondary = "PURPLE"
-accent = "GREEN"
-background_fade = 0.5
+primary = "PURPLE"
+secondary = "PURPLE_DEEP"
+accent = "CYAN"
+background_fade = 0.55
 outline_scale = 1.6
 casts_shadow = false
 
@@ -163,7 +170,7 @@ script = ExtResource("look")
 primary = "PURPLE"
 secondary = "CYAN"
 accent = "YELLOW"
-background_fade = 0.4
+background_fade = 0.5
 outline_scale = 1.6
 casts_shadow = false
 
@@ -172,10 +179,10 @@ casts_shadow = false
 [node name="NorthPencil" type="Node3D" parent="Scenery"]
 transform = Transform3D(1.2309, 0.3069, 0.46173, -0.32659, 1.3099, 0, -0.44801, -0.1117, 1.26859, 2.50868, -6, -23.8685)
 script = ExtResource("look")
-primary = "PINK"
-secondary = "PURPLE"
-accent = "CYAN"
-background_fade = 0.45
+primary = "CYAN"
+secondary = "PURPLE_DEEP"
+accent = "PURPLE"
+background_fade = 0.55
 outline_scale = 1.6
 casts_shadow = false
 
@@ -185,9 +192,9 @@ casts_shadow = false
 transform = Transform3D(2.5, 0, 4.33013, 0, 5, 0, -4.33013, 0, 2.5, -3.64661, -6, -20.681)
 script = ExtResource("look")
 primary = "PURPLE"
-secondary = "CYAN"
-accent = "PINK"
-background_fade = 0.42
+secondary = "PURPLE_DEEP"
+accent = "CYAN"
+background_fade = 0.5
 outline_scale = 1.6
 casts_shadow = false
 
@@ -196,10 +203,10 @@ casts_shadow = false
 [node name="NorthBurst" type="Node3D" parent="Scenery"]
 transform = Transform3D(1.16394, 0.20523, 0.40696, -0.21706, 1.23101, 0, -0.40078, -0.07067, 1.1819, -6.18579, 6.5, -17.9648)
 script = ExtResource("look")
-primary = "RED"
-secondary = "PURPLE"
+primary = "CYAN"
+secondary = "PURPLE_DEEP"
 accent = "YELLOW"
-background_fade = 0.3
+background_fade = 0.35
 outline_scale = 1.6
 casts_shadow = false
 
@@ -209,9 +216,9 @@ casts_shadow = false
 transform = Transform3D(1.2184, -0.30378, -0.33646, 0.3145, 1.26138, 0, 0.32647, -0.0814, 1.2557, 5.17638, 7.5, -19.3185)
 script = ExtResource("look")
 primary = "YELLOW"
-secondary = "PURPLE"
-accent = "PINK"
-background_fade = 0.3
+secondary = "PURPLE_DEEP"
+accent = "PURPLE_DEEP"
+background_fade = 0.35
 outline_scale = 1.6
 casts_shadow = false
 
@@ -221,9 +228,9 @@ casts_shadow = false
 transform = Transform3D(0.87229, 0.18541, -0.80296, -0.24949, 1.17378, 0, 0.78541, 0.16694, 0.89177, 11.3752, 6, -12.6335)
 script = ExtResource("look")
 primary = "CYAN"
-secondary = "PURPLE"
-accent = "PINK"
-background_fade = 0.3
+secondary = "PURPLE_DEEP"
+accent = "PURPLE_DEEP"
+background_fade = 0.35
 outline_scale = 1.6
 casts_shadow = false
 
@@ -232,10 +239,10 @@ casts_shadow = false
 [node name="SouthBooks1" type="Node3D" parent="Scenery"]
 transform = Transform3D(2.59808, 0, 1.5, 0, 3, 0, -1.5, 0, 2.59808, 9.00863, -6, 14.4168)
 script = ExtResource("look")
-primary = "RED"
+primary = "PURPLE_DEEP"
 secondary = "PURPLE"
-accent = "YELLOW"
-background_fade = 0.5
+accent = "PINK"
+background_fade = 0.55
 outline_scale = 1.6
 casts_shadow = false
 
@@ -244,10 +251,10 @@ casts_shadow = false
 [node name="SouthBooks2" type="Node3D" parent="Scenery"]
 transform = Transform3D(2.15802, 0, 2.08398, 0, 3, 0, -2.08398, 0, 2.15802, 9.00863, -4.44, 14.4168)
 script = ExtResource("look")
-primary = "CYAN"
+primary = "PURPLE"
 secondary = "PURPLE_DEEP"
-accent = "PINK"
-background_fade = 0.5
+accent = "PURPLE_DEEP"
+background_fade = 0.55
 outline_scale = 1.6
 casts_shadow = false
 
@@ -256,10 +263,10 @@ casts_shadow = false
 [node name="SouthBooks3" type="Node3D" parent="Scenery"]
 transform = Transform3D(2.81908, 0, 1.02606, 0, 3, 0, -1.02606, 0, 2.81908, 9.00863, -2.88, 14.4168)
 script = ExtResource("look")
-primary = "PURPLE"
-secondary = "PINK"
-accent = "YELLOW"
-background_fade = 0.5
+primary = "PINK"
+secondary = "PURPLE_DEEP"
+accent = "PURPLE_DEEP"
+background_fade = 0.55
 outline_scale = 1.6
 casts_shadow = false
 
@@ -268,10 +275,10 @@ casts_shadow = false
 [node name="SouthBooks4" type="Node3D" parent="Scenery"]
 transform = Transform3D(1.84698, 0, 2.36403, 0, 3, 0, -2.36403, 0, 1.84698, 9.00863, -1.32, 14.4168)
 script = ExtResource("look")
-primary = "ORANGE"
+primary = "PURPLE_DEEP"
 secondary = "PURPLE"
-accent = "CYAN"
-background_fade = 0.5
+accent = "PURPLE"
+background_fade = 0.55
 outline_scale = 1.6
 casts_shadow = false
 
@@ -280,10 +287,10 @@ casts_shadow = false
 [node name="SouthBooks5" type="Node3D" parent="Scenery"]
 transform = Transform3D(2.69638, 0, 1.31511, 0, 3, 0, -1.31511, 0, 2.69638, 9.00863, 0.24, 14.4168)
 script = ExtResource("look")
-primary = "PINK"
-secondary = "PURPLE"
-accent = "GREEN"
-background_fade = 0.5
+primary = "PURPLE"
+secondary = "PURPLE_DEEP"
+accent = "PINK"
+background_fade = 0.55
 outline_scale = 1.6
 casts_shadow = false
 
@@ -295,7 +302,7 @@ script = ExtResource("look")
 primary = "PURPLE"
 secondary = "PINK"
 accent = "YELLOW"
-background_fade = 0.4
+background_fade = 0.5
 outline_scale = 1.6
 casts_shadow = false
 
@@ -304,10 +311,10 @@ casts_shadow = false
 [node name="SouthPencil" type="Node3D" parent="Scenery"]
 transform = Transform3D(1.2309, 0.3069, 0.46173, -0.32659, 1.3099, 0, -0.44801, -0.1117, 1.26859, -2.50868, -6, 23.8685)
 script = ExtResource("look")
-primary = "CYAN"
-secondary = "PURPLE"
-accent = "PINK"
-background_fade = 0.45
+primary = "PINK"
+secondary = "PURPLE_DEEP"
+accent = "PURPLE"
+background_fade = 0.55
 outline_scale = 1.6
 casts_shadow = false
 
@@ -317,9 +324,9 @@ casts_shadow = false
 transform = Transform3D(2.5, 0, 4.33013, 0, 5, 0, -4.33013, 0, 2.5, 3.64661, -6, 20.681)
 script = ExtResource("look")
 primary = "PURPLE"
-secondary = "PINK"
-accent = "CYAN"
-background_fade = 0.42
+secondary = "PURPLE_DEEP"
+accent = "PINK"
+background_fade = 0.5
 outline_scale = 1.6
 casts_shadow = false
 
@@ -328,10 +335,10 @@ casts_shadow = false
 [node name="SouthBurst" type="Node3D" parent="Scenery"]
 transform = Transform3D(-1.16394, -0.20523, -0.40696, -0.21706, 1.23101, 0, 0.40078, 0.07067, -1.1819, 6.18579, 6.5, 17.9648)
 script = ExtResource("look")
-primary = "PURPLE"
-secondary = "PINK"
+primary = "PINK"
+secondary = "PURPLE_DEEP"
 accent = "YELLOW"
-background_fade = 0.3
+background_fade = 0.35
 outline_scale = 1.6
 casts_shadow = false
 
@@ -341,9 +348,9 @@ casts_shadow = false
 transform = Transform3D(-1.2184, 0.30378, 0.33646, 0.3145, 1.26138, 0, -0.32647, 0.0814, -1.2557, -5.17638, 7.5, 19.3185)
 script = ExtResource("look")
 primary = "YELLOW"
-secondary = "PURPLE"
-accent = "PINK"
-background_fade = 0.3
+secondary = "PURPLE_DEEP"
+accent = "PURPLE_DEEP"
+background_fade = 0.35
 outline_scale = 1.6
 casts_shadow = false
 
@@ -352,10 +359,10 @@ casts_shadow = false
 [node name="SouthBolt" type="Node3D" parent="Scenery"]
 transform = Transform3D(-0.87229, -0.18541, 0.80296, -0.24949, 1.17378, 0, -0.78541, -0.16694, -0.89177, -11.3752, 6, 12.6335)
 script = ExtResource("look")
-primary = "CYAN"
-secondary = "PURPLE"
-accent = "PINK"
-background_fade = 0.3
+primary = "PINK"
+secondary = "PURPLE_DEEP"
+accent = "PURPLE_DEEP"
+background_fade = 0.35
 outline_scale = 1.6
 casts_shadow = false
 
@@ -364,10 +371,10 @@ casts_shadow = false
 [node name="EastCup" type="Node3D" parent="Scenery"]
 transform = Transform3D(5.63816, 0, 2.05212, 0, 6, 0, -2.05212, 0, 5.63816, 14.5544, -6, -3.62883)
 script = ExtResource("look")
-primary = "CYAN"
-secondary = "PURPLE"
+primary = "PURPLE"
+secondary = "PURPLE_DEEP"
 accent = "ORANGE"
-background_fade = 0.48
+background_fade = 0.55
 outline_scale = 1.6
 casts_shadow = false
 
@@ -376,10 +383,10 @@ casts_shadow = false
 [node name="EastBooks1" type="Node3D" parent="Scenery"]
 transform = Transform3D(0.52094, 0, 2.95442, 0, 3, 0, -2.95442, 0, 0.52094, 15.9748, -6, 5.81434)
 script = ExtResource("look")
-primary = "PINK"
+primary = "PURPLE_DEEP"
 secondary = "PURPLE"
-accent = "GREEN"
-background_fade = 0.5
+accent = "ORANGE"
+background_fade = 0.55
 outline_scale = 1.6
 casts_shadow = false
 
@@ -388,10 +395,10 @@ casts_shadow = false
 [node name="EastBooks2" type="Node3D" parent="Scenery"]
 transform = Transform3D(-0.20927, 0, 2.99269, 0, 3, 0, -2.99269, 0, -0.20927, 15.9748, -4.44, 5.81434)
 script = ExtResource("look")
-primary = "RED"
-secondary = "PURPLE"
-accent = "YELLOW"
-background_fade = 0.5
+primary = "PURPLE"
+secondary = "PURPLE_DEEP"
+accent = "PURPLE_DEEP"
+background_fade = 0.55
 outline_scale = 1.6
 casts_shadow = false
 
@@ -400,10 +407,10 @@ casts_shadow = false
 [node name="EastBooks3" type="Node3D" parent="Scenery"]
 transform = Transform3D(1.02606, 0, 2.81908, 0, 3, 0, -2.81908, 0, 1.02606, 15.9748, -2.88, 5.81434)
 script = ExtResource("look")
-primary = "CYAN"
+primary = "ORANGE"
 secondary = "PURPLE_DEEP"
-accent = "PINK"
-background_fade = 0.5
+accent = "PURPLE_DEEP"
+background_fade = 0.55
 outline_scale = 1.6
 casts_shadow = false
 
@@ -413,9 +420,9 @@ casts_shadow = false
 transform = Transform3D(-0.31402, -5.99178, -0, 0, 0, -6, 5.99178, -0.31402, -0, 17.9753, -2.7, 0.94205)
 script = ExtResource("look")
 primary = "ORANGE"
-secondary = "YELLOW"
-accent = "PINK"
-background_fade = 0.48
+secondary = "PURPLE_DEEP"
+accent = "PURPLE_DEEP"
+background_fade = 0.55
 outline_scale = 1.6
 casts_shadow = false
 
@@ -424,10 +431,10 @@ casts_shadow = false
 [node name="EastStar" type="Node3D" parent="Scenery"]
 transform = Transform3D(0.0369, 0.01058, -1.09933, -0.3032, 1.05739, 0, 1.05674, 0.30302, 0.03839, 16.9896, 6.5, -0.59329)
 script = ExtResource("look")
-primary = "PINK"
-secondary = "PURPLE"
-accent = "YELLOW"
-background_fade = 0.3
+primary = "YELLOW"
+secondary = "PURPLE_DEEP"
+accent = "PURPLE_DEEP"
+background_fade = 0.35
 outline_scale = 1.6
 casts_shadow = false
 
@@ -436,10 +443,10 @@ casts_shadow = false
 [node name="EastEraser" type="Node3D" parent="Scenery"]
 transform = Transform3D(5.19615, 0, 3, 0, 6, 0, -3, 0, 5.19615, 11.0321, -6, 8.61926)
 script = ExtResource("look")
-primary = "PINK"
-secondary = "CYAN"
-accent = "YELLOW"
-background_fade = 0.5
+primary = "PURPLE"
+secondary = "PURPLE_DEEP"
+accent = "PAPER"
+background_fade = 0.55
 outline_scale = 1.6
 casts_shadow = false
 
@@ -448,10 +455,10 @@ casts_shadow = false
 [node name="WestCup" type="Node3D" parent="Scenery"]
 transform = Transform3D(5.63816, 0, 2.05212, 0, 6, 0, -2.05212, 0, 5.63816, -14.5544, -6, 3.62883)
 script = ExtResource("look")
-primary = "PINK"
-secondary = "PURPLE"
-accent = "GREEN"
-background_fade = 0.48
+primary = "PURPLE"
+secondary = "PURPLE_DEEP"
+accent = "ORANGE"
+background_fade = 0.55
 outline_scale = 1.6
 casts_shadow = false
 
@@ -460,10 +467,10 @@ casts_shadow = false
 [node name="WestBooks1" type="Node3D" parent="Scenery"]
 transform = Transform3D(0.52094, 0, 2.95442, 0, 3, 0, -2.95442, 0, 0.52094, -15.9748, -6, -5.81434)
 script = ExtResource("look")
-primary = "PINK"
+primary = "PURPLE_DEEP"
 secondary = "PURPLE"
-accent = "GREEN"
-background_fade = 0.5
+accent = "ORANGE"
+background_fade = 0.55
 outline_scale = 1.6
 casts_shadow = false
 
@@ -472,10 +479,10 @@ casts_shadow = false
 [node name="WestBooks2" type="Node3D" parent="Scenery"]
 transform = Transform3D(-0.20927, 0, 2.99269, 0, 3, 0, -2.99269, 0, -0.20927, -15.9748, -4.44, -5.81434)
 script = ExtResource("look")
-primary = "RED"
-secondary = "PURPLE"
-accent = "YELLOW"
-background_fade = 0.5
+primary = "PURPLE"
+secondary = "PURPLE_DEEP"
+accent = "PURPLE_DEEP"
+background_fade = 0.55
 outline_scale = 1.6
 casts_shadow = false
 
@@ -484,10 +491,10 @@ casts_shadow = false
 [node name="WestBooks3" type="Node3D" parent="Scenery"]
 transform = Transform3D(1.02606, 0, 2.81908, 0, 3, 0, -2.81908, 0, 1.02606, -15.9748, -2.88, -5.81434)
 script = ExtResource("look")
-primary = "CYAN"
+primary = "ORANGE"
 secondary = "PURPLE_DEEP"
-accent = "PINK"
-background_fade = 0.5
+accent = "PURPLE_DEEP"
+background_fade = 0.55
 outline_scale = 1.6
 casts_shadow = false
 
@@ -496,10 +503,10 @@ casts_shadow = false
 [node name="WestTape" type="Node3D" parent="Scenery"]
 transform = Transform3D(0.31402, 5.99178, 0, 0, 0, -6, -5.99178, 0.31402, 0, -17.9753, -2.7, -0.94205)
 script = ExtResource("look")
-primary = "GREEN"
-secondary = "CYAN"
-accent = "PURPLE"
-background_fade = 0.48
+primary = "ORANGE"
+secondary = "PURPLE_DEEP"
+accent = "PURPLE_DEEP"
+background_fade = 0.55
 outline_scale = 1.6
 casts_shadow = false
 
@@ -508,10 +515,10 @@ casts_shadow = false
 [node name="WestStar" type="Node3D" parent="Scenery"]
 transform = Transform3D(-0.0369, -0.01058, 1.09933, -0.3032, 1.05739, 0, -1.05674, -0.30302, -0.03839, -16.9896, 6.5, 0.59329)
 script = ExtResource("look")
-primary = "PINK"
-secondary = "PURPLE"
-accent = "YELLOW"
-background_fade = 0.3
+primary = "YELLOW"
+secondary = "PURPLE_DEEP"
+accent = "PURPLE_DEEP"
+background_fade = 0.35
 outline_scale = 1.6
 casts_shadow = false
 
@@ -520,10 +527,10 @@ casts_shadow = false
 [node name="WestEraser" type="Node3D" parent="Scenery"]
 transform = Transform3D(5.19615, 0, 3, 0, 6, 0, -3, 0, 5.19615, -11.0321, -6, -8.61926)
 script = ExtResource("look")
-primary = "PINK"
-secondary = "CYAN"
-accent = "YELLOW"
-background_fade = 0.5
+primary = "PURPLE"
+secondary = "PURPLE_DEEP"
+accent = "PAPER"
+background_fade = 0.55
 outline_scale = 1.6
 casts_shadow = false
 

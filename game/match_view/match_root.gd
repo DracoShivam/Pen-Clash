@@ -7,7 +7,8 @@ extends Node3D
 ## Command line, after "--":  --view-shot=/abs/path.png  save a screenshot and quit
 ##   (--shot works too, but DevTools also listens to it and may quit first)
 ##   --shot-frames=N  wait N physics ticks (120/s)    --autoplay  a bot plays the human seats
-##   --shot-power=0..1  hold the bow at this pull   --shot-mode=reposition|pass|pause|result
+##   --shot-power=0..1 --shot-spin=-1..1 --shot-turn=degrees  hold this flick
+##   --shot-mode=reposition|pass|pause|result
 ##   --mode=hotseat   both seats on this device (standalone default match only)
 
 ## Hotseat: cover the screen between turns so the phone can be handed over.
@@ -20,6 +21,7 @@ const MATCH_SCENE_PATH := "res://game/match_view/match.tscn"
 const BOT_CONTROLLER_PATH := "res://game/core/bot/bot_controller.gd"
 const ONLINE_MODES: Array[StringName] = [&"lan_host", &"lan_client", &"server"]
 const SHOT_SETTLE_FRAMES := 60
+const NOBODY := -1
 
 var match_controller: MatchController
 var config: MatchConfig
@@ -31,12 +33,14 @@ var _viewer: int = 0
 var _local_seat: int = -1
 var _hotseat: bool = false
 var _last_phone_holder: int = -1
+var _match_over: bool = false
 
 @onready var _camera_rig: CameraRig = $CameraRig
 @onready var _hud: MatchHud = $MatchHud
 @onready var _input: TurnInput = $TurnInput
 @onready var _aim_preview: AimPreview = $AimPreview
 @onready var _ghost: RepositionGhost = $RepositionGhost
+@onready var _finger: FlickFinger = $FlickFinger
 @onready var _rings: OwnerRings = $OwnerRings
 @onready var _poser: PenPoser = $PenPoser
 
@@ -62,6 +66,18 @@ func _ready() -> void:
 	var shot_path := Config.get_arg("view-shot", Config.get_arg("shot"))
 	if shot_path != "":
 		_take_screenshot(shot_path)
+
+
+## Android back / Esc (called by App): steps back out of whatever is open, or pauses.
+func on_back() -> void:
+	if _match_over:
+		_on_quit_pressed()
+	elif _hud.is_pause_open():
+		_hud.close_pause()
+	elif _input.mode == TurnInput.Mode.REPOSITION:
+		_input.cancel_reposition()
+	elif not _hud.is_overlay_open():
+		_on_pause_pressed()
 
 
 ## Called by a HumanController when its turn begins.
@@ -95,9 +111,11 @@ func _process(_delta: float) -> void:
 func _show_aiming() -> void:
 	var seat := _active_human.player_index
 	_camera_rig.show_aim(seat, _input.aim_yaw, _input.power01)
-	_aim_preview.show_aim(match_controller, seat, _input.aim_yaw, _input.power01)
-	_poser.pose(match_controller.get_pen(seat), _input.aim_yaw, _input.power01)
-	_hud.show_pull(_input.power01, _input.is_pulling())
+	var pen := match_controller.get_pen(seat)
+	_aim_preview.show_flick(match_controller, seat, _input.aim_yaw, _input.power01, _input.spin)
+	_finger.show_flick(pen, seat, _input.aim_yaw, _input.power01, _input.spin)
+	_poser.pose(pen, _input.aim_yaw, _input.power01)
+	_hud.show_pull(_input.power01, _input.spin, _input.is_pulling())
 
 
 func _connect_everything() -> void:
@@ -126,13 +144,18 @@ func _connect_everything() -> void:
 func _release_control() -> void:
 	_active_human = null
 	_input.end()
-	_aim_preview.hide_aim()
+	_hide_flick_helpers()
+	_hud.show_pull(0.0, 0.0, false)
+
+
+func _hide_flick_helpers() -> void:
+	_aim_preview.hide_flick()
+	_finger.hide_flick()
 	_poser.clear()
-	_hud.show_pull(0.0, false)
 
 
-func _on_fire_requested(yaw: float, power01: float) -> void:
-	_submit(func(human: HumanController) -> bool: return human.submit_attack(yaw, power01))
+func _on_fire_requested(yaw: float, power01: float, spin: float) -> void:
+	_submit(func(human: HumanController) -> bool: return human.submit_attack(yaw, power01, spin))
 
 
 func _on_reposition_requested(world_position: Vector3) -> void:
@@ -157,23 +180,31 @@ func _submit(send: Callable) -> void:
 func _on_input_mode_changed(mode: TurnInput.Mode) -> void:
 	_hud.show_mode(mode)
 	if mode == TurnInput.Mode.REPOSITION:
-		_aim_preview.hide_aim()
-		_poser.clear()
+		_hide_flick_helpers()
 		_camera_rig.show_table(_viewer)
 
 
 func _on_round_started(_round_index: int) -> void:
+	_highlight_pen(NOBODY)
 	_camera_rig.end_ring_out()
 	_camera_rig.show_table(_viewer)
 
 
 func _on_turn_started(player_index: int, _turn_number: int) -> void:
+	_highlight_pen(player_index)
 	if _active_human == null or _active_human.player_index != player_index:
 		_camera_rig.show_action(_viewer)
 
 
 func _on_pen_launched(_player_index: int, _power01: float) -> void:
+	_highlight_pen(NOBODY)
 	_camera_rig.show_action(_viewer)
+
+
+## Gives one pen the "it is your turn" outline and takes it from the other.
+func _highlight_pen(player_index: int) -> void:
+	for pen in match_controller.pens:
+		pen.set_highlight(pen.player_index == player_index)
 
 
 func _on_pen_ring_out(player_index: int, _position: Vector3) -> void:
@@ -183,6 +214,7 @@ func _on_pen_ring_out(player_index: int, _position: Vector3) -> void:
 
 
 func _on_match_ended(winner_index: int, scores: PackedInt32Array) -> void:
+	_match_over = true
 	var coins := _pay_coins(winner_index, scores)
 	await get_tree().create_timer(result_delay, true, false, true).timeout
 	_hud.show_match_result(winner_index, scores, coins)
@@ -279,6 +311,8 @@ func _take_screenshot(path: String) -> void:
 			_hud.show_match_result(0, PackedInt32Array([2, 1]), match_controller.rules.coins_win)
 	if Config.has_arg("shot-power"):
 		_input.power01 = float(Config.get_arg("shot-power"))
+		_input.spin = float(Config.get_arg("shot-spin", "0"))
+		_input.aim_yaw += deg_to_rad(float(Config.get_arg("shot-turn", "0")))
 	if Config.has_arg("shot-mode") or Config.has_arg("shot-power"):
 		await _wait_ticks(SHOT_SETTLE_FRAMES)
 	await RenderingServer.frame_post_draw
