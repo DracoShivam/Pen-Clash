@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/table.gdshader" id="1"]
+[ext_resource type="Shader" path="res://assets/shaders/outline.gdshader" id="2"]
+
+[sub_resource type="ShaderMaterial" id="ink"]
+shader = ExtResource("2")
+shader_parameter/outline_width = 0.05
+
+[resource]
+render_priority = 0
+next_pass = SubResource("ink")
+shader = ExtResource("1")
+shader_parameter/base_color = Color(1, 0.6235, 0.1098, 1)
+shader_parameter/accent_color = Color(0.1804, 0.7686, 0.7137, 1)
+shader_parameter/table_size = Vector2(7, 10)
+shader_parameter/round = false
+shader_parameter/specular_size = 0.0
+shader_parameter/shade_amount = 0.6

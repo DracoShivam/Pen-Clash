@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="PenDef" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://game/core/defs/pen_def.gd" id="1"]
+[ext_resource type="Script" path="res://game/core/defs/skin_def.gd" id="2"]
+[ext_resource type="Resource" path="res://data/skins/spinner_siren.tres" id="s0"]
+[ext_resource type="Resource" path="res://data/skins/spinner_cyclone.tres" id="s1"]
+[ext_resource type="Resource" path="res://data/skins/spinner_sunburst.tres" id="s2"]
+[ext_resource type="Resource" path="res://data/skins/spinner_midnight.tres" id="s3"]
+
+[resource]
+script = ExtResource("1")
+id = &"spinner"
+display_name = "Spinner"
+archetype = "Sweeper"
+description = "Clip an end and watch them pirouette into the abyss."
+length = 1.7
+radius = 0.08
+mass = 0.75
+max_launch_speed = 19.5
+min_launch_speed = 5.5
+turn_arc_deg = 90.0
+power = 1.25
+resistance = 0.95
+tip_bonus = 1.1
+recoil_keep = 0.4
+spin_on_hit = 2.5
+linear_damp = 2.0
+angular_damp = 1.6
+bounce = 0.3
+model_scene_path = "res://assets/pens/spinner.tscn"
+default_skin = ExtResource("s0")
+skins = Array[ExtResource("2")]([ExtResource("s0"), ExtResource("s1"), ExtResource("s2"), ExtResource("s3")])
+unlocked_by_default = false
+price_coins = 800
+rarity = 3

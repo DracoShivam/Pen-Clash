@@ -5,3 +5,9 @@
 .superpowers/
 *.blend1
 __pycache__/
+
+build/
+server/backend/.venv/
+*.pyc
+.pytest_cache/
+*.sqlite3

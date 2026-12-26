@@ -8,7 +8,7 @@ signal match_started(match_controller: MatchController)
 signal round_started(round_index: int)
 signal turn_started(player_index: int, turn_number: int)
 ## Live aim while a player drags (for previews, spectators, HUD).
-signal aim_changed(player_index: int, yaw: float, power01: float)
+signal aim_changed(player_index: int, yaw: float, power01: float, spin: float)
 signal pen_launched(player_index: int, power01: float)
 signal pen_repositioned(player_index: int, position: Vector3)
 ## All pens stopped; the shot is over.

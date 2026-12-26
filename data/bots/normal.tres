@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BotProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/core/defs/bot_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"normal"
+display_name = "Scribbler"
+aim_error_deg = 5.0
+power_error = 0.1
+reposition_willingness = 0.6
+caution = 0.75
+think_time_min = 0.8
+think_time_max = 1.6
+yaw_samples = 31
+power_samples = 6
+good_shot_score = 0.35

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ProductDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/meta/product_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"starter_bundle"
+title = "STARTER BUNDLE"
+description = "Unlocks Lancer, plus coins and gems to get going."
+price_label = "$1.99"
+badge = "ONE TIME"
+sort_order = 0
+grants_coins = 600
+grants_gems = 20
+grants_item_ids = Array[StringName]([&"lancer", &"starter_bundle"])

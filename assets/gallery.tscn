@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://assets/gallery.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/environment/backdrop_default.tscn" id="2"]
+
+[node name="Gallery" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Backdrop" parent="." instance=ExtResource("2")]
+
+[node name="Table" type="MeshInstance3D" parent="."]
+
+[node name="Camera" type="Camera3D" parent="."]
+current = true
+fov = 60.0

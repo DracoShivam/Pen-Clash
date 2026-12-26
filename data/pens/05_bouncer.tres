@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="PenDef" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://game/core/defs/pen_def.gd" id="1"]
+[ext_resource type="Script" path="res://game/core/defs/skin_def.gd" id="2"]
+[ext_resource type="Resource" path="res://data/skins/bouncer_highlighter.tres" id="s0"]
+[ext_resource type="Resource" path="res://data/skins/bouncer_bubblegum.tres" id="s1"]
+[ext_resource type="Resource" path="res://data/skins/bouncer_tangerine.tres" id="s2"]
+[ext_resource type="Resource" path="res://data/skins/bouncer_slime.tres" id="s3"]
+
+[resource]
+script = ExtResource("1")
+id = &"bouncer"
+display_name = "Bouncer"
+archetype = "Trickster"
+description = "Pure rubber chaos. Bank it off a wall and look smug."
+length = 1.1
+radius = 0.17
+mass = 1.1
+max_launch_speed = 18.5
+min_launch_speed = 5.0
+turn_arc_deg = 80.0
+power = 1.2
+resistance = 1.15
+tip_bonus = 1.15
+recoil_keep = 0.8
+spin_on_hit = 1.0
+linear_damp = 2.0
+angular_damp = 2.2
+bounce = 0.85
+model_scene_path = "res://assets/pens/bouncer.tscn"
+default_skin = ExtResource("s0")
+skins = Array[ExtResource("2")]([ExtResource("s0"), ExtResource("s1"), ExtResource("s2"), ExtResource("s3")])
+unlocked_by_default = false
+price_coins = 600
+rarity = 2

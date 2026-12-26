@@ -8,6 +8,10 @@ extends Resource
 @export_range(0.0, 60.0, 1.0) var turn_time: float = 20.0
 ## What happens when the timer runs out: the pen auto-fires a weak shot.
 @export_range(0.0, 1.0, 0.05) var timeout_shot_power: float = 0.15
+## Pause before each round's first turn ("ROUND 1 - FIGHT!").
+@export_range(0.0, 5.0, 0.1) var intro_time: float = 1.2
+## Pause after a round is decided, before the next round or the results.
+@export_range(0.0, 6.0, 0.1) var round_end_delay: float = 2.0
 
 @export_group("Reposition")
 @export var reposition_enabled: bool = true
@@ -26,6 +30,10 @@ extends Resource
 @export_range(0.05, 1.5, 0.05) var settle_hold_time: float = 0.35
 ## Hard cap on how long one shot may take to play out.
 @export_range(2.0, 20.0, 0.5) var max_resolve_time: float = 8.0
+## After a pen goes over the edge, wait at most this long for it to finish falling.
+@export_range(0.0, 6.0, 0.1) var fall_wait_time: float = 2.5
+## How many times pens resting against each other may be nudged apart after one shot.
+@export_range(0, 6, 1) var max_unstick_passes: int = 3
 
 @export_group("Sudden Death")
 ## From this turn onward knockback grows every turn so matches cannot stall.

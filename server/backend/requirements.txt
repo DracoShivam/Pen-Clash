@@ -1,0 +1,8 @@
+# Runtime (pinned). Upgrade deliberately, then re-run ./run.sh test.
+fastapi==0.168.5
+pydantic==2.14.4
+psycopg[binary]==3.3.11
+PyJWT==2.15.1
+SQLAlchemy==2.1.10
+starlette==1.11.2
+uvicorn[standard]==0.58.0

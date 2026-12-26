@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://assets/materials/toon_model.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/props/pencil_cup.glb" id="2"]
+
+[sub_resource type="CylinderShape3D" id="shape_0"]
+height = 0.94
+radius = 0.5
+
+[sub_resource type="CylinderShape3D" id="shape_1"]
+height = 0.56
+radius = 0.3
+
+[node name="PencilCup" type="RigidBody3D"]
+collision_layer = 4
+collision_mask = 15
+mass = 4.0
+
+[node name="Look" type="Node3D" parent="."]
+script = ExtResource("1")
+primary = "PINK"
+secondary = "PURPLE"
+accent = "YELLOW"
+
+[node name="Model" parent="Look" instance=ExtResource("2")]
+
+[node name="Shape1" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.47, 0)
+shape = SubResource("shape_0")
+
+[node name="Shape2" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.22, 0)
+shape = SubResource("shape_1")

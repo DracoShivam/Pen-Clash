@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ArenaDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://game/core/defs/arena_def.gd" id="1"]
+[ext_resource type="Script" path="res://game/core/defs/obstacle_placement.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"coaster"
+display_name = "The Coaster"
+description = "Round, slick and rude. Nothing to hide behind, nowhere to stop."
+table_shape = 1
+table_size = Vector2(9.5, 9.5)
+glide_mult = 0.8
+spawn_positions = Array[Vector2]([Vector2(0, 2.4), Vector2(0, -2.4)])
+spawn_yaws_deg = Array[float]([0.0, 180.0])
+obstacles = Array[ExtResource("2")]([])
+table_color = Color(0.478431, 0.898039, 0.509804, 1)
+accent_color = Color(1, 0.180392, 0.180392, 1)

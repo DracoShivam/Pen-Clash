@@ -4,3 +4,5 @@
 
 [resource]
 script = ExtResource("1")
+upward_pop = 3.0
+knockback_soft_cap = 10.5

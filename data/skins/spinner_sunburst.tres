@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SkinDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/core/defs/skin_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"spinner_sunburst"
+display_name = "Sunburst"
+primary = Color(1, 0.882353, 0.301961, 1)
+secondary = Color(1, 0.180392, 0.180392, 1)
+accent = Color(1, 0.968627, 0.901961, 1)
+unlocked_by_default = false
+price_coins = 400
+price_gems = 0
+rarity = 1

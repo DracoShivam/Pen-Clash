@@ -1,0 +1,125 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/devtools/tuning_panel.gd" id="1"]
+
+[node name="TuningPanel" type="CanvasLayer"]
+process_mode = 3
+layer = 100
+script = ExtResource("1")
+
+[node name="Drawer" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+anchor_top = 0.42
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Column" type="VBoxContainer" parent="Drawer"]
+theme_override_constants/separation = 8
+
+[node name="Header" type="HBoxContainer" parent="Drawer/Column"]
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Drawer/Column/Header"]
+unique_name_in_owner = true
+text = "TUNE"
+
+[node name="Readout" type="Label" parent="Drawer/Column/Header"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+horizontal_alignment = 2
+
+[node name="Close" type="Button" parent="Drawer/Column/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+text = "CLOSE"
+
+[node name="TabScroll" type="ScrollContainer" parent="Drawer/Column"]
+custom_minimum_size = Vector2(0, 72)
+vertical_scroll_mode = 0
+
+[node name="Tabs" type="HBoxContainer" parent="Drawer/Column/TabScroll"]
+unique_name_in_owner = true
+theme_override_constants/separation = 8
+
+[node name="Actions" type="HBoxContainer" parent="Drawer/Column"]
+theme_override_constants/separation = 10
+
+[node name="Save" type="Button" parent="Drawer/Column/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+size_flags_horizontal = 3
+text = "SAVE"
+
+[node name="Reset" type="Button" parent="Drawer/Column/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+size_flags_horizontal = 3
+text = "RESET"
+
+[node name="Diff" type="Button" parent="Drawer/Column/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+size_flags_horizontal = 3
+text = "DIFF"
+
+[node name="Copy" type="Button" parent="Drawer/Column/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+size_flags_horizontal = 3
+text = "COPY JSON"
+
+[node name="Status" type="Label" parent="Drawer/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 30)
+text = "Tap a name for help. Orange chip = not saved yet."
+autowrap_mode = 3
+
+[node name="FieldScroll" type="ScrollContainer" parent="Drawer/Column"]
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Fields" type="VBoxContainer" parent="Drawer/Column/FieldScroll"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="Quick" type="HBoxContainer" parent="Drawer/Column"]
+theme_override_constants/separation = 10
+
+[node name="SpeedLabel" type="Label" parent="Drawer/Column/Quick"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 0)
+text = "SPEED 1.0x"
+
+[node name="Speed" type="HSlider" parent="Drawer/Column/Quick"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(90, 0)
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 0.1
+max_value = 2.0
+step = 0.1
+value = 1.0
+scrollable = false
+
+[node name="Hitstop" type="Button" parent="Drawer/Column/Quick"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+toggle_mode = true
+text = "HITSTOP"
+
+[node name="Shake" type="Button" parent="Drawer/Column/Quick"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+toggle_mode = true
+text = "SHAKE"
+
+[node name="Restart" type="Button" parent="Drawer/Column/Quick"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+text = "RESTART"
+
+[node name="Coins" type="Button" parent="Drawer/Column/Quick"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+text = "+1000"

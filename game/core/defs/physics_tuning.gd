@@ -37,3 +37,42 @@ extends Resource
 @export var ring_out_on_center_exit: bool = true
 ## Outward shove given to a pen that crossed the edge so it always tumbles off.
 @export_range(0.0, 10.0, 0.1) var ring_out_push: float = 3.0
+
+@export_group("Knockback Details")
+## Diminishing returns on huge hits: the launch speed an average victim approaches but never passes.
+## Lower = longer matches, higher = one-hit knockouts. 0 = no limit. Power, weight and sudden death raise or lower it per hit.
+@export_range(0.0, 40.0, 0.5) var knockback_soft_cap: float = 13.0
+## A hit within this fraction of the attacker's front end counts as "with the tip" (0 = anywhere, 1 = only the very point).
+@export_range(0.0, 1.0, 0.05) var tip_zone: float = 0.6
+## Spin (radians/s) given to a victim per unit of closing speed on a fully off-centre hit.
+@export_range(0.0, 4.0, 0.05) var spin_per_speed: float = 0.7
+## Fastest any pen may spin (radians/s).
+@export_range(2.0, 60.0, 1.0) var max_spin: float = 24.0
+## Impact strength above which the victim gets the upward hop.
+@export_range(0.0, 1.0, 0.05) var pop_threshold: float = 0.5
+## Seconds before the same two objects can trigger another impact.
+@export_range(0.02, 0.5, 0.01) var hit_cooldown: float = 0.12
+## Extra shove a pushable prop gets when a pen hits it (fraction of the hit's momentum).
+@export_range(0.0, 3.0, 0.05) var prop_shove_bonus: float = 0.6
+
+@export_group("Glide")
+## Constant drag (units/s^2) on top of each pen's linear_damp. Makes pens stop crisply instead of creeping.
+@export_range(0.0, 10.0, 0.1) var stop_brake: float = 0.8
+## Same idea for spinning (radians/s^2).
+@export_range(0.0, 20.0, 0.1) var spin_brake: float = 2.0
+## Table grip on loose props (0 = ice). Pens ignore this and use their own glide numbers.
+@export_range(0.0, 1.0, 0.01) var prop_friction: float = 0.1
+## How quickly pushed props slide to a stop (higher = sooner).
+@export_range(0.1, 8.0, 0.1) var prop_damp: float = 2.0
+
+@export_group("Ring Out Details")
+## Tumbling speed (radians/s) given to a pen going over the edge.
+@export_range(0.0, 20.0, 0.5) var ring_out_tumble: float = 6.0
+## A pen that is out but still caught on the edge drops through after this many seconds.
+@export_range(0.1, 3.0, 0.05) var ring_out_ghost_delay: float = 0.6
+
+@export_group("Online Smoothing")
+## How tightly an online client's pens follow the host (higher = tighter but jerkier).
+@export_range(1.0, 60.0, 1.0) var puppet_smoothing: float = 22.0
+## Jumps longer than this teleport instead of sliding (e.g. repositioning).
+@export_range(0.5, 10.0, 0.5) var puppet_snap_distance: float = 2.0

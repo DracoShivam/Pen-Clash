@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="ArenaDef" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://game/core/defs/arena_def.gd" id="1"]
+[ext_resource type="Script" path="res://game/core/defs/obstacle_placement.gd" id="2"]
+
+[sub_resource type="Resource" id="p0"]
+script = ExtResource("2")
+scene_path = "res://assets/props/mug.tscn"
+position = Vector2(0, 0)
+yaw_deg = 30.0
+scale = 1.0
+pushable = true
+mass = 3.5
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("2")
+scene_path = "res://assets/props/eraser.tscn"
+position = Vector2(-2.2, 1.5)
+yaw_deg = 25.0
+scale = 1.0
+pushable = true
+mass = 0.8
+
+[sub_resource type="Resource" id="p2"]
+script = ExtResource("2")
+scene_path = "res://assets/props/sharpener.tscn"
+position = Vector2(2.2, -1.5)
+yaw_deg = -40.0
+scale = 1.0
+pushable = true
+mass = 1.0
+
+[sub_resource type="Resource" id="p3"]
+script = ExtResource("2")
+scene_path = "res://assets/props/tape_roll.tscn"
+position = Vector2(2.1, 1.7)
+yaw_deg = 0.0
+scale = 1.0
+pushable = true
+mass = 1.6
+
+[sub_resource type="Resource" id="p4"]
+script = ExtResource("2")
+scene_path = "res://assets/props/sticky_notes.tscn"
+position = Vector2(-2.1, -1.7)
+yaw_deg = 15.0
+scale = 1.0
+pushable = true
+mass = 1.2
+
+[resource]
+script = ExtResource("1")
+id = &"clutter"
+display_name = "Clutterbomb"
+description = "Nobody tidied up. Use the junk as cover, or as ammo."
+table_shape = 0
+table_size = Vector2(7.5, 10.5)
+glide_mult = 1.0
+spawn_positions = Array[Vector2]([Vector2(0, 3.5), Vector2(0, -3.5)])
+spawn_yaws_deg = Array[float]([0.0, 180.0])
+obstacles = Array[ExtResource("2")]([SubResource("p0"), SubResource("p1"), SubResource("p2"), SubResource("p3"), SubResource("p4")])
+table_color = Color(1, 0.968627, 0.901961, 1)
+accent_color = Color(1, 0.623529, 0.109804, 1)

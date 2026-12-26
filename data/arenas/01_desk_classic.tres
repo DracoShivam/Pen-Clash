@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ArenaDef" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://game/core/defs/arena_def.gd" id="1"]
+[ext_resource type="Script" path="res://game/core/defs/obstacle_placement.gd" id="2"]
+
+[sub_resource type="Resource" id="p0"]
+script = ExtResource("2")
+scene_path = "res://assets/props/book.tscn"
+position = Vector2(0.35, 0)
+yaw_deg = 20.0
+scale = 0.7
+pushable = false
+mass = 3.0
+
+[resource]
+script = ExtResource("1")
+id = &"desk_classic"
+display_name = "Homeroom Desk"
+description = "One desk, one diary, one winner. The book does not move."
+table_shape = 0
+table_size = Vector2(7, 10)
+glide_mult = 1.0
+spawn_positions = Array[Vector2]([Vector2(-1.4, 3.2), Vector2(1.4, -3.2)])
+spawn_yaws_deg = Array[float]([0.0, 180.0])
+obstacles = Array[ExtResource("2")]([SubResource("p0")])
+table_color = Color(1, 0.882353, 0.301961, 1)
+accent_color = Color(1, 0.623529, 0.109804, 1)

@@ -1,0 +1,47 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://game/feel/feel_lab.gd" id="1"]
+
+[sub_resource type="PlaneMesh" id="table"]
+size = Vector2(7, 10)
+
+[sub_resource type="CapsuleMesh" id="pen"]
+radius = 0.12
+height = 1.5
+
+[node name="FeelLab" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.819, 0.574, 0, -0.574, 0.819, 0, 4.6, 6.6)
+fov = 60.0
+current = true
+
+[node name="Table" type="MeshInstance3D" parent="."]
+mesh = SubResource("table")
+
+[node name="PenP1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.12, 1.4)
+mesh = SubResource("pen")
+
+[node name="PenP2" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -1, 0, 0, 0, -1, 1, 0, 0, 0, 0.12, 0.4)
+mesh = SubResource("pen")
+
+[node name="ImpactPoint" type="Marker3D" parent="."]
+position = Vector3(0, 0.12, 0.55)
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="Buttons" type="GridContainer" parent="UI"]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = -330.0
+offset_right = -40.0
+offset_bottom = -40.0
+theme_override_constants/h_separation = 26
+theme_override_constants/v_separation = 18
+columns = 3

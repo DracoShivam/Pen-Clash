@@ -1,0 +1,216 @@
+[gd_resource type="Resource" script_class="SfxLibrary" format=3]
+
+[ext_resource type="Script" path="res://game/feel/sfx_library.gd" id="lib"]
+[ext_resource type="Script" path="res://game/feel/sfx_entry.gd" id="entry"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/hit_light_1.wav" id="wav_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/hit_light_2.wav" id="wav_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/hit_light_3.wav" id="wav_3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/hit_medium_1.wav" id="wav_4"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/hit_medium_2.wav" id="wav_5"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/hit_medium_3.wav" id="wav_6"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/hit_heavy_1.wav" id="wav_7"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/hit_heavy_2.wav" id="wav_8"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/hit_heavy_3.wav" id="wav_9"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/hit_tip_1.wav" id="wav_10"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/hit_tip_2.wav" id="wav_11"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/hit_prop_1.wav" id="wav_12"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/hit_prop_2.wav" id="wav_13"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/launch_whoosh_1.wav" id="wav_14"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/launch_whoosh_2.wav" id="wav_15"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/charge_loop.wav" id="wav_16"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/charge_tick.wav" id="wav_17"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/reposition_pick.wav" id="wav_18"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/reposition_drop.wav" id="wav_19"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/ring_out_stinger.wav" id="wav_20"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/fall_whistle.wav" id="wav_21"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/floor_crash.wav" id="wav_22"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/turn_start.wav" id="wav_23"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/round_start.wav" id="wav_24"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/round_win.wav" id="wav_25"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/match_win.wav" id="wav_26"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/match_lose.wav" id="wav_27"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/sudden_death_alarm.wav" id="wav_28"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/countdown_beep.wav" id="wav_29"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/ui_click.wav" id="wav_30"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/ui_confirm.wav" id="wav_31"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/ui_back.wav" id="wav_32"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/ui_error.wav" id="wav_33"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/coin.wav" id="wav_34"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/unlock.wav" id="wav_35"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/music_menu.wav" id="wav_36"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/music_battle.wav" id="wav_37"]
+
+[sub_resource type="Resource" id="hit_light"]
+script = ExtResource("entry")
+id = &"hit_light"
+streams = Array[AudioStream]([ExtResource("wav_1"), ExtResource("wav_2"), ExtResource("wav_3")])
+volume_db = -3.0
+
+[sub_resource type="Resource" id="hit_medium"]
+script = ExtResource("entry")
+id = &"hit_medium"
+streams = Array[AudioStream]([ExtResource("wav_4"), ExtResource("wav_5"), ExtResource("wav_6")])
+
+[sub_resource type="Resource" id="hit_heavy"]
+script = ExtResource("entry")
+id = &"hit_heavy"
+streams = Array[AudioStream]([ExtResource("wav_7"), ExtResource("wav_8"), ExtResource("wav_9")])
+
+[sub_resource type="Resource" id="hit_tip"]
+script = ExtResource("entry")
+id = &"hit_tip"
+streams = Array[AudioStream]([ExtResource("wav_10"), ExtResource("wav_11")])
+
+[sub_resource type="Resource" id="hit_prop"]
+script = ExtResource("entry")
+id = &"hit_prop"
+streams = Array[AudioStream]([ExtResource("wav_12"), ExtResource("wav_13")])
+
+[sub_resource type="Resource" id="launch_whoosh"]
+script = ExtResource("entry")
+id = &"launch_whoosh"
+streams = Array[AudioStream]([ExtResource("wav_14"), ExtResource("wav_15")])
+volume_db = -2.0
+pitch_jitter = 0.06
+
+[sub_resource type="Resource" id="charge_loop"]
+script = ExtResource("entry")
+id = &"charge_loop"
+streams = Array[AudioStream]([ExtResource("wav_16")])
+volume_db = -14.0
+loop = true
+
+[sub_resource type="Resource" id="charge_tick"]
+script = ExtResource("entry")
+id = &"charge_tick"
+streams = Array[AudioStream]([ExtResource("wav_17")])
+volume_db = -9.0
+pitch_jitter = 0.03
+
+[sub_resource type="Resource" id="reposition_pick"]
+script = ExtResource("entry")
+id = &"reposition_pick"
+streams = Array[AudioStream]([ExtResource("wav_18")])
+
+[sub_resource type="Resource" id="reposition_drop"]
+script = ExtResource("entry")
+id = &"reposition_drop"
+streams = Array[AudioStream]([ExtResource("wav_19")])
+pitch_jitter = 0.05
+
+[sub_resource type="Resource" id="ring_out_stinger"]
+script = ExtResource("entry")
+id = &"ring_out_stinger"
+streams = Array[AudioStream]([ExtResource("wav_20")])
+
+[sub_resource type="Resource" id="fall_whistle"]
+script = ExtResource("entry")
+id = &"fall_whistle"
+streams = Array[AudioStream]([ExtResource("wav_21")])
+volume_db = -5.0
+
+[sub_resource type="Resource" id="floor_crash"]
+script = ExtResource("entry")
+id = &"floor_crash"
+streams = Array[AudioStream]([ExtResource("wav_22")])
+pitch_jitter = 0.05
+
+[sub_resource type="Resource" id="turn_start"]
+script = ExtResource("entry")
+id = &"turn_start"
+streams = Array[AudioStream]([ExtResource("wav_23")])
+volume_db = -6.0
+
+[sub_resource type="Resource" id="round_start"]
+script = ExtResource("entry")
+id = &"round_start"
+streams = Array[AudioStream]([ExtResource("wav_24")])
+volume_db = -3.0
+
+[sub_resource type="Resource" id="round_win"]
+script = ExtResource("entry")
+id = &"round_win"
+streams = Array[AudioStream]([ExtResource("wav_25")])
+volume_db = -3.0
+
+[sub_resource type="Resource" id="match_win"]
+script = ExtResource("entry")
+id = &"match_win"
+streams = Array[AudioStream]([ExtResource("wav_26")])
+
+[sub_resource type="Resource" id="match_lose"]
+script = ExtResource("entry")
+id = &"match_lose"
+streams = Array[AudioStream]([ExtResource("wav_27")])
+
+[sub_resource type="Resource" id="sudden_death_alarm"]
+script = ExtResource("entry")
+id = &"sudden_death_alarm"
+streams = Array[AudioStream]([ExtResource("wav_28")])
+
+[sub_resource type="Resource" id="countdown_beep"]
+script = ExtResource("entry")
+id = &"countdown_beep"
+streams = Array[AudioStream]([ExtResource("wav_29")])
+volume_db = -6.0
+
+[sub_resource type="Resource" id="ui_click"]
+script = ExtResource("entry")
+id = &"ui_click"
+streams = Array[AudioStream]([ExtResource("wav_30")])
+volume_db = -5.0
+pitch_jitter = 0.04
+
+[sub_resource type="Resource" id="ui_confirm"]
+script = ExtResource("entry")
+id = &"ui_confirm"
+streams = Array[AudioStream]([ExtResource("wav_31")])
+volume_db = -6.0
+
+[sub_resource type="Resource" id="ui_back"]
+script = ExtResource("entry")
+id = &"ui_back"
+streams = Array[AudioStream]([ExtResource("wav_32")])
+volume_db = -6.0
+
+[sub_resource type="Resource" id="ui_error"]
+script = ExtResource("entry")
+id = &"ui_error"
+streams = Array[AudioStream]([ExtResource("wav_33")])
+volume_db = -6.0
+
+[sub_resource type="Resource" id="coin"]
+script = ExtResource("entry")
+id = &"coin"
+streams = Array[AudioStream]([ExtResource("wav_34")])
+volume_db = -5.0
+pitch_jitter = 0.03
+
+[sub_resource type="Resource" id="unlock"]
+script = ExtResource("entry")
+id = &"unlock"
+streams = Array[AudioStream]([ExtResource("wav_35")])
+
+[sub_resource type="Resource" id="ui_tick"]
+script = ExtResource("entry")
+id = &"ui_tick"
+streams = Array[AudioStream]([ExtResource("wav_17")])
+volume_db = -9.0
+
+[sub_resource type="Resource" id="music_menu"]
+script = ExtResource("entry")
+id = &"music_menu"
+streams = Array[AudioStream]([ExtResource("wav_36")])
+volume_db = -9.0
+loop = true
+
+[sub_resource type="Resource" id="music_battle"]
+script = ExtResource("entry")
+id = &"music_battle"
+streams = Array[AudioStream]([ExtResource("wav_37")])
+volume_db = -10.0
+loop = true
+
+[resource]
+script = ExtResource("lib")
+entries = Array[ExtResource("entry")]([SubResource("hit_light"), SubResource("hit_medium"), SubResource("hit_heavy"), SubResource("hit_tip"), SubResource("hit_prop"), SubResource("launch_whoosh"), SubResource("charge_loop"), SubResource("charge_tick"), SubResource("reposition_pick"), SubResource("reposition_drop"), SubResource("ring_out_stinger"), SubResource("fall_whistle"), SubResource("floor_crash"), SubResource("turn_start"), SubResource("round_start"), SubResource("round_win"), SubResource("match_win"), SubResource("match_lose"), SubResource("sudden_death_alarm"), SubResource("countdown_beep"), SubResource("ui_click"), SubResource("ui_confirm"), SubResource("ui_back"), SubResource("ui_error"), SubResource("coin"), SubResource("unlock"), SubResource("ui_tick"), SubResource("music_menu"), SubResource("music_battle")])

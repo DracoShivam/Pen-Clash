@@ -1,0 +1,167 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://game/devtools/sandbox.gd" id="1"]
+[ext_resource type="Script" path="res://game/devtools/sandbox_camera.gd" id="2"]
+[ext_resource type="Script" path="res://game/devtools/shot_recorder.gd" id="3"]
+
+[node name="Sandbox" type="Node3D"]
+script = ExtResource("1")
+
+[node name="World" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Camera" type="Camera3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2")
+current = true
+
+[node name="Recorder" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("3")
+
+[node name="Overlay" type="CanvasLayer" parent="."]
+
+[node name="Ui" type="Control" parent="Overlay"]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Top" type="VBoxContainer" parent="Overlay/Ui"]
+anchor_right = 1.0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = -16.0
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Picks" type="HBoxContainer" parent="Overlay/Ui/Top"]
+theme_override_constants/separation = 10
+
+[node name="ArenaPick" type="OptionButton" parent="Overlay/Ui/Top/Picks"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 60)
+clip_text = true
+size_flags_horizontal = 3
+
+[node name="P1Pick" type="OptionButton" parent="Overlay/Ui/Top/Picks"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 60)
+clip_text = true
+size_flags_horizontal = 3
+
+[node name="P2Pick" type="OptionButton" parent="Overlay/Ui/Top/Picks"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 60)
+clip_text = true
+size_flags_horizontal = 3
+
+[node name="Tools" type="HBoxContainer" parent="Overlay/Ui/Top"]
+theme_override_constants/separation = 10
+
+[node name="Repeat" type="Button" parent="Overlay/Ui/Top/Tools"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 60)
+text = "REPEAT SHOT"
+size_flags_horizontal = 3
+
+[node name="Reset" type="Button" parent="Overlay/Ui/Top/Tools"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 60)
+text = "RESET"
+size_flags_horizontal = 3
+
+[node name="Tune" type="Button" parent="Overlay/Ui/Top/Tools"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 60)
+text = "TUNE"
+size_flags_horizontal = 3
+
+[node name="Menu" type="Button" parent="Overlay/Ui/Top/Tools"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 60)
+text = "MENU"
+size_flags_horizontal = 3
+
+[node name="ReadoutPanel" type="PanelContainer" parent="Overlay/Ui/Top"]
+mouse_filter = 2
+
+[node name="Readout" type="Label" parent="Overlay/Ui/Top/ReadoutPanel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 60)
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+text = "DRAG A PEN BACK AND LET GO, OR USE THE SLIDERS"
+
+[node name="Bottom" type="PanelContainer" parent="Overlay/Ui"]
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_vertical = 0
+
+[node name="Rows" type="VBoxContainer" parent="Overlay/Ui/Bottom"]
+theme_override_constants/separation = 10
+
+[node name="Modes" type="HBoxContainer" parent="Overlay/Ui/Bottom/Rows"]
+theme_override_constants/separation = 10
+
+[node name="Shooter" type="Button" parent="Overlay/Ui/Bottom/Rows/Modes"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 60)
+text = "P1 SHOOTS"
+size_flags_horizontal = 3
+
+[node name="Drag" type="Button" parent="Overlay/Ui/Bottom/Rows/Modes"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 60)
+text = "DRAG: SHOOT"
+size_flags_horizontal = 3
+
+[node name="AimAt" type="Button" parent="Overlay/Ui/Bottom/Rows/Modes"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 60)
+text = "AIM AT FOE"
+size_flags_horizontal = 3
+
+[node name="AimRow" type="HBoxContainer" parent="Overlay/Ui/Bottom/Rows"]
+theme_override_constants/separation = 10
+
+[node name="AimLabel" type="Label" parent="Overlay/Ui/Bottom/Rows/AimRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 46)
+vertical_alignment = 1
+
+[node name="Aim" type="HSlider" parent="Overlay/Ui/Bottom/Rows/AimRow"]
+unique_name_in_owner = true
+size_flags_vertical = 4
+custom_minimum_size = Vector2(0, 46)
+min_value = -180.0
+max_value = 180.0
+step = 1.0
+size_flags_horizontal = 3
+
+[node name="PowerRow" type="HBoxContainer" parent="Overlay/Ui/Bottom/Rows"]
+theme_override_constants/separation = 10
+
+[node name="PowerLabel" type="Label" parent="Overlay/Ui/Bottom/Rows/PowerRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 46)
+vertical_alignment = 1
+
+[node name="Power" type="HSlider" parent="Overlay/Ui/Bottom/Rows/PowerRow"]
+unique_name_in_owner = true
+size_flags_vertical = 4
+custom_minimum_size = Vector2(0, 46)
+min_value = 0.0
+max_value = 100.0
+step = 1.0
+size_flags_horizontal = 3
+
+[node name="Fire" type="Button" parent="Overlay/Ui/Bottom/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 84)
+text = "FIRE!"

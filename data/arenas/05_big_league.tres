@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="ArenaDef" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://game/core/defs/arena_def.gd" id="1"]
+[ext_resource type="Script" path="res://game/core/defs/obstacle_placement.gd" id="2"]
+
+[sub_resource type="Resource" id="p0"]
+script = ExtResource("2")
+scene_path = "res://assets/props/ruler.tscn"
+position = Vector2(-4.1, 0)
+yaw_deg = 0.0
+scale = 1.0
+pushable = false
+mass = 3.0
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("2")
+scene_path = "res://assets/props/ruler.tscn"
+position = Vector2(4.1, 0)
+yaw_deg = 0.0
+scale = 1.0
+pushable = false
+mass = 3.0
+
+[sub_resource type="Resource" id="p2"]
+script = ExtResource("2")
+scene_path = "res://assets/props/pencil_cup.tscn"
+position = Vector2(0, 0)
+yaw_deg = 0.0
+scale = 1.0
+pushable = false
+mass = 5.0
+
+[resource]
+script = ExtResource("1")
+id = &"big_league"
+display_name = "Big League"
+description = "Stadium-size table with ruler rails. Bring your bank shots."
+table_shape = 0
+table_size = Vector2(9, 13)
+glide_mult = 0.9
+spawn_positions = Array[Vector2]([Vector2(-1.2, 4.4), Vector2(1.2, -4.4)])
+spawn_yaws_deg = Array[float]([0.0, 180.0])
+obstacles = Array[ExtResource("2")]([SubResource("p0"), SubResource("p1"), SubResource("p2")])
+table_color = Color(0.482353, 0.184314, 0.968627, 1)
+accent_color = Color(1, 0.882353, 0.301961, 1)

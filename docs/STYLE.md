@@ -28,3 +28,17 @@ Default Godot grey controls. Rounded-pill "mobile app" buttons. Drop shadows wit
 
 ## Checklist for any new thing
 Outline? Palette-only? Skew or tilt? Hard shadow? Pops in? Player colour right? Would it fit on a sticker?
+
+## Helpers in `Style` (use these instead of rolling your own)
+| Helper | Use for |
+|---|---|
+| `Style.box(fill, skew, outline, shadow)` | Every panel, button and bar background |
+| `Style.shout(label, size, fill, font)` | Every title, button caption, number, banner: ink outline + hard shadow sized to the text |
+| `Style.text_on(fill)` | Plain body text on a coloured panel (INK on light, PAPER on dark) |
+| `Style.pop_in(node, delay)` / `Style.press(node)` | Appearing / being pressed. Both centre the pivot and ignore hit-stop |
+| `Style.random_tilt()` | `rotation_degrees` of stickers, banners, popups |
+| `Style.player_color(i)` | Anything that belongs to P1 or P2 |
+| `Style.shade(c)` | Shadow band, pressed state, second tone of a pattern |
+
+## 3D colour fidelity
+Palette colours must reach the screen unchanged: tonemapper Linear, exposure 1, no glow, fog, SSAO or colour adjustments. The lit band of a toon material shows its base colour exactly; colour uniforms are declared `source_color`. Pen skins may use any palette colour, so ownership is always shown by an outline, ring or marker in `Style.player_color()`, never by body colour alone.

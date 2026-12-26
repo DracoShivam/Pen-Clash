@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SkinDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/core/defs/skin_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"classic_mint"
+display_name = "Mint Condition"
+primary = Color(0.180392, 0.768627, 0.713725, 1)
+secondary = Color(1, 0.968627, 0.901961, 1)
+accent = Color(1, 0.231373, 0.419608, 1)
+unlocked_by_default = true
+price_coins = 0
+price_gems = 0
+rarity = 0

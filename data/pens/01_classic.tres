@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="PenDef" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://game/core/defs/pen_def.gd" id="1"]
+[ext_resource type="Script" path="res://game/core/defs/skin_def.gd" id="2"]
+[ext_resource type="Resource" path="res://data/skins/classic_mint.tres" id="s0"]
+[ext_resource type="Resource" path="res://data/skins/classic_hotpink.tres" id="s1"]
+[ext_resource type="Resource" path="res://data/skins/classic_bumblebee.tres" id="s2"]
+
+[resource]
+script = ExtResource("1")
+id = &"classic"
+display_name = "Classic"
+archetype = "Balanced"
+description = "The people's ballpoint. No gimmicks, no excuses."
+length = 1.5
+radius = 0.1
+mass = 1.0
+max_launch_speed = 18.0
+min_launch_speed = 5.5
+turn_arc_deg = 60.0
+power = 1.0
+resistance = 1.0
+tip_bonus = 1.25
+recoil_keep = 0.35
+spin_on_hit = 1.0
+linear_damp = 1.9
+angular_damp = 2.5
+bounce = 0.3
+model_scene_path = "res://assets/pens/classic.tscn"
+default_skin = ExtResource("s0")
+skins = Array[ExtResource("2")]([ExtResource("s0"), ExtResource("s1"), ExtResource("s2")])
+unlocked_by_default = true
+price_coins = 0
+rarity = 0

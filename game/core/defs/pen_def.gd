@@ -24,15 +24,17 @@ extends Resource
 @export_range(4.0, 40.0, 0.5) var max_launch_speed: float = 18.0
 ## Speed at the weakest allowed pull.
 @export_range(0.5, 10.0, 0.5) var min_launch_speed: float = 3.0
-## How far the pen may swing left OR right from its current facing in one turn (degrees).
-@export_range(10.0, 180.0, 1.0) var turn_arc_deg: float = 60.0
+## Spin (radians/second) a full off-centre flick gives. About 6.3 = one turn per second.
+@export_range(0.0, 40.0, 0.5) var flick_spin: float = 14.0
+## Fraction of launch speed lost at full spin (an off-centre flick trades distance for spin).
+@export_range(0.0, 0.8, 0.05) var spin_speed_cost: float = 0.35
 
 @export_group("Combat")
 ## Multiplier on knockback this pen deals.
 @export_range(0.3, 3.0, 0.05) var power: float = 1.0
 ## Divider on knockback this pen receives. 2.0 = takes half knockback.
 @export_range(0.3, 3.0, 0.05) var resistance: float = 1.0
-## Extra knockback multiplier when this pen hits tip-first.
+## Extra knockback multiplier when this pen spears end-first (travelling along its own length).
 @export_range(1.0, 3.0, 0.05) var tip_bonus: float = 1.25
 ## Fraction of its own speed the pen keeps after hitting another pen (0 = stops dead).
 @export_range(0.0, 1.0, 0.05) var recoil_keep: float = 0.35
@@ -61,6 +63,12 @@ extends Resource
 @export_enum("Common", "Rare", "Epic", "Legendary") var rarity: int = 0
 
 
-## Launch speed for a pull amount in 0..1.
-func launch_speed(power01: float) -> float:
-	return lerpf(min_launch_speed, max_launch_speed, clampf(power01, 0.0, 1.0))
+## Launch speed for a pull amount in 0..1 and a spin amount in -1..1.
+func launch_speed(power01: float, spin: float = 0.0) -> float:
+	var straight := lerpf(min_launch_speed, max_launch_speed, clampf(power01, 0.0, 1.0))
+	return straight * (1.0 - spin_speed_cost * clampf(absf(spin), 0.0, 1.0))
+
+
+## Spin speed (radians/second, positive = counter-clockwise seen from above) for a flick.
+func launch_spin(power01: float, spin: float) -> float:
+	return flick_spin * clampf(spin, -1.0, 1.0) * lerpf(0.4, 1.0, clampf(power01, 0.0, 1.0))

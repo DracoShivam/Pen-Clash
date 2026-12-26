@@ -39,6 +39,10 @@ window/handheld/orientation=1
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/penfight_tools/plugin.cfg")
+
 [gui]
 
 common/auto_focus_strategy=1

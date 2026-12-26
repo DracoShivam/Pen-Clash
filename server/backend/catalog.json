@@ -1,0 +1,288 @@
+{
+  "version": "6feec40d6bd3fe0a",
+  "pens": [
+    {
+      "id": "classic",
+      "display_name": "Classic",
+      "price_coins": 0,
+      "price_gems": 0,
+      "unlocked_by_default": true,
+      "rarity": "Common"
+    },
+    {
+      "id": "tank",
+      "display_name": "Big Chonk",
+      "price_coins": 0,
+      "price_gems": 0,
+      "unlocked_by_default": true,
+      "rarity": "Rare"
+    },
+    {
+      "id": "needle",
+      "display_name": "Needle",
+      "price_coins": 0,
+      "price_gems": 0,
+      "unlocked_by_default": true,
+      "rarity": "Rare"
+    },
+    {
+      "id": "lancer",
+      "display_name": "Lancer",
+      "price_coins": 400,
+      "price_gems": 0,
+      "unlocked_by_default": false,
+      "rarity": "Epic"
+    },
+    {
+      "id": "bouncer",
+      "display_name": "Bouncer",
+      "price_coins": 600,
+      "price_gems": 0,
+      "unlocked_by_default": false,
+      "rarity": "Epic"
+    },
+    {
+      "id": "spinner",
+      "display_name": "Spinner",
+      "price_coins": 800,
+      "price_gems": 0,
+      "unlocked_by_default": false,
+      "rarity": "Legendary"
+    }
+  ],
+  "skins": [
+    {
+      "id": "bouncer_bubblegum",
+      "display_name": "Bubblegum",
+      "price_coins": 0,
+      "price_gems": 0,
+      "unlocked_by_default": true,
+      "rarity": "Common"
+    },
+    {
+      "id": "bouncer_slime",
+      "display_name": "Slime Time",
+      "price_coins": 500,
+      "price_gems": 0,
+      "unlocked_by_default": false,
+      "rarity": "Epic"
+    },
+    {
+      "id": "bouncer_tangerine",
+      "display_name": "Tangerine",
+      "price_coins": 200,
+      "price_gems": 0,
+      "unlocked_by_default": false,
+      "rarity": "Common"
+    },
+    {
+      "id": "classic_bumblebee",
+      "display_name": "Bumblebee",
+      "price_coins": 300,
+      "price_gems": 0,
+      "unlocked_by_default": false,
+      "rarity": "Rare"
+    },
+    {
+      "id": "classic_hotpink",
+      "display_name": "Hot Pink",
+      "price_coins": 0,
+      "price_gems": 0,
+      "unlocked_by_default": true,
+      "rarity": "Common"
+    },
+    {
+      "id": "classic_mint",
+      "display_name": "Mint Condition",
+      "price_coins": 150,
+      "price_gems": 0,
+      "unlocked_by_default": false,
+      "rarity": "Common"
+    },
+    {
+      "id": "lancer_bloodmoon",
+      "display_name": "Blood Moon",
+      "price_coins": 450,
+      "price_gems": 0,
+      "unlocked_by_default": false,
+      "rarity": "Epic"
+    },
+    {
+      "id": "lancer_paladin",
+      "display_name": "Paladin",
+      "price_coins": 900,
+      "price_gems": 0,
+      "unlocked_by_default": false,
+      "rarity": "Legendary"
+    },
+    {
+      "id": "lancer_royal",
+      "display_name": "Royal Ink",
+      "price_coins": 0,
+      "price_gems": 0,
+      "unlocked_by_default": true,
+      "rarity": "Common"
+    },
+    {
+      "id": "needle_ghost",
+      "display_name": "Ghostwriter",
+      "price_coins": 350,
+      "price_gems": 0,
+      "unlocked_by_default": false,
+      "rarity": "Rare"
+    },
+    {
+      "id": "needle_lime",
+      "display_name": "Lime Sting",
+      "price_coins": 0,
+      "price_gems": 0,
+      "unlocked_by_default": true,
+      "rarity": "Common"
+    },
+    {
+      "id": "needle_ultraviolet",
+      "display_name": "Ultraviolet",
+      "price_coins": 0,
+      "price_gems": 40,
+      "unlocked_by_default": false,
+      "rarity": "Legendary"
+    },
+    {
+      "id": "spinner_cyclone",
+      "display_name": "Cyclone",
+      "price_coins": 0,
+      "price_gems": 0,
+      "unlocked_by_default": true,
+      "rarity": "Common"
+    },
+    {
+      "id": "spinner_midnight",
+      "display_name": "Midnight Riot",
+      "price_coins": 0,
+      "price_gems": 60,
+      "unlocked_by_default": false,
+      "rarity": "Legendary"
+    },
+    {
+      "id": "spinner_sunburst",
+      "display_name": "Sunburst",
+      "price_coins": 400,
+      "price_gems": 0,
+      "unlocked_by_default": false,
+      "rarity": "Rare"
+    },
+    {
+      "id": "tank_grape",
+      "display_name": "Grape Crush",
+      "price_coins": 250,
+      "price_gems": 0,
+      "unlocked_by_default": false,
+      "rarity": "Rare"
+    },
+    {
+      "id": "tank_hazard",
+      "display_name": "Hazard Zone",
+      "price_coins": 0,
+      "price_gems": 0,
+      "unlocked_by_default": true,
+      "rarity": "Common"
+    },
+    {
+      "id": "tank_redline",
+      "display_name": "Redline",
+      "price_coins": 600,
+      "price_gems": 0,
+      "unlocked_by_default": false,
+      "rarity": "Epic"
+    }
+  ],
+  "arenas": [
+    {
+      "id": "desk_classic",
+      "display_name": "Homeroom Desk",
+      "price_coins": 0,
+      "price_gems": 0,
+      "unlocked_by_default": true,
+      "rarity": "Common"
+    },
+    {
+      "id": "coaster",
+      "display_name": "The Coaster",
+      "price_coins": 0,
+      "price_gems": 0,
+      "unlocked_by_default": true,
+      "rarity": "Common"
+    },
+    {
+      "id": "clutter",
+      "display_name": "Clutterbomb",
+      "price_coins": 0,
+      "price_gems": 0,
+      "unlocked_by_default": true,
+      "rarity": "Common"
+    },
+    {
+      "id": "the_plank",
+      "display_name": "The Plank",
+      "price_coins": 0,
+      "price_gems": 0,
+      "unlocked_by_default": true,
+      "rarity": "Common"
+    },
+    {
+      "id": "big_league",
+      "display_name": "Big League",
+      "price_coins": 0,
+      "price_gems": 0,
+      "unlocked_by_default": true,
+      "rarity": "Common"
+    }
+  ],
+  "products": [
+    {
+      "id": "coins_large",
+      "title": "TUCK SHOP HEIST",
+      "grants_coins": 5000,
+      "grants_gems": 10,
+      "grants_item_ids": []
+    },
+    {
+      "id": "coins_medium",
+      "title": "LUNCH MONEY",
+      "grants_coins": 1800,
+      "grants_gems": 0,
+      "grants_item_ids": []
+    },
+    {
+      "id": "coins_small",
+      "title": "POCKET CHANGE",
+      "grants_coins": 500,
+      "grants_gems": 0,
+      "grants_item_ids": []
+    },
+    {
+      "id": "remove_ads",
+      "title": "NO ADS, EVER",
+      "grants_coins": 0,
+      "grants_gems": 0,
+      "grants_item_ids": [
+        "remove_ads"
+      ]
+    },
+    {
+      "id": "starter_bundle",
+      "title": "STARTER BUNDLE",
+      "grants_coins": 600,
+      "grants_gems": 20,
+      "grants_item_ids": [
+        "lancer",
+        "starter_bundle"
+      ]
+    }
+  ],
+  "rewards": {
+    "coins_win": 50,
+    "coins_loss": 15,
+    "coins_per_ring_out": 10
+  }
+}

@@ -1,0 +1,530 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://assets/materials/toon_model.gd" id="look"]
+[ext_resource type="Shader" path="res://assets/shaders/floor.gdshader" id="floor"]
+[ext_resource type="Shader" path="res://assets/shaders/sky_shelf.gdshader" id="sky"]
+[ext_resource type="Shader" path="res://assets/shaders/toon.gdshader" id="toon"]
+[ext_resource type="Shader" path="res://assets/shaders/outline.gdshader" id="outline"]
+[ext_resource type="PackedScene" path="res://assets/models/props/book.glb" id="book"]
+[ext_resource type="PackedScene" path="res://assets/models/scenery/spray_can.glb" id="spray_can"]
+[ext_resource type="PackedScene" path="res://assets/models/scenery/giant_pencil.glb" id="giant_pencil"]
+[ext_resource type="PackedScene" path="res://assets/models/props/mug.glb" id="mug"]
+[ext_resource type="PackedScene" path="res://assets/models/scenery/sticker_burst.glb" id="sticker_burst"]
+[ext_resource type="PackedScene" path="res://assets/models/scenery/sticker_star.glb" id="sticker_star"]
+[ext_resource type="PackedScene" path="res://assets/models/scenery/sticker_bolt.glb" id="sticker_bolt"]
+[ext_resource type="PackedScene" path="res://assets/models/props/pencil_cup.glb" id="pencil_cup"]
+[ext_resource type="PackedScene" path="res://assets/models/props/tape_roll.glb" id="tape_roll"]
+[ext_resource type="PackedScene" path="res://assets/models/props/eraser.glb" id="eraser"]
+
+[sub_resource type="ShaderMaterial" id="sky_mat"]
+shader = ExtResource("sky")
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_mat")
+process_mode = 1
+radiance_size = 0
+
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 2
+ambient_light_color = Color(0.4824, 0.1843, 0.9686, 1)
+ambient_light_energy = 0.6
+reflected_light_source = 1
+
+[sub_resource type="ShaderMaterial" id="floor_mat"]
+shader = ExtResource("floor")
+
+[sub_resource type="PlaneMesh" id="floor_mesh"]
+material = SubResource("floor_mat")
+size = Vector2(160, 160)
+
+[sub_resource type="ShaderMaterial" id="ink_mat"]
+shader = ExtResource("outline")
+
+[sub_resource type="ShaderMaterial" id="desk_mat"]
+next_pass = SubResource("ink_mat")
+shader = ExtResource("toon")
+shader_parameter/base_color = Color(0.32, 0.16, 0.66, 1)
+shader_parameter/specular_size = 0.0
+
+[sub_resource type="CylinderMesh" id="column_mesh"]
+material = SubResource("desk_mat")
+top_radius = 1.9
+bottom_radius = 1.3
+height = 5.0
+radial_segments = 24
+rings = 1
+
+[sub_resource type="CylinderMesh" id="foot_mesh"]
+material = SubResource("desk_mat")
+top_radius = 2.4
+bottom_radius = 3.4
+height = 0.6
+radial_segments = 24
+rings = 1
+
+[node name="BackdropDefault" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.17365, -0.81644, 0.5507, 0, 0.55919, 0.82904, -0.98481, -0.14396, 0.0971, 0, 12, 0)
+shadow_enabled = true
+shadow_bias = 0.04
+shadow_normal_bias = 3.0
+shadow_blur = 0.0
+directional_shadow_mode = 0
+directional_shadow_max_distance = 26.0
+
+[node name="Floor" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -6, 0)
+cast_shadow = 0
+mesh = SubResource("floor_mesh")
+
+[node name="Desk" type="Node3D" parent="."]
+
+[node name="Column" type="MeshInstance3D" parent="Desk"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -3.1, 0)
+cast_shadow = 0
+mesh = SubResource("column_mesh")
+
+[node name="Foot" type="MeshInstance3D" parent="Desk"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -5.7, 0)
+cast_shadow = 0
+mesh = SubResource("foot_mesh")
+
+[node name="Scenery" type="Node3D" parent="."]
+
+[node name="NorthBooks1" type="Node3D" parent="Scenery"]
+transform = Transform3D(2.59808, 0, 1.5, 0, 3, 0, -1.5, 0, 2.59808, -9.00863, -6, -14.4168)
+script = ExtResource("look")
+primary = "RED"
+secondary = "PURPLE"
+accent = "YELLOW"
+background_fade = 0.5
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/NorthBooks1" instance=ExtResource("book")]
+
+[node name="NorthBooks2" type="Node3D" parent="Scenery"]
+transform = Transform3D(2.15802, 0, 2.08398, 0, 3, 0, -2.08398, 0, 2.15802, -9.00863, -4.44, -14.4168)
+script = ExtResource("look")
+primary = "CYAN"
+secondary = "PURPLE_DEEP"
+accent = "PINK"
+background_fade = 0.5
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/NorthBooks2" instance=ExtResource("book")]
+
+[node name="NorthBooks3" type="Node3D" parent="Scenery"]
+transform = Transform3D(2.81908, 0, 1.02606, 0, 3, 0, -1.02606, 0, 2.81908, -9.00863, -2.88, -14.4168)
+script = ExtResource("look")
+primary = "PURPLE"
+secondary = "PINK"
+accent = "YELLOW"
+background_fade = 0.5
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/NorthBooks3" instance=ExtResource("book")]
+
+[node name="NorthBooks4" type="Node3D" parent="Scenery"]
+transform = Transform3D(1.84698, 0, 2.36403, 0, 3, 0, -2.36403, 0, 1.84698, -9.00863, -1.32, -14.4168)
+script = ExtResource("look")
+primary = "ORANGE"
+secondary = "PURPLE"
+accent = "CYAN"
+background_fade = 0.5
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/NorthBooks4" instance=ExtResource("book")]
+
+[node name="NorthBooks5" type="Node3D" parent="Scenery"]
+transform = Transform3D(2.69638, 0, 1.31511, 0, 3, 0, -1.31511, 0, 2.69638, -9.00863, 0.24, -14.4168)
+script = ExtResource("look")
+primary = "PINK"
+secondary = "PURPLE"
+accent = "GREEN"
+background_fade = 0.5
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/NorthBooks5" instance=ExtResource("book")]
+
+[node name="NorthCan" type="Node3D" parent="Scenery"]
+transform = Transform3D(1.77767, -0.12431, -0.90798, 0.13951, 1.99513, 0, 0.90577, -0.06334, 1.78201, 7.71784, -6, -15.1471)
+script = ExtResource("look")
+primary = "PURPLE"
+secondary = "CYAN"
+accent = "YELLOW"
+background_fade = 0.4
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/NorthCan" instance=ExtResource("spray_can")]
+
+[node name="NorthPencil" type="Node3D" parent="Scenery"]
+transform = Transform3D(1.2309, 0.3069, 0.46173, -0.32659, 1.3099, 0, -0.44801, -0.1117, 1.26859, 2.50868, -6, -23.8685)
+script = ExtResource("look")
+primary = "PINK"
+secondary = "PURPLE"
+accent = "CYAN"
+background_fade = 0.45
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/NorthPencil" instance=ExtResource("giant_pencil")]
+
+[node name="NorthMug" type="Node3D" parent="Scenery"]
+transform = Transform3D(2.5, 0, 4.33013, 0, 5, 0, -4.33013, 0, 2.5, -3.64661, -6, -20.681)
+script = ExtResource("look")
+primary = "PURPLE"
+secondary = "CYAN"
+accent = "PINK"
+background_fade = 0.42
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/NorthMug" instance=ExtResource("mug")]
+
+[node name="NorthBurst" type="Node3D" parent="Scenery"]
+transform = Transform3D(1.16394, 0.20523, 0.40696, -0.21706, 1.23101, 0, -0.40078, -0.07067, 1.1819, -6.18579, 6.5, -17.9648)
+script = ExtResource("look")
+primary = "RED"
+secondary = "PURPLE"
+accent = "YELLOW"
+background_fade = 0.3
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/NorthBurst" instance=ExtResource("sticker_burst")]
+
+[node name="NorthStar" type="Node3D" parent="Scenery"]
+transform = Transform3D(1.2184, -0.30378, -0.33646, 0.3145, 1.26138, 0, 0.32647, -0.0814, 1.2557, 5.17638, 7.5, -19.3185)
+script = ExtResource("look")
+primary = "YELLOW"
+secondary = "PURPLE"
+accent = "PINK"
+background_fade = 0.3
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/NorthStar" instance=ExtResource("sticker_star")]
+
+[node name="NorthBolt" type="Node3D" parent="Scenery"]
+transform = Transform3D(0.87229, 0.18541, -0.80296, -0.24949, 1.17378, 0, 0.78541, 0.16694, 0.89177, 11.3752, 6, -12.6335)
+script = ExtResource("look")
+primary = "CYAN"
+secondary = "PURPLE"
+accent = "PINK"
+background_fade = 0.3
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/NorthBolt" instance=ExtResource("sticker_bolt")]
+
+[node name="SouthBooks1" type="Node3D" parent="Scenery"]
+transform = Transform3D(2.59808, 0, 1.5, 0, 3, 0, -1.5, 0, 2.59808, 9.00863, -6, 14.4168)
+script = ExtResource("look")
+primary = "RED"
+secondary = "PURPLE"
+accent = "YELLOW"
+background_fade = 0.5
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/SouthBooks1" instance=ExtResource("book")]
+
+[node name="SouthBooks2" type="Node3D" parent="Scenery"]
+transform = Transform3D(2.15802, 0, 2.08398, 0, 3, 0, -2.08398, 0, 2.15802, 9.00863, -4.44, 14.4168)
+script = ExtResource("look")
+primary = "CYAN"
+secondary = "PURPLE_DEEP"
+accent = "PINK"
+background_fade = 0.5
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/SouthBooks2" instance=ExtResource("book")]
+
+[node name="SouthBooks3" type="Node3D" parent="Scenery"]
+transform = Transform3D(2.81908, 0, 1.02606, 0, 3, 0, -1.02606, 0, 2.81908, 9.00863, -2.88, 14.4168)
+script = ExtResource("look")
+primary = "PURPLE"
+secondary = "PINK"
+accent = "YELLOW"
+background_fade = 0.5
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/SouthBooks3" instance=ExtResource("book")]
+
+[node name="SouthBooks4" type="Node3D" parent="Scenery"]
+transform = Transform3D(1.84698, 0, 2.36403, 0, 3, 0, -2.36403, 0, 1.84698, 9.00863, -1.32, 14.4168)
+script = ExtResource("look")
+primary = "ORANGE"
+secondary = "PURPLE"
+accent = "CYAN"
+background_fade = 0.5
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/SouthBooks4" instance=ExtResource("book")]
+
+[node name="SouthBooks5" type="Node3D" parent="Scenery"]
+transform = Transform3D(2.69638, 0, 1.31511, 0, 3, 0, -1.31511, 0, 2.69638, 9.00863, 0.24, 14.4168)
+script = ExtResource("look")
+primary = "PINK"
+secondary = "PURPLE"
+accent = "GREEN"
+background_fade = 0.5
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/SouthBooks5" instance=ExtResource("book")]
+
+[node name="SouthCan" type="Node3D" parent="Scenery"]
+transform = Transform3D(-1.77767, 0.12431, 0.90798, 0.13951, 1.99513, 0, -0.90577, 0.06334, -1.78201, -7.71784, -6, 15.1471)
+script = ExtResource("look")
+primary = "PURPLE"
+secondary = "PINK"
+accent = "YELLOW"
+background_fade = 0.4
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/SouthCan" instance=ExtResource("spray_can")]
+
+[node name="SouthPencil" type="Node3D" parent="Scenery"]
+transform = Transform3D(1.2309, 0.3069, 0.46173, -0.32659, 1.3099, 0, -0.44801, -0.1117, 1.26859, -2.50868, -6, 23.8685)
+script = ExtResource("look")
+primary = "CYAN"
+secondary = "PURPLE"
+accent = "PINK"
+background_fade = 0.45
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/SouthPencil" instance=ExtResource("giant_pencil")]
+
+[node name="SouthMug" type="Node3D" parent="Scenery"]
+transform = Transform3D(2.5, 0, 4.33013, 0, 5, 0, -4.33013, 0, 2.5, 3.64661, -6, 20.681)
+script = ExtResource("look")
+primary = "PURPLE"
+secondary = "PINK"
+accent = "CYAN"
+background_fade = 0.42
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/SouthMug" instance=ExtResource("mug")]
+
+[node name="SouthBurst" type="Node3D" parent="Scenery"]
+transform = Transform3D(-1.16394, -0.20523, -0.40696, -0.21706, 1.23101, 0, 0.40078, 0.07067, -1.1819, 6.18579, 6.5, 17.9648)
+script = ExtResource("look")
+primary = "PURPLE"
+secondary = "PINK"
+accent = "YELLOW"
+background_fade = 0.3
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/SouthBurst" instance=ExtResource("sticker_burst")]
+
+[node name="SouthStar" type="Node3D" parent="Scenery"]
+transform = Transform3D(-1.2184, 0.30378, 0.33646, 0.3145, 1.26138, 0, -0.32647, 0.0814, -1.2557, -5.17638, 7.5, 19.3185)
+script = ExtResource("look")
+primary = "YELLOW"
+secondary = "PURPLE"
+accent = "PINK"
+background_fade = 0.3
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/SouthStar" instance=ExtResource("sticker_star")]
+
+[node name="SouthBolt" type="Node3D" parent="Scenery"]
+transform = Transform3D(-0.87229, -0.18541, 0.80296, -0.24949, 1.17378, 0, -0.78541, -0.16694, -0.89177, -11.3752, 6, 12.6335)
+script = ExtResource("look")
+primary = "CYAN"
+secondary = "PURPLE"
+accent = "PINK"
+background_fade = 0.3
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/SouthBolt" instance=ExtResource("sticker_bolt")]
+
+[node name="EastCup" type="Node3D" parent="Scenery"]
+transform = Transform3D(5.63816, 0, 2.05212, 0, 6, 0, -2.05212, 0, 5.63816, 14.5544, -6, -3.62883)
+script = ExtResource("look")
+primary = "CYAN"
+secondary = "PURPLE"
+accent = "ORANGE"
+background_fade = 0.48
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/EastCup" instance=ExtResource("pencil_cup")]
+
+[node name="EastBooks1" type="Node3D" parent="Scenery"]
+transform = Transform3D(0.52094, 0, 2.95442, 0, 3, 0, -2.95442, 0, 0.52094, 15.9748, -6, 5.81434)
+script = ExtResource("look")
+primary = "PINK"
+secondary = "PURPLE"
+accent = "GREEN"
+background_fade = 0.5
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/EastBooks1" instance=ExtResource("book")]
+
+[node name="EastBooks2" type="Node3D" parent="Scenery"]
+transform = Transform3D(-0.20927, 0, 2.99269, 0, 3, 0, -2.99269, 0, -0.20927, 15.9748, -4.44, 5.81434)
+script = ExtResource("look")
+primary = "RED"
+secondary = "PURPLE"
+accent = "YELLOW"
+background_fade = 0.5
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/EastBooks2" instance=ExtResource("book")]
+
+[node name="EastBooks3" type="Node3D" parent="Scenery"]
+transform = Transform3D(1.02606, 0, 2.81908, 0, 3, 0, -2.81908, 0, 1.02606, 15.9748, -2.88, 5.81434)
+script = ExtResource("look")
+primary = "CYAN"
+secondary = "PURPLE_DEEP"
+accent = "PINK"
+background_fade = 0.5
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/EastBooks3" instance=ExtResource("book")]
+
+[node name="EastTape" type="Node3D" parent="Scenery"]
+transform = Transform3D(-0.31402, -5.99178, -0, 0, 0, -6, 5.99178, -0.31402, -0, 17.9753, -2.7, 0.94205)
+script = ExtResource("look")
+primary = "ORANGE"
+secondary = "YELLOW"
+accent = "PINK"
+background_fade = 0.48
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/EastTape" instance=ExtResource("tape_roll")]
+
+[node name="EastStar" type="Node3D" parent="Scenery"]
+transform = Transform3D(0.0369, 0.01058, -1.09933, -0.3032, 1.05739, 0, 1.05674, 0.30302, 0.03839, 16.9896, 6.5, -0.59329)
+script = ExtResource("look")
+primary = "PINK"
+secondary = "PURPLE"
+accent = "YELLOW"
+background_fade = 0.3
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/EastStar" instance=ExtResource("sticker_star")]
+
+[node name="EastEraser" type="Node3D" parent="Scenery"]
+transform = Transform3D(5.19615, 0, 3, 0, 6, 0, -3, 0, 5.19615, 11.0321, -6, 8.61926)
+script = ExtResource("look")
+primary = "PINK"
+secondary = "CYAN"
+accent = "YELLOW"
+background_fade = 0.5
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/EastEraser" instance=ExtResource("eraser")]
+
+[node name="WestCup" type="Node3D" parent="Scenery"]
+transform = Transform3D(5.63816, 0, 2.05212, 0, 6, 0, -2.05212, 0, 5.63816, -14.5544, -6, 3.62883)
+script = ExtResource("look")
+primary = "PINK"
+secondary = "PURPLE"
+accent = "GREEN"
+background_fade = 0.48
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/WestCup" instance=ExtResource("pencil_cup")]
+
+[node name="WestBooks1" type="Node3D" parent="Scenery"]
+transform = Transform3D(0.52094, 0, 2.95442, 0, 3, 0, -2.95442, 0, 0.52094, -15.9748, -6, -5.81434)
+script = ExtResource("look")
+primary = "PINK"
+secondary = "PURPLE"
+accent = "GREEN"
+background_fade = 0.5
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/WestBooks1" instance=ExtResource("book")]
+
+[node name="WestBooks2" type="Node3D" parent="Scenery"]
+transform = Transform3D(-0.20927, 0, 2.99269, 0, 3, 0, -2.99269, 0, -0.20927, -15.9748, -4.44, -5.81434)
+script = ExtResource("look")
+primary = "RED"
+secondary = "PURPLE"
+accent = "YELLOW"
+background_fade = 0.5
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/WestBooks2" instance=ExtResource("book")]
+
+[node name="WestBooks3" type="Node3D" parent="Scenery"]
+transform = Transform3D(1.02606, 0, 2.81908, 0, 3, 0, -2.81908, 0, 1.02606, -15.9748, -2.88, -5.81434)
+script = ExtResource("look")
+primary = "CYAN"
+secondary = "PURPLE_DEEP"
+accent = "PINK"
+background_fade = 0.5
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/WestBooks3" instance=ExtResource("book")]
+
+[node name="WestTape" type="Node3D" parent="Scenery"]
+transform = Transform3D(0.31402, 5.99178, 0, 0, 0, -6, -5.99178, 0.31402, 0, -17.9753, -2.7, -0.94205)
+script = ExtResource("look")
+primary = "GREEN"
+secondary = "CYAN"
+accent = "PURPLE"
+background_fade = 0.48
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/WestTape" instance=ExtResource("tape_roll")]
+
+[node name="WestStar" type="Node3D" parent="Scenery"]
+transform = Transform3D(-0.0369, -0.01058, 1.09933, -0.3032, 1.05739, 0, -1.05674, -0.30302, -0.03839, -16.9896, 6.5, 0.59329)
+script = ExtResource("look")
+primary = "PINK"
+secondary = "PURPLE"
+accent = "YELLOW"
+background_fade = 0.3
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/WestStar" instance=ExtResource("sticker_star")]
+
+[node name="WestEraser" type="Node3D" parent="Scenery"]
+transform = Transform3D(5.19615, 0, 3, 0, 6, 0, -3, 0, 5.19615, -11.0321, -6, -8.61926)
+script = ExtResource("look")
+primary = "PINK"
+secondary = "CYAN"
+accent = "YELLOW"
+background_fade = 0.5
+outline_scale = 1.6
+casts_shadow = false
+
+[node name="Model" parent="Scenery/WestEraser" instance=ExtResource("eraser")]

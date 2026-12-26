@@ -69,9 +69,11 @@ static func box(fill: Color, skew: float = UI_SKEW, outline: int = UI_OUTLINE, s
 
 
 ## The standard "pop in with overshoot" used by everything that appears.
+## Ignores Engine.time_scale so UI stays snappy during hit-stop and slow-mo.
 static func pop_in(node: CanvasItem, delay: float = 0.0) -> Tween:
+	center_pivot(node)
 	node.scale = Vector2.ZERO
-	var t := node.create_tween()
+	var t := node.create_tween().set_ignore_time_scale(true)
 	t.tween_interval(delay)
 	t.tween_property(node, "scale", Vector2.ONE * POP_OVERSHOOT, POP_TIME * 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_property(node, "scale", Vector2.ONE, POP_TIME * 0.4).set_trans(Tween.TRANS_SINE)
@@ -80,7 +82,46 @@ static func pop_in(node: CanvasItem, delay: float = 0.0) -> Tween:
 
 ## Squash-and-return used on every button press.
 static func press(node: CanvasItem) -> Tween:
-	var t := node.create_tween()
+	center_pivot(node)
+	var t := node.create_tween().set_ignore_time_scale(true)
 	t.tween_property(node, "scale", Vector2.ONE * PRESS_SQUASH, 0.05)
 	t.tween_property(node, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	return t
+
+
+## Makes a Control scale and rotate around its middle, so pops and tilts feel centred.
+static func center_pivot(node: CanvasItem) -> void:
+	var control := node as Control
+	if control != null:
+		control.pivot_offset = control.size * 0.5
+
+
+## A random slightly-crooked angle in degrees for stickers, banners and popups.
+static func random_tilt(max_degrees: float = TILT_DEG) -> float:
+	return randf_range(-max_degrees, max_degrees)
+
+
+## Text colour that reads on top of a flat fill: INK on light fills, PAPER on dark ones.
+static func text_on(fill: Color) -> Color:
+	return INK if fill.get_luminance() > 0.45 else PAPER
+
+
+## Ink outline thickness for display text of a given size (keeps small text legible).
+static func text_outline(font_size: int) -> int:
+	return clampi(roundi(font_size * 0.28), 6, 28)
+
+
+## Turns a Label into shouty display text: coloured fill, ink outline, hard ink shadow.
+## Pass the display font when the shared theme is not applied to the label.
+static func shout(label: Label, font_size: int, fill: Color = PAPER, font: Font = null) -> void:
+	var outline := text_outline(font_size)
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", fill)
+	label.add_theme_color_override("font_outline_color", INK)
+	label.add_theme_color_override("font_shadow_color", INK)
+	label.add_theme_constant_override("outline_size", outline)
+	label.add_theme_constant_override("shadow_outline_size", outline)
+	label.add_theme_constant_override("shadow_offset_x", maxi(3, roundi(font_size * 0.07)))
+	label.add_theme_constant_override("shadow_offset_y", maxi(3, roundi(font_size * 0.09)))
+	if font != null:
+		label.add_theme_font_override("font", font)

@@ -8,8 +8,8 @@ This file is the single source of truth for everyone building the game. If code 
 Turn-based 1v1 tabletop pen duel, seen from behind/above your own pen (third-person, not top-down).
 On your turn you do ONE of:
 
-- **Attack** - drag to aim (the pen swings with the camera, tip-first, limited to the pen's *turn arc* left/right of its current facing), then pull back like a bow and release. More pull = more speed.
-- **Reposition** - pick the pen up and put it anywhere legal on the table, keeping its facing. Never two turns in a row (`MatchRules.attacks_between_repositions`).
+- **Attack (the flick)** - like real pen fight: the pen lies where and how it lies, and you FLICK it. Orbit the camera around your pen to choose the flick direction (any direction, 360 degrees); the pen does NOT turn to face it, so it may slide sideways (a wide sweep), end-first (a narrow spear), or anything between. Pull back like a bow for power. Slide the pull sideways to flick nearer one end, which adds spin (helicopter sweeps) and costs some distance. Most hits are side-on or spinning body hits; end-first spear hits are the rare speciality (`PenDef.tip_bonus`).
+- **Reposition** - pick the pen up and put it anywhere legal on the table, keeping its facing (facing matters: it decides whether your next flick is a sweep or a spear). Never two turns in a row (`MatchRules.attacks_between_repositions`).
 
 A pen that leaves the table loses the round. Best of 3 rounds (configurable). From turn 10 "sudden death" ramps knockback every turn so no match stalls.
 
@@ -34,7 +34,7 @@ Pens, skins and arenas carry `unlocked_by_default`, `price_coins`, `price_gems`,
 
 - 1 unit is about 10 cm. Table top is the plane **y = 0**, centred on the origin. X = width, Z = depth. Default table 7 x 10.
 - Player 0 spawns at +Z facing -Z; player 1 mirrors. Player indices are 0 and 1 everywhere (UI shows "P1"/"P2").
-- A pen lies along its local Z axis; **tip = local -Z = forward**. `yaw` is rotation about +Y in radians; forward = `Vector3.FORWARD.rotated(Vector3.UP, yaw)`.
+- A pen lies along its local Z axis; **tip = local -Z = forward**. A yaw is a rotation about +Y in radians; its direction = `Vector3.FORWARD.rotated(Vector3.UP, yaw)`. A pen's FACING yaw (`PenBody.get_yaw()`) and a flick's DIRECTION yaw (`TurnCommand.yaw`) are independent.
 - Pen visual scenes are authored at true size (length = `PenDef.length`), centred on the origin, axis on y = 0.
 - Physics layers: 1 table, 2 pens, 3 props, 4 floor. Physics tick 120 Hz. Gravity 32.
 - GDScript: static typing everywhere, tabs, `class_name` for shared types, `##` doc comments on every exported field and public method written for a designer to read. No `class_name` equal to an autoload name.
@@ -102,11 +102,11 @@ On a non-authoritative match `submit_command` only emits `command_requested`; st
 | id | Name | Archetype | Fantasy | length | radius |
 |---|---|---|---|---|---|
 | classic | Classic | Balanced | Everyday ballpoint, does everything OK | 1.5 | 0.10 |
-| tank | Big Chonk | Tank | Fat marker: heavy, shrugs off hits, slow, narrow turn arc | 1.4 | 0.20 |
-| needle | Needle | Speedster | Tiny fineliner: fastest, widest arc, gets launched by anything | 1.2 | 0.07 |
-| lancer | Lancer | Piercer | Fountain pen: huge tip-hit bonus, weak broadside | 1.6 | 0.10 |
+| tank | Big Chonk | Tank | Fat marker: heavy, shrugs off hits, slow, barely spins | 1.4 | 0.20 |
+| needle | Needle | Speedster | Tiny fineliner: fastest, spins like a top, gets launched by anything | 1.2 | 0.07 |
+| lancer | Lancer | Piercer | Fountain pen: huge end-first spear bonus, weak broadside | 1.6 | 0.10 |
 | bouncer | Bouncer | Trickster | Rubbery highlighter: bounces off props, keeps speed after hits | 1.1 | 0.17 |
-| spinner | Spinner | Sweeper | Long mechanical pencil: adds big spin, wide sweeps, light | 1.7 | 0.08 |
+| spinner | Spinner | Sweeper | Long mechanical pencil: highest flick spin, long reach, wide helicopter sweeps, light | 1.7 | 0.08 |
 
 ## 6. Working rules for builders
 
