@@ -127,6 +127,12 @@ func is_protected_turn(turn_number: int) -> bool:
 	return game.rules.is_protected_turn(turn_number)
 
 
+## After a knockout, must the rest of the shot play out before the round can end?
+## Say yes when a second pen going over would still change the result.
+func waits_for_all_pens() -> bool:
+	return false
+
+
 ## Seconds before a knocked-out pen comes back, if the round goes on.
 func respawn_delay() -> float:
 	return def.respawn_delay

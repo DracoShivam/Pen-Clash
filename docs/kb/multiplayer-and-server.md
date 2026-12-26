@@ -82,8 +82,7 @@ Prices come from `catalog.json`, produced from `data/` by `server/backend/run.sh
 1. Wire `BackendClient` into the game: login, wallet, matchmaking, catalog. Steps: [game/backend/README.md](../../game/backend/README.md).
 2. Verified loadouts: today the game server accepts any pen or skin a client names.
 3. Encryption for game traffic (DTLS), since tickets travel in the clear.
-4. A signing secret per match. Today all game servers share one, and the result signature does not cover the match id.
-5. Real server fleet. The local allocator only suits one machine.
-6. WebSocket or relay route for networks that block UDP. The game and server accept `--transport=ws`; there is no automatic fallback yet.
-7. Account linking, moderation of player names, abuse reporting.
-8. Load test, region choice, cost estimate.
+4. Real server fleet. The local allocator only suits one machine.
+5. WebSocket or relay route for networks that block UDP. The game and server accept `--transport=ws`; there is no automatic fallback yet.
+6. Account linking, moderation of player names, abuse reporting.
+7. Load test, region choice, cost estimate.

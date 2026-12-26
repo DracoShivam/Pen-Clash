@@ -49,3 +49,31 @@ func test_flood_limit_recovers() -> void:
 		passed += int(limiter.allow(0))
 	check_eq(passed, 5, "burst")
 	check(limiter.allow(1000), "recovers after a second")
+
+
+func test_cosmetics_travel_to_both_devices() -> void:
+	var worn := Loadout.new()
+	for cosmetic in Catalog.cosmetics:
+		worn.wear(cosmetic)
+	var lobby := LobbyState.new()
+	for i in LobbyState.SEAT_COUNT:
+		lobby.claim(i + 5)
+	var choice := {"name": "ANN", "pen": String(Catalog.default_pen().id), "loadout": worn.to_dict()}
+	lobby.apply_choice(0, choice)
+	lobby.apply_choice(1, {"loadout": {"skin": [], "cosmetics": {"trail": "no_such", "hit_effect": 5}}})
+	var message: Dictionary = bytes_to_var(var_to_bytes(NetMatchSetup.make_start_message(lobby, 1)))
+	for seat: int in [-1, 0, 1]:
+		var config := NetMatchSetup.make_config(message, seat, seat < 0)
+		check_eq(config.get_loadout(0).to_dict()["cosmetics"], worn.to_dict()["cosmetics"], "seat %d sees the cosmetics" % seat)
+		check_eq(config.get_loadout(1).to_dict()["cosmetics"], {}, "unknown ids are the standard look")
+		check(config.get_loadout(0).skin == config.skins[0], "one skin, not two")
+	var auth := {"player_id": "x".repeat(36), "seat": 1, "ticket": "x".repeat(80)}
+	var hello := NetProtocol.make_hello(choice, "x".repeat(16), "x".repeat(32), auth)
+	var limit := (load(Net.SETTINGS_PATH) as NetSettings).max_client_message_bytes
+	check(var_to_bytes(hello).size() < limit, "the biggest hello fits, %d bytes" % var_to_bytes(hello).size())
+
+
+func test_malformed_loadouts_become_the_plain_skin() -> void:
+	for raw: Variant in [null, 5, "x", [], {}, {"cosmetics": 3}, {"cosmetics": {"trail": []}}]:
+		var skin: SkinDef = Catalog.default_pen().default_skin
+		check(NetMatchSetup._loadout(raw, skin).skin == skin, "loadout %s" % str(raw))

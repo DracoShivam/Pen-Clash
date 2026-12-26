@@ -88,7 +88,7 @@ Source of the decisions: `docs/DESIGN.md`, `docs/STYLE.md` and the project owner
 ## 18. Industry-standard server and multiplayer practice (owner request)
 - **Context:** the owner asked for good, industry-standard server logic and for multiplayer development principles to be followed.
 - **Decision:** two parts. A hardened host-authoritative game server (the Godot project run headless) plays matches; a FastAPI backend in `server/backend/` handles the services around them.
-- **Consequences:** two deployables and two languages. Nothing is deployed; see [multiplayer and server](multiplayer-and-server.md) for what exists.
+- **Consequences:** each match gets its own signing secret, and the backend refuses to start without explicit settings. Two deployables and two languages. Nothing is deployed; see [multiplayer and server](multiplayer-and-server.md) for what exists.
 
 ## 19. Explicit flick point and more spin (owner change, 2026-12-26 11:40)
 - **Context:** spinning, tumbling pens are the signature look. Two flat slabs sliding into each other is the failure case.

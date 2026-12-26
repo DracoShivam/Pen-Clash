@@ -1,12 +1,16 @@
 extends TestCase
 ## Game mode data, how a match picks its mode, and that the duel is still the duel.
 
+const ROLL_TICKS := 240
+const ROLL_SPEED := 1.0
 
-func _match_with(mode: GameModeDef) -> MatchController:
+
+func _match_with(mode: GameModeDef, arena: ArenaDef = null) -> MatchController:
 	var config := MatchConfig.new()
 	config.mode = &"sim"
 	config.game_mode = mode
-	config.arena = ArenaDef.new()
+	config.arena = arena if arena else ArenaDef.new()
+	config.rules = config.get_rules()
 	config.pens = [PenDef.new(), PenDef.new()]
 	config.controllers = [MatchConfig.CONTROLLER_REMOTE, MatchConfig.CONTROLLER_REMOTE]
 	var game := MatchController.new()
@@ -74,6 +78,36 @@ func test_broken_mode_script_plays_the_duel() -> void:
 	check(_match_with(def).game_mode is DuelMode, "not a GameMode")
 	def.script_path = ""
 	check(_match_with(def).game_mode is DuelMode, "no script")
+
+
+## A prop still rolling keeps the turn open, but never past max_resolve_time.
+func test_next_turn_waits_for_rolling_props() -> void:
+	for max_time: float in [8.0, 1.0]:
+		var placement := ObstaclePlacement.new()
+		placement.position = Vector2(-1.0, 0.0)
+		placement.pushable = true
+		var arena := ArenaDef.new()
+		arena.obstacles.append(placement)
+		var game := _match_with(null, arena)
+		game.rules = game.rules.duplicate()
+		game.rules.max_resolve_time = max_time
+		game.start()
+		var is_aiming := func() -> bool: return game.phase == MatchController.Phase.AIMING
+		check(await wait_until(is_aiming, 600))
+		var prop: RigidBody3D = game.arena.find_children("*", "RigidBody3D", true, false)[0]
+		game.submit_command(TurnCommand.attack(0, game.get_yaw_to_opponent(0), 0.0))
+		for i in ROLL_TICKS:
+			if is_aiming.call():
+				break
+			prop.linear_velocity = Vector3.RIGHT * ROLL_SPEED
+			await get_tree().physics_frame
+		if max_time > 1.0:
+			check_eq(game.phase, MatchController.Phase.RESOLVING, "waits for the prop")
+			check(await wait_until(is_aiming, 1200), "goes on once it stops")
+		else:
+			check(is_aiming.call(), "but not for ever")
+		check(prop.linear_velocity.length() < 1.0, "prop at rest")
+		game.free()
 
 
 func test_rules_come_from_the_config_then_the_mode() -> void:

@@ -41,4 +41,4 @@ What a pen wears in each slot: the player's own choice, else the skin's bundled 
 A new slot also needs an entry in `SLOT_KEYS` and `SLOT_PREFIXES` (`cosmetic_def.gd`), `SLOT_CAPTIONS` (`cosmetic_picker.gd`) and `COSMETIC_SLOTS` (`server/backend/tools/export_catalog.py`).
 
 ## How it travels
-`SaveGame.get_loadout(pen)` -> `MatchConfig.loadouts` -> `MatchView` dresses the pen models (`PenVisual.apply_loadout`) and `Feel` reads the rest when the match starts. `Loadout.to_dict()` / `from_dict()` are plain ids for the network. LAN matches do not send loadouts yet, so there only skin bundles show.
+`SaveGame.get_loadout(pen)` -> `MatchConfig.loadouts` -> `MatchView` dresses the pen models (`PenVisual.apply_loadout`) and `Feel` reads the rest when the match starts. `Loadout.to_dict()` / `from_dict()` are plain ids for the network. LAN matches send them too; ids that do not exist are ignored.

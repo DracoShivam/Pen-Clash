@@ -114,15 +114,17 @@ func _play_shard(matchups: Array[SimMatchup]) -> void:
 	file.store_string(JSON.stringify(rows))
 
 
-## The live rules without the pauses that only exist for people. None of these change
-## results: once a pen is out, the remaining pen has won or goes out later and still wins.
+## The live rules without the pauses that only exist for people. Skipping the fall never
+## changes a duel: once a pen is out, the other has won or goes out later and still wins.
+## Modes where every pen counts keep it.
 func _sim_rules() -> MatchRules:
 	var config := MatchConfig.new()
 	config.game_mode = _mode
 	var rules := config.get_rules().duplicate() as MatchRules
 	rules.intro_time = 0.0
 	rules.round_end_delay = 0.0
-	rules.fall_wait_time = 0.0
+	if not GameMode.create(_mode, null).waits_for_all_pens():
+		rules.fall_wait_time = 0.0
 	return rules
 
 

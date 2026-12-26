@@ -66,6 +66,8 @@ var _sudden_death_announced: bool = false
 ## Network client only: true while a controller has been told it is its turn.
 var _client_turn_open: bool = false
 var _separation: GDScript
+## Props that can be pushed around. A turn only ends once these have stopped too.
+var _loose_props: Array[RigidBody3D] = []
 
 
 # --- Setup ----------------------------------------------------------------------
@@ -84,6 +86,7 @@ func setup(p_config: MatchConfig) -> void:
 		_separation = load(PEN_SEPARATION_PATH)
 	arena = Arena.build(config.arena if config.arena else Catalog.default_arena())
 	add_child(arena)
+	_find_loose_props()
 	for i in scores.size():
 		_add_pen(i)
 	for i in pens.size():
@@ -123,6 +126,13 @@ func _size_player_lists(player_count: int) -> void:
 	_exit_yaws.resize(player_count)
 
 
+func _find_loose_props() -> void:
+	for node in arena.find_children("*", "RigidBody3D", true, false):
+		var prop := node as RigidBody3D
+		if prop.collision_layer & PenBody.LAYER_PROPS and not prop.freeze:
+			_loose_props.append(prop)
+
+
 func _add_pen(index: int) -> void:
 	var def: PenDef = config.pens[index] if index < config.pens.size() else null
 	if def == null:
@@ -130,7 +140,7 @@ func _add_pen(index: int) -> void:
 	var skin: SkinDef = config.skins[index] if index < config.skins.size() else null
 	var pen := PenBody.new()
 	pen.name = "Pen%d" % index
-	pen.setup(def, index, skin if skin else def.default_skin, physics, arena)
+	pen.setup(def, index, skin if skin else def.default_skin, physics, arena, rules)
 	pens.append(pen)
 	add_child(pen)
 	pen.ring_out.connect(_on_pen_out)
@@ -353,13 +363,13 @@ func _tick_resolving(delta: float) -> void:
 	if is_any_pen_out():
 		_tick_pens_out(delta)
 		return
-	_settled_time = _settled_time + delta if _are_pens_settled() else 0.0
+	_settled_time = _settled_time + delta if _is_table_settled() else 0.0
 	var timed_out := _phase_time >= rules.max_resolve_time
 	if _settled_time < rules.settle_hold_time and not timed_out:
 		return
 	if timed_out:
 		resolve_timed_out.emit()
-		_stop_pens()
+		_stop_everything()
 	if _nudge_stuck_pens():
 		_begin_settling()
 		return
@@ -373,11 +383,13 @@ func _tick_pens_out(delta: float) -> void:
 	_out_time += delta
 	if not _have_out_pens_fallen() and _out_time < rules.fall_wait_time:
 		return
-	if not is_knockout_protected and game_mode.is_round_over():
+	var is_shot_over := _is_table_settled() or _phase_time >= rules.max_resolve_time
+	var can_decide := is_shot_over or not game_mode.waits_for_all_pens()
+	if not is_knockout_protected and can_decide and game_mode.is_round_over():
 		Events.resolve_finished.emit()
 		_end_round()
 		return
-	if not _are_table_pens_settled() and _phase_time < rules.max_resolve_time:
+	if not is_shot_over:
 		return
 	if is_knockout_protected:
 		_rescue_pens()
@@ -433,10 +445,10 @@ func _nudge_stuck_pens() -> bool:
 	return _separation.call(&"nudge_apart", pens, physics)
 
 
-func _stop_pens() -> void:
-	for pen in pens:
-		pen.linear_velocity = Vector3.ZERO
-		pen.angular_velocity = Vector3.ZERO
+func _stop_everything() -> void:
+	for body: RigidBody3D in pens + _loose_props:
+		body.linear_velocity = Vector3.ZERO
+		body.angular_velocity = Vector3.ZERO
 
 
 func _end_round() -> void:
@@ -457,12 +469,16 @@ func _after_round() -> void:
 	_start_round()
 
 
-func _are_pens_settled() -> bool:
-	return pens.all(func(pen: PenBody) -> bool: return pen.is_settled())
+## Has everything still on the table stopped? A prop left rolling could push a pen off
+## during the next player's turn, so those count too.
+func _is_table_settled() -> bool:
+	return pens.all(func(pen: PenBody) -> bool: return _out_ticks[pen.player_index] >= 0 or pen.is_settled()) \
+		and not _loose_props.any(_is_prop_rolling)
 
 
-func _are_table_pens_settled() -> bool:
-	return pens.all(func(pen: PenBody) -> bool: return _out_ticks[pen.player_index] >= 0 or pen.is_settled())
+func _is_prop_rolling(prop: RigidBody3D) -> bool:
+	return arena.is_over_table(prop.global_position) \
+		and (prop.linear_velocity.length() >= rules.settle_linear_speed or prop.angular_velocity.length() >= rules.settle_angular_speed)
 
 
 func _have_out_pens_fallen() -> bool:

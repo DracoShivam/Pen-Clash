@@ -1,7 +1,8 @@
 extends TestCase
 ## The client half against hosts that are silent, rude, broken or gone.
 
-## Every test run gets its own port, so two runs on one computer do not meet.
+const PORT_ATTEMPTS := 20
+## Every test run starts at its own port and skips taken ones, so parallel runs do not clash.
 var _port: int = 30000 + OS.get_process_id() % 10000
 
 var _host: RawNetHost
@@ -25,7 +26,13 @@ func _begin() -> void:
 func _open_host() -> void:
 	_host = RawNetHost.new()
 	add_child(_host)
-	check_eq(_host.open(_port), OK, "fake host")
+	var error := _host.open(_port)
+	for attempt in PORT_ATTEMPTS:
+		if error == OK:
+			break
+		_port += 1
+		error = _host.open(_port)
+	check_eq(error, OK, "fake host")
 
 
 func _note_failure() -> void:

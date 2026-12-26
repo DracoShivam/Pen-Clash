@@ -22,7 +22,11 @@ static func resolve_pen_hit(pen_a: PenBody, pen_b: PenBody) -> void:
 	var closing := speed_a + speed_b
 	if closing <= 0.0 or not pen_a.claim_hit(pen_b):
 		return
-	var attacker := pen_a if speed_a >= speed_b else pen_b
+	# Whichever pen reports the hit first, start from what the engine made of it for both.
+	_read_engine_velocity(pen_a)
+	_read_engine_velocity(pen_b)
+	var a_attacks := speed_a > speed_b or (speed_a == speed_b and pen_a.player_index < pen_b.player_index)
+	var attacker := pen_a if a_attacks else pen_b
 	var victim := pen_b if attacker == pen_a else pen_a
 	if attacker == pen_b:
 		normal = -normal
@@ -78,6 +82,12 @@ static func direction_between(pen_a: PenBody, pen_b: PenBody, points: PackedVect
 	if dir == Vector3.ZERO:
 		dir = _flat(pen_b.global_position - pen_a.global_position)
 	return dir if dir != Vector3.ZERO else pen_a.get_forward()
+
+
+## A pen's node only learns its new velocity right before its own physics callback, so the
+## other pen may still show the one from before the collision.
+static func _read_engine_velocity(pen: PenBody) -> void:
+	pen.linear_velocity = PhysicsServer3D.body_get_direct_state(pen.get_rid()).linear_velocity
 
 
 static func _apply_knockback(attacker: PenBody, victim: PenBody, normal: Vector3, closing: float, contact: Vector3) -> void:

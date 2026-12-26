@@ -45,6 +45,11 @@ func is_round_over() -> bool:
 	return _is_time_up() and leader() >= 0
 
 
+## The shooter may still slide off after its victim, and that is a point too.
+func waits_for_all_pens() -> bool:
+	return true
+
+
 func round_winner() -> int:
 	return leader()
 

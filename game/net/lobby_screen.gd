@@ -209,7 +209,7 @@ func _send_loadout() -> void:
 	var skin: SkinDef = SaveGame.get_skin_for(pen)
 	Net.set_choice({
 		"name": str(SaveGame.get_setting("player_name", "")), "pen": String(pen.id),
-		"skin": String(skin.id) if skin else "",
+		"skin": String(skin.id) if skin else "", "loadout": SaveGame.get_loadout(pen).to_dict(),
 	})
 
 

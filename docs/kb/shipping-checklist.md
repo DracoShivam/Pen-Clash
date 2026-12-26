@@ -39,7 +39,7 @@ Export templates for 4.8 are present on the build machine. Presets exist for And
 - [ ] Filter for player names shown to others
 
 ## Safety before release
-- [ ] The test store must not ship: it grants purchases for free
+- [x] The test store is switched off in release builds
 - [ ] Confirm F1 and the four-finger panel do nothing in a release build
 - [ ] Production secrets set for the backend, if online
 

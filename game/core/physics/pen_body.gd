@@ -26,6 +26,8 @@ var player_index: int = -1
 ## true once the pen has rung out or fallen this round.
 var is_out: bool = false
 var tuning: PhysicsTuning
+## The rules of the match this pen plays in (settle speeds).
+var rules: MatchRules
 var arena: Arena
 ## The model node (may be null when headless).
 var visual: Node3D
@@ -50,11 +52,12 @@ var _hit_ready_time: Dictionary[int, float] = {}
 
 
 ## Builds collision + visuals from the def. Call once, before adding to the tree or right after.
-func setup(p_def: PenDef, p_player_index: int, p_skin: SkinDef = null, p_tuning: PhysicsTuning = null, p_arena: Arena = null) -> void:
+func setup(p_def: PenDef, p_player_index: int, p_skin: SkinDef = null, p_tuning: PhysicsTuning = null, p_arena: Arena = null, p_rules: MatchRules = null) -> void:
 	def = p_def
 	player_index = p_player_index
 	skin = p_skin if p_skin else p_def.default_skin
 	tuning = p_tuning if p_tuning else Config.physics
+	rules = p_rules if p_rules else Config.rules
 	arena = p_arena
 	name = "Pen%d" % player_index
 	collision_layer = LAYER_PENS
@@ -161,7 +164,7 @@ func is_settled() -> bool:
 	if _is_puppet and not _net_state.is_empty():
 		velocity = _net_state[2]
 		spin = _net_state[3]
-	return velocity.length() < Config.rules.settle_linear_speed and spin.length() < Config.rules.settle_angular_speed
+	return velocity.length() < rules.settle_linear_speed and spin.length() < rules.settle_angular_speed
 
 
 ## Velocity (just before the latest step) of the spot on this pen at world_point.
@@ -294,12 +297,12 @@ func _glide(state: PhysicsDirectBodyState3D) -> void:
 	flat = flat.move_toward(Vector3.ZERO, tuning.stop_brake * _glide_mult() * state.step)
 	state.linear_velocity = Vector3(flat.x, minf(state.linear_velocity.y, tuning.upward_pop), flat.z)
 	state.angular_velocity = state.angular_velocity.move_toward(Vector3.ZERO, tuning.spin_brake * _glide_mult() * state.step)
-	if flat.length() < Config.rules.settle_linear_speed:
+	if flat.length() < rules.settle_linear_speed and state.angular_velocity.length() < rules.settle_angular_speed:
 		rage = 1.0
 
 
-## A pen that hopped onto a flat prop (or another pen) never rests there: it slides off
-## towards the middle of the table.
+## A pen that hopped onto a flat prop (or another pen) never rests there: it slides off,
+## away from the middle of whatever carries it, or inward if that would lead off the table.
 func _slide_off_top(state: PhysicsDirectBodyState3D) -> void:
 	var speed := tuning.unstick_push_speed
 	if arena == null or Vector2(state.linear_velocity.x, state.linear_velocity.z).length() >= speed:
@@ -309,11 +312,17 @@ func _slide_off_top(state: PhysicsDirectBodyState3D) -> void:
 		if other == null or not other.collision_layer & (LAYER_PENS | LAYER_PROPS) \
 				or state.get_contact_local_normal(i).y < ON_TOP_NORMAL:
 			continue
-		var inward := arena.global_position - global_position
-		inward.y = 0.0
-		var direction := inward.normalized() if not inward.is_zero_approx() else get_forward()
+		var direction := _flat_direction(global_position - other.global_position)
+		if arena.distance_to_edge(global_position, direction) < def.length:
+			direction = _flat_direction(arena.global_position - global_position)
 		state.linear_velocity = Vector3(direction.x * speed, state.linear_velocity.y, direction.z * speed)
 		return
+
+
+## Flat and normalised; the way the tip points when there is no direction to speak of.
+func _flat_direction(v: Vector3) -> Vector3:
+	var flat := Vector3(v.x, 0.0, v.z)
+	return get_forward() if flat.is_zero_approx() else flat.normalized()
 
 
 func _go_over_edge() -> void:

@@ -3,7 +3,8 @@ extends TestCase
 ## RawNetClient sends whatever a test wants. Every test also proves the server is still up
 ## and its state is still consistent.
 
-## Every test run gets its own port, so two runs on one computer do not meet.
+const PORT_ATTEMPTS := 20
+## Every test run starts at its own port and skips taken ones, so parallel runs do not clash.
 var _port: int = 20000 + OS.get_process_id() % 10000
 const SECRET := "edge-secret"
 const FAR_FUTURE := 4102444800
@@ -25,7 +26,13 @@ func _open_server() -> void:
 	Config.rules.round_end_delay = 0.2
 	Net.match_launcher = func(config: MatchConfig) -> void: _game = BareMatch.start(self, config)
 	Net.match_finished.connect(_on_finished)
-	check_eq(Net.host(_port, true, "127.0.0.1"), OK, "host")
+	var error := Net.host(_port, true, "127.0.0.1")
+	for attempt in PORT_ATTEMPTS:
+		if error == OK:
+			break
+		_port += 1
+		error = Net.host(_port, true, "127.0.0.1")
+	check_eq(error, OK, "host")
 
 
 func _on_finished(result: Dictionary) -> void:

@@ -9,6 +9,12 @@ extends SceneTree
 ## A test file is tests/test_*.gd (or tests/slow/test_*.gd) extending TestCase; every method named test_* runs.
 ## Tests may use `await` (e.g. to let physics run).
 
+## Files that only simulate play run this many times faster than real time. Each physics step
+## stays exactly 1/120 s (the number must be a power of two), so results are the same.
+const SPEED_UP := 32
+const SPED_UP_FILES: Array[String] = ["test_physics_", "test_match_", "test_bot_"]
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -44,6 +50,7 @@ func _run() -> void:
 			print("LOAD FAIL  %s" % file_name)
 			failures += 1
 			continue
+		_set_speed(SPEED_UP if SPED_UP_FILES.any(func(prefix: String) -> bool: return file_name.begins_with(prefix)) else 1)
 		for method: Dictionary in script.get_script_method_list():
 			var method_name: String = method["name"]
 			if not method_name.begins_with("test_"):
@@ -64,3 +71,9 @@ func _run() -> void:
 			await process_frame
 	print("\n%d tests, %d failed" % [total, failures])
 	quit(1 if failures > 0 else 0)
+
+
+func _set_speed(times: int) -> void:
+	Engine.physics_ticks_per_second = int(ProjectSettings.get_setting("physics/common/physics_ticks_per_second")) * times
+	Engine.max_physics_steps_per_frame = 8 * times
+	Engine.time_scale = float(times)

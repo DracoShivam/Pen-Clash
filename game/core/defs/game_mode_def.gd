@@ -20,6 +20,7 @@ extends Resource
 ## pens move, and stands still during intros. 0 = no clock. Only timed modes use it.
 @export_range(0.0, 600.0, 5.0) var time_limit: float = 0.0
 ## Safety net: a timed round ends after this many turns, even with time left or a tie. 0 = no limit.
+## Never leave both this and time_limit at 0 in a timed mode: the round would not end.
 @export_range(0, 200, 1) var max_turns: int = 0
 
 @export_group("Respawn")

@@ -3,18 +3,36 @@
 For everyone. Ordered by what blocks a release. Honest about gaps.
 
 ## Now: make the core trustworthy
-1. Rebalance the pens. In the first simulation Big Chonk (62%), Spinner (59%) and Bouncer (57%) won too much, and Lancer (44%), Classic (42%) and Needle (36%) too little. Confirm with `tools/sim.sh --matches=100`.
+1. Fix Spinner: it wins only 41% of bot matches. The other pens are between 50 and 55%.
 2. Playtest on real phones. All tuning so far is from bots and desktop.
 3. Add an ending for passive matches.
 4. Fix critical and important entries in the [review log](review-log.md).
 
 ## Next: a soft launch
-1. Interactive first match. A "How to play" screen exists; nothing teaches by doing.
+1. Watch new players use the first-match tutorial and fix what confuses them.
 2. Performance pass on a low-end Android phone.
-3. Remove the test store from release builds.
-4. Final package id, signing, store page, privacy policy.
-5. Reduced-motion and flash options in Settings.
-6. Fix gem pricing.
+3. Final package id, signing, store page, privacy policy.
+4. Reduced-motion and flash options in Settings.
+5. Fix gem pricing.
+
+## Open findings from the code reviews
+
+Five independent reviews were done; most findings are fixed. As of 12:35 these were still open or not confirmed fixed.
+
+| Area | Finding | Where |
+|---|---|---|
+| Physics | Soft shots push up to 9% harder from one seat than the other | `impact_solver.gd` |
+| Physics | A pen on a low prop at the table centre never slides off. No shipped arena has this | `pen_body.gd` |
+| Match | A prop still rolling can decide the next turn | `match_controller.gd` |
+| Physics | Props use the global tuning and ignore the gravity setting | `arena.gd` |
+| Network | A match result is lost if the backend is down too long; it is saved to a file, not sent again | `server/result_reporter.gd` |
+| Network | The server accepts weaker shots than the screen allows | needs a value in `MatchRules` |
+| Online | Nobody checks that a player owns the pen, skin or cosmetics they use | game server and backend |
+| Online | Game traffic is not encrypted | ENet transport |
+| Performance | Each backdrop model has its own materials: at least 56 draw calls | `toon_model.gd` |
+| Phones | ETC2/ASTC texture import is not switched on | `project.godot` |
+| Players | No switch for full-screen flashes; vibration has no minimum gap | `settings.gd`, `feel_director.gd` |
+| Economy | Knockout Rush pays coins per knock-out without a limit | `match_root.gd` |
 
 ## Web build
 `tools/export_web.sh` makes a local browser build, checked in Chrome on one computer only. Nothing has been uploaded, and nothing should be without the owner's go-ahead. Open before itch.io: try real phone browsers and Safari, and find out why the audio files sometimes fail to load. See [web-build](web-build.md).
@@ -32,8 +50,8 @@ For everyone. Ordered by what blocks a release. Honest about gaps.
 | Sound and music | Generated and wired up, but no person has listened to them |
 | Phones | Never run on a real device |
 | LAN on real Wi-Fi | Only tested between programs on one machine |
-| Docker images, Linux server export | Never built |
-| Android and iOS packages | Never built; the Android SDK is not installed here |
+| Docker images, Linux server export | Built and run locally, never deployed |
+| Android and iOS packages | Never built. The Android SDK is not installed here |
 | Fun | Only bots have played full matches. Balance is for bots, not people |
 | Web build | Not tried in Safari, Firefox or a phone browser |
 | Impact effects | Checked in the Feel Lab, not captured in a live match |

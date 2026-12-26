@@ -244,7 +244,7 @@ Mostly in `tests/test_edge_cases.py`; races use real threads and also run on Pos
 | Allocator | Ports exhausted or taken, spawn failure, early death, failed housekeeping, restart, no player text on the command line |
 | Config, ops | NaN, wrong types, oversized rewards, header injection through names, racing edits, stable buckets, lost database |
 
-Not tested: real stores, several backend copies at once, sustained load, the Docker image. The backend cannot see whether both players ever joined, so it accepts a correctly signed result either way.
+Not tested: real stores, several backend copies at once, sustained load. The backend cannot see whether both players ever joined, so it accepts a correctly signed result either way.
 
 ## Before going live
 
@@ -265,5 +265,5 @@ Not tested: real stores, several backend copies at once, sustained load, the Doc
 - [ ] A real name-moderation service; the built-in list is a placeholder
 - [ ] Anti-cheat telemetry: win trading, coin farming in private rooms, a daily reward cap
 - [ ] Load test; shared rate limits; database backups with a tested restore
-- [ ] Build and run the Docker image; it has never been built
+- [x] Build and run the Docker image (locally, see `docs/kb/build-and-release.md`)
 - [ ] Penetration test of the public endpoints

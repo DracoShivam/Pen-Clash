@@ -1,6 +1,6 @@
 # Pen Fight multiplayer: game server and netcode
 
-Status: works on one machine (server, two clients, self-tests below). **Nothing is deployed.** The container files are untested. What is missing before public play is listed at the end.
+Status: works on one machine (server, two clients, self-tests below). **Nothing is deployed.** The container image was built and played on locally (`docs/kb/build-and-release.md`). What is missing before public play is listed at the end.
 
 The online service (accounts, matchmaking, results) is separate: see `server/backend/README.md`.
 
@@ -55,7 +55,7 @@ Two remote calls carry everything: `_receive_reliable` (ordered, channel 1) and 
 | `hello` | client to host | yes | game, version, content hash, choice, token (returning), auth (ticket) |
 | `welcome` | host to client | yes | seat, secret session token, lobby, `start` when returning to a match |
 | `reject` | host to client | yes | reason shown to the player, plus `result` {winner, scores} for somebody who missed the end; cut 1 s later |
-| `choose` | client to host | yes | name, pen, skin, ready, arena (seat 0 only) |
+| `choose` | client to host | yes | name, pen, skin, loadout (cosmetic ids), ready, arena (seat 0 only) |
 | `lobby` | host to clients | yes | arena, both seats |
 | `start` | host to clients | yes | match config, seed, rules values, physics values |
 | `command` | client to host | yes | `TurnCommand.to_dict()`: type, yaw, power, spin, position; plus `round` and `turn` it was aimed in |
@@ -101,7 +101,7 @@ Exit codes: 0 finished, 2 bad setup, 3 no match started in time, 4 match finishe
 
 **Join ticket** in `hello.auth` as `{player_id, seat, ticket}`: `<exp_unix>.<hex hmac_sha256(secret, "match_id|player_id|seat|exp_unix")>`. Clients set `Net.join_auth` before `Net.join()`, or pass `--player-id= --seat= --ticket=`.
 
-**Result**: `POST <backend-url>/internal/matches/<match_id>/result`, header `X-Signature: <hex hmac_sha256(secret, raw body)>`, ten attempts over one to two minutes with growing, slightly random pauses. A 4xx answer is final, except 408, 425 and 429. The signed request is on disk until it is accepted:
+**Result**: `POST <backend-url>/internal/matches/<match_id>/result`, header `X-Signature: <hex hmac_sha256(secret, raw body)>`, ten attempts over about two minutes with growing, slightly random pauses. A 4xx answer is final, except 408, 425 and 429. The signed request is on disk until it is accepted:
 
 ```json
 {"winner_seat": 0, "scores": [2, 1], "rounds": 3, "duration_s": 62.4, "forfeit": false}
@@ -139,7 +139,7 @@ Exit codes: 0 finished, 2 bad setup, 3 no match started in time, 4 match finishe
 
 ## Deploying later
 
-1. Export a Linux dedicated-server build and build `server/Dockerfile` (untested; steps are in the file).
+1. Export a Linux dedicated-server build and build `server/Dockerfile` (`tools/build_all.sh --amd64 --server --server-image`).
 2. Publish one UDP port per process, for example host ports 7800-7849 to container port 7777.
 3. Let something start and stop processes:
 
@@ -162,10 +162,10 @@ Exit codes: 0 finished, 2 bad setup, 3 no match started in time, 4 match finishe
 - [ ] Reconnecting after the app was closed: the server accepts a valid ticket, but the client has no screen for it and the backend must hand out a fresh ticket for a live match
 - [ ] Sending results left in `--result-dir` again by itself (each file is a ready-to-send request)
 - [ ] Minimum shot power on the server: a modified client can shoot weaker than the UI allows (needs a value in `MatchRules`)
-- [ ] Cosmetics other than the skin, and a choice of game mode, in the LAN lobby (`--game-mode=<id>` works)
+- [ ] A choice of game mode in the LAN lobby (`--game-mode=<id>` works)
 - [ ] Connection limit per address in the firewall, in front of the server's own eviction
-- [ ] Skin and pen ownership check in the game server
-- [ ] Linux export preset, tested container, load test, measured matches per core
+- [ ] Pen, skin and cosmetics ownership check (the game server only checks that ids exist; the backend must say what a player owns)
+- [ ] Load test in containers, measured matches per core
 - [ ] Metrics endpoint and crash reporting (logs only)
 - [ ] Automatic UDP to WebSocket fallback
 - [ ] Android multicast permission and iOS multicast entitlement / local-network text for LAN discovery (typing the address does not need multicast)

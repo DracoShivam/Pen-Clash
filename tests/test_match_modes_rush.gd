@@ -7,6 +7,7 @@ const SHOT_TICKS := 2400
 const BOT_MATCH_TICKS := 60000
 const SHORT_CLOCK := 12.0
 const SHOVE_SPEED := 15.0
+const SLIDE_SPEED := 1.5
 
 var _match: MatchController
 var _mode: GameModeDef
@@ -175,6 +176,28 @@ func test_clock_stands_still_while_held() -> void:
 	_match.is_mode_clock_held = false
 	await wait_physics(30)
 	check(_match.game_mode.get_sync_state()["clock"] < before, "runs again")
+
+
+## Overtime: the victim falls first, the shooter slides off well after. Both count.
+func test_round_waits_for_the_whole_shot() -> void:
+	for fall_wait: float in [2.5, 0.0]:
+		await _start_idle()
+		_match.rules.fall_wait_time = fall_wait
+		_run_out_the_clock()
+		await _fire_knockout()
+		var shooter := _match.pens[0]
+		var victim_fell_first: Array[bool] = [false]
+		var slide := func() -> bool:
+			if not shooter.is_out:
+				shooter.linear_velocity = Vector3.RIGHT * SLIDE_SPEED
+				victim_fell_first[0] = _match.pens[1].is_settled() and _match.pens[1].is_out
+			return shooter.is_out or _match.phase != MatchController.Phase.RESOLVING
+		await wait_until(slide, SHOT_TICKS)
+		check(victim_fell_first[0], "the victim had already landed")
+		check(shooter.is_out, "round did not end while the shooter was moving")
+		check(await _wait_for_aiming(), "level again: overtime goes on")
+		check_eq(_match.scores, PackedInt32Array([1, 1]))
+		_match.free()
 
 
 func test_turn_limit_ends_even_a_tie() -> void:

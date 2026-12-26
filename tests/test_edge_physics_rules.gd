@@ -136,6 +136,59 @@ func test_pens_never_rest_on_flat_props() -> void:
 		check_eq(pen_problem(table.pens[0], table.arena), "", "%s dropped on the ruler" % table.pens[0].def.id)
 
 
+func test_pens_slide_off_props_anywhere() -> void:
+	var tables: Array[Table] = []
+	for at: Vector2 in [Vector2.ZERO, Vector2(1.5, 0.0), Vector2(3.0, 4.4)]:
+		for def in Catalog.pens:
+			var table := make_table(_with_props([{"at": at, "scene": "res://assets/props/sticky_notes.tscn"}]), [def], tables.size())
+			table.pens[0].place(table.arena.global_position + Vector3(at.x, 0, at.y), 0.4)
+			table.pens[0].global_position.y = 0.6
+			tables.append(table)
+	for table in tables:
+		var label := "%s on sticky notes at %s" % [table.pens[0].def.id, table.arena.def.obstacles[0].position]
+		check(await _settled(table), label + " settles")
+		check(not table.pens[0].is_out, label + " stays on the table")
+		check_eq(pen_problem(table.pens[0], table.arena), "", label)
+
+
+## The same shot must hit equally hard whoever fires it.
+func test_hits_do_not_depend_on_the_seat() -> void:
+	for ids: Array in [[&"classic", &"classic"], [&"bouncer", &"needle"], [&"tank", &"spinner"]]:
+		for power: float in [0.1, 0.3, 1.0]:
+			var peaks: Array[float] = []
+			var ends: Array[Vector3] = []
+			for shooter: int in [0, 1]:
+				var defs: Array[PenDef] = [Catalog.get_pen(ids[shooter]), Catalog.get_pen(ids[1 - shooter])]
+				var table := make_table(_plain(Vector2(60, 60)), defs)
+				var victim := table.pens[1 - shooter]
+				table.pens[shooter].place(Vector3(0, 0, 1.0), PI * 0.5)
+				victim.place(Vector3.ZERO, PI * 0.5)
+				await wait_physics(2)
+				table.pens[shooter].launch(0.0, power)
+				var peak: Array[float] = [0.0]
+				for i in ticks(0.5):
+					await get_tree().physics_frame
+					peak[0] = maxf(peak[0], victim.linear_velocity.length())
+				await _settled(table)
+				peaks.append(peak[0])
+				ends.append(victim.global_position)
+				table.free_all()
+			var label := "%s into %s at %.1f" % [ids[0], ids[1], power]
+			check(peaks[0] > 0.5, label + " hits")
+			check_near(peaks[1], peaks[0], peaks[0] * 0.01, label + ": P2 against P1")
+			check(ends[0].distance_to(ends[1]) < 0.05, "%s: ends %s and %s" % [label, ends[0], ends[1]])
+
+
+func test_pens_use_the_rules_they_are_given() -> void:
+	var rules := MatchRules.new()
+	rules.settle_linear_speed = 1.0
+	var game := make_match(_plain(), [PenDef.new(), PenDef.new()], &"idle", 1, 0, rules)
+	game.pens[0].linear_velocity = Vector3(0.9, 0, 0)
+	check(game.pens[0].is_settled(), "the match's own settle speed counts")
+	var table := make_table(_plain(), [PenDef.new()], 1)
+	check_eq(table.pens[0].rules, Config.rules, "the normal rules without a match")
+
+
 func test_odd_flicks() -> void:
 	for def in Catalog.pens:
 		var table := make_table(_plain(Vector2(60, 60)), [def])

@@ -151,4 +151,6 @@ func _apply_tilts() -> void:
 func _shrink_to_fit() -> void:
 	var room := size.y - fit_margin * 2.0
 	_column.pivot_offset = _column.size * 0.5
+	# The container grows downwards with its content, so centre on the screen instead.
+	_column.position = (size - _column.size) * 0.5
 	_column.scale = Vector2.ONE * clampf(room / maxf(_column.size.y, 1.0), 0.1, 1.0)

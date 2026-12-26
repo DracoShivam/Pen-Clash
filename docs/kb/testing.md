@@ -52,7 +52,7 @@ Recorded on 2026-12-26.
 | `tools/test.sh` | 136 tests, 0 failed (11:54) | Knowledge-base reviewer |
 | `tools/validate.sh` | 0 errors, 0 warnings (11:42) | Knowledge-base reviewer |
 | `server/net_selftest.sh` | Passed, including 120 ms lag with 5% loss, reconnect and signed tickets | Reported by the network owner |
-| Backend `run.sh test` | 96 of 96, on SQLite and Postgres | Reported by the backend owner |
+| Backend `run.sh test` | 186 of 186 on SQLite, also run on Postgres | Reported by the backend owner |
 | Backend `run.sh e2e` | Passed with a real game server | Reported by the backend owner |
-| `tools/sim.sh`, 720 matches | 0 stalls, first shooter 52%, pens from 36% to 63% | Knowledge-base reviewer |
-| Real phones, real Wi-Fi, Docker images, store builds | Not tested | - |
+| Balance run, 859 matches | 0 stalls, first shooter 51%, pens from 41% to 55% | Reported by the balance designer |
+| Real phones, real Wi-Fi, store builds | Not tested | - |

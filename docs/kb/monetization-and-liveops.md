@@ -46,7 +46,7 @@ Reward amounts are in `data/rules/default_rules.tres`.
 4. Sell looks: skins and [cosmetics](cosmetics.md) (trails, hit effects, idle animations, ring-out effects, victory poses). They cannot change a result.
 5. No hidden odds. If random rewards are ever added, publish the odds and check local law.
 
-**Not met today:** in the first simulation the paid Spinner won 59% and Bouncer 57% of bot matches, while free Classic won 42% and Needle 36%. Free Big Chonk won most, at 62%.
+**Status:** after the balance pass, paid pens do not win more than free ones: Lancer 53%, Bouncer 55%, Spinner 41%, against 50 to 53% for the free pens. The problem is now the reverse: Spinner costs most and wins least.
 
 Coins are sold for money and buy pens, so a paying player gets options sooner. That is acceptable only while pens stay sidegrades.
 
@@ -62,7 +62,7 @@ Coins are sold for money and buy pens, so a paying player gets options sooner. T
 | Rewarded ads | Planned; the suggested shape is in `game/meta/README.md` |
 
 ## Before real money
-1. Replace the test store in release builds. Today it grants products for free.
+1. Write the real store provider. Release builds already refuse the test store, so nothing is granted for free, and nothing can be bought.
 2. Finish the Google and Apple receipt checks, including refunds.
 3. Connect the game to the server wallet. The local save can be edited by a player.
 4. Add account linking so purchases survive a new phone.

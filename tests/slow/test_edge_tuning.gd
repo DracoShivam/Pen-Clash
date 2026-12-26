@@ -59,18 +59,15 @@ func _play_batch(cases: Array[Dictionary], unfinished: PackedStringArray) -> voi
 		games[i].free()
 
 
-## Settle speeds are read from the live rules by every pen, so they are tried one by one.
 func test_settle_speed_limits() -> void:
-	var live := Config.rules
 	for values: Vector2 in [Vector2(0.01, 0.01), Vector2(1.0, 2.0)]:
-		Config.rules = live.duplicate()
-		Config.rules.settle_linear_speed = values.x
-		Config.rules.settle_angular_speed = values.y
-		var game := make_match(Catalog.default_arena(), [Catalog.pens[0], Catalog.pens[5]], MatchConfig.CONTROLLER_BOT, 4)
+		var rules := fast_rules()
+		rules.settle_linear_speed = values.x
+		rules.settle_angular_speed = values.y
+		var game := make_match(Catalog.default_arena(), [Catalog.pens[0], Catalog.pens[5]], MatchConfig.CONTROLLER_BOT, 4, 0, rules)
 		var cuts: Array[int] = [0]
 		game.resolve_timed_out.connect(func() -> void: cuts[0] += 1)
 		game.start()
 		check(await wait_phase(game, MatchController.Phase.MATCH_END, 400.0), "match ends with settle speeds %s" % values)
 		check_eq(cuts[0], 0, "no shot runs into the time limit with settle speeds %s" % values)
 		game.free()
-	Config.rules = live

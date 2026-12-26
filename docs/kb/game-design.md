@@ -66,16 +66,16 @@ Roles are the intention; win rates are measured.
 
 | Pen | Role | Meant to beat | Meant to fear | Bot win rate |
 |---|---|---|---|---|
-| Classic | Balanced | Nothing in particular | Specialists used well | 42% |
-| Big Chonk | Tank: heavy, slow, barely spins | Light pens | Being nudged near an edge | 62% |
-| Needle | Speedster: fastest, spins like a top | Slow pens | Any solid hit | 36% |
-| Lancer | Piercer: huge end-first bonus | Pens it can line up on | Side-on fights | 44% |
-| Bouncer | Trickster: keeps speed, bounces off props | Arenas with walls | Open tables | 57% |
-| Spinner | Sweeper: most spin, long reach | Pens near an edge | Heavy pens | 59% |
+| Classic | Balanced | Nothing in particular | Specialists used well | 53% |
+| Big Chonk | Tank: heavy, slow, barely spins | Light pens | Being nudged near an edge | 50% |
+| Needle | Speedster: fastest, spins like a top | Slow pens | Any solid hit | 50% |
+| Lancer | Piercer: huge end-first bonus | Pens it can line up on | Side-on fights | 53% |
+| Bouncer | Trickster: keeps speed, bounces off props | Arenas with walls | Open tables | 55% |
+| Spinner | Sweeper: most spin, long reach | Pens near an edge | Heavy pens | 41% |
 
-Win rates come from 720 bot matches across all five tables (2026-12-26, 11:54), before the next tuning round. Healthy is 45 to 55%. **Big Chonk, Spinner and Bouncer are too strong; Needle is far too weak.** The latest report is `tools/sim/results/summary.md`.
+Win rates come from 859 bot matches across all five tables, after the balance pass on 2026-12-26. Healthy is 45 to 55%. **Spinner is now too weak**; the rest are in range. All steps and numbers: `tools/sim/results/balance-log.md`.
 
-The pace in that run was healthy: 5.7 to 8.5 turns per round, 2 to 7% of pens knocking themselves off, the first shooter winning 44 to 52% of rounds, and no stalled matches. Bots flicked near an end 73 to 83% of the time, so spinning hits are the norm.
+The pace is healthy: 7.4 turns per round, 4.5% of pens knock themselves off, the first shooter wins 51% of rounds, and no match stalled. In an earlier run, 73 to 83% of bot flicks were near an end, so spinning hits are the norm.
 
 ## Arenas
 
@@ -102,7 +102,7 @@ A bot tries many shots, estimates each result and picks the best. If none is goo
 ## Open questions
 1. What ends a passive match: a turn limit, or a shrinking table?
 2. Is a reposition on turn one good for the second player, or does it cancel the opening?
-3. Is the "How to play" screen enough, or does spin need an interactive tutorial?
-4. Player 1 opens rounds 1 and 3. Bots show no seat advantage (44 to 52%); does that hold for people?
+3. Does the first-match tutorial explain the flick point well enough? No new player has tried it.
+4. Player 1 opens rounds 1 and 3. Bots show no seat advantage (51%); does that hold for people?
 5. Should repeated timeouts lose the round in pass-and-play?
 6. Should paid or grindable pens be sidegrades only? See [monetization](monetization-and-liveops.md).

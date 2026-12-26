@@ -16,6 +16,8 @@ class Seat:
 	var player_name: String = ""
 	var pen_id: String = ""
 	var skin_id: String = ""
+	## Loadout.to_dict() of what the pen wears; {} = just the skin.
+	var loadout: Dictionary = {}
 	var is_ready: bool = false
 	## Host only, never broadcast: lets this player (and nobody else) come back.
 	var token: String = ""
@@ -79,6 +81,10 @@ func apply_choice(seat_index: int, choice: Dictionary) -> void:
 	elif seat.pen_id == "":
 		seat.pen_id = String(Catalog.default_pen().id)
 	seat.skin_id = NetProtocol.clean_id(choice.get("skin"))
+	# Ids are checked against the catalog, ownership is not: only the backend knows what a
+	# player bought, so it must check that before online play.
+	var loadout := NetProtocol.get_dict(choice, "loadout")
+	seat.loadout = {} if loadout.is_empty() else Loadout.from_dict(loadout).to_dict()
 	seat.is_ready = choice.get("ready") is bool and choice["ready"]
 	var arena := NetProtocol.clean_id(choice.get("arena"))
 	if seat_index == 0 and Catalog.get_arena(StringName(arena)) != null:

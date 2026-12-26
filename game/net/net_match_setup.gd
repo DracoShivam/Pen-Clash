@@ -16,7 +16,9 @@ static func make_start_message(lobby: LobbyState, rng_seed: int) -> Dictionary:
 	for seat in lobby.seats:
 		var pen := _pen(seat.pen_id)
 		config.pens.append(pen)
-		config.skins.append(find_skin(pen, seat.skin_id))
+		var skin := find_skin(pen, seat.skin_id)
+		config.skins.append(skin)
+		config.loadouts.append(_loadout(seat.loadout, skin))
 		names.append(seat.player_name)
 	config.player_names = names
 	return {
@@ -38,11 +40,14 @@ static func make_config(message: Dictionary, local_seat: int, is_host: bool,
 	config.player_names = PackedStringArray(NetProtocol.get_array(data, "names"))
 	var pen_ids := NetProtocol.get_array(data, "pens")
 	var skin_ids := NetProtocol.get_array(data, "skins")
+	var loadouts := NetProtocol.get_array(data, "loadouts")
 	config.controllers = []
 	for i in LobbyState.SEAT_COUNT:
 		var pen := _pen(str(pen_ids[i]) if i < pen_ids.size() else "")
 		config.pens.append(pen)
-		config.skins.append(find_skin(pen, str(skin_ids[i]) if i < skin_ids.size() else ""))
+		var skin := find_skin(pen, str(skin_ids[i]) if i < skin_ids.size() else "")
+		config.skins.append(skin)
+		config.loadouts.append(_loadout(loadouts[i] if i < loadouts.size() else null, skin))
 		config.controllers.append(local_controller if i == local_seat else MatchConfig.CONTROLLER_REMOTE)
 	config.rules = Config.rules.duplicate(true)
 	config.physics = Config.physics.duplicate(true)
@@ -82,6 +87,16 @@ static func find_skin(pen: PenDef, skin_id: String) -> SkinDef:
 			return skin
 	var shared: SkinDef = Catalog.get_skin(StringName(skin_id)) if skin_id != "" else null
 	return shared if shared else pen.default_skin
+
+
+## Unknown cosmetics fall back to the standard look. The seat's skin always wins, so skin and
+## loadout can never disagree. Anything malformed = just the skin.
+static func _loadout(raw: Variant, skin: SkinDef) -> Loadout:
+	if not raw is Dictionary or (raw as Dictionary).is_empty():
+		return Loadout.from_skin(skin)
+	var loadout := Loadout.from_dict(raw)
+	loadout.skin = skin
+	return loadout
 
 
 static func _pen(id: String) -> PenDef:

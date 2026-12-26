@@ -28,6 +28,7 @@ New to the words? [Glossary](glossary.md).
 | [monetization-and-liveops](monetization-and-liveops.md) | Economy, store, live tuning |
 | [web-build](web-build.md) | Browser build: how to make it, known gaps |
 | [testing](testing.md) | Tests, screenshots, balance checks |
+| [build-and-release](build-and-release.md) | Building every target, Android and iOS setup, release steps |
 | [shipping-checklist](shipping-checklist.md) | What release needs |
 | [web-build](web-build.md) | Building and testing the browser version |
 | [decisions](decisions.md) | Why things are the way they are |
