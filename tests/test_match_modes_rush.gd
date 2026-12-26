@@ -107,7 +107,7 @@ func test_respawn_waits_for_the_delay() -> void:
 	await wait_until(func() -> bool: return _match.is_any_pen_out(), SHOT_TICKS)
 	var out_tick := Engine.get_physics_frames()
 	await wait_until(func() -> bool: return not _match.is_any_pen_out(), SHOT_TICKS)
-	var waited := float(Engine.get_physics_frames() - out_tick) / Engine.physics_ticks_per_second
+	var waited := float(Engine.get_physics_frames() - out_tick) * get_physics_process_delta_time()
 	check(waited >= _mode.respawn_delay - 0.05, "waited %.2f s" % waited)
 
 

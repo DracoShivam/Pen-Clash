@@ -111,3 +111,11 @@ Independent code reviews are in .superpowers/sdd/reviews/ (net, backend, client)
 - [12:26] Closed: mock store in release builds (store.gd now uses it only when test purchases are allowed); damaged saves (backup file, checked writes); `rounds_to_win` lowered mid-match (duel_mode.gd uses `>=`); how-to-play text; modes in the content fingerprint; reconnect stalling (one grace budget per seat) and resync abuse in match_net_host.gd; backend production default, player locks and database timeouts.
 - [12:26] Still open: ETC2/ASTC import setting in project.godot; no FLASHES switch for players; vibration has no minimum gap; props ignore PhysicsTuning.gravity; minimum shot power is checked only in the client's input code; backdrop models each have their own materials.
 - [12:26] Verified by the reviewer in a scratch copy of the project: the Quickstart "first change", the designer guide's Brick example, new_pen.sh, new_arena.sh, quick launch with --game-mode, host and join on one machine, shot.sh, and a Knockout Rush simulation.
+
+## Final pass
+
+- [12:37] [important] [tests] `tools/test.sh`: 284 tests, 1 failed: tests/test_view_smoke.gd `test_pull_gesture_reaches_the_bow_through_the_hud` ("touching the knob grabs the bow"). QA reports it depends on test order -> isolate it; pulling the bow is the main control.
+- [12:37] [minor] [balance] tools/sim/results/summary.md currently holds an 8-match test run. Use balance-log.md until a full run replaces it.
+- [12:37] [minor] [tools] tools/play.sh has no game-mode argument -> add one, so designers can start Knockout Rush the same way as a Duel.
+- [12:37] Closed: seat bias on soft hits (impact_solver.gd now reads both velocities from the physics server), Knockout Rush ending early (`waits_for_all_pens`), per-match signing secret, Dockerfile paths. Checked in the code, not re-measured.
+- [12:37] The complete list of open items is in [roadmap](roadmap.md).

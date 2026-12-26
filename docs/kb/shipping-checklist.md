@@ -1,6 +1,6 @@
 # Shipping checklist
 
-For producers and release engineers. Unticked means not done or not verified.
+For producers and release engineers. How to make each build: [build-and-release](build-and-release.md). Unticked means not done or not verified.
 
 ## Build setup
 - [ ] Replace the placeholder id `com.example.penfight` in `export_presets.cfg` (Android, iOS, macOS)

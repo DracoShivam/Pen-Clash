@@ -72,12 +72,12 @@ Current pens, for comparison:
 
 | Pen | `mass` | `max_launch_speed` | `flick_spin` | `power` | `resistance` |
 |---|---|---|---|---|---|
-| Classic | 1.0 | 18.0 | 26.0 | 1.1 | 1.1 |
-| Big Chonk | 2.4 | 10.5 | 9.0 | 0.65 | 1.32 |
+| Classic | 1.0 | 18.0 | 26.0 | 1.2 | 1.2 |
+| Big Chonk | 2.4 | 9.5 | 9.0 | 0.55 | 1.65 |
 | Needle | 0.5 | 23.0 | 40.0 | 1.9 | 0.95 |
-| Lancer | 0.95 | 19.0 | 20.0 | 1.05 | 1.2 |
+| Lancer | 0.95 | 19.5 | 20.0 | 1.05 | 1.2 |
 | Bouncer | 1.05 | 18.5 | 28.0 | 1.0 | 0.9 |
-| Spinner | 0.8 | 20.0 | 40.0 | 1.4 | 1.2 |
+| Spinner | 0.8 | 20.0 | 44.0 | 1.25 | 1.2 |
 
 Every field with its limits: [tuning reference](kb/tuning-reference.md).
 
@@ -184,7 +184,7 @@ Goal: "Brick", heavier than Big Chonk, but clumsy.
 | Minute | Do |
 |---|---|
 | 0 | `tools/new_pen.sh brick tank` |
-| 1 | Open the new file in `data/pens/`. Set `mass` 3.0, `resistance` 1.4, `max_launch_speed` 9.5, `flick_spin` 8 |
+| 1 | Open the new file in `data/pens/`. Set `mass` 3.0, `resistance` 1.8, `max_launch_speed` 8.5, `flick_spin` 8 |
 | 3 | `tools/validate.sh`. It must report 0 errors |
 | 4 | `tools/play.sh desk_classic brick classic sandbox`. Fire a full-power SWEEP. If it cannot reach the other pen, raise `max_launch_speed` |
 | 7 | Switch shooter and hit Brick. It should barely move. Press F1, adjust `resistance`, REPEAT SHOT, then SAVE |

@@ -49,7 +49,7 @@ Recorded on 2026-12-26.
 
 | Check | Result | Who ran it |
 |---|---|---|
-| `tools/test.sh` | 136 tests, 0 failed (11:54) | Knowledge-base reviewer |
+| `tools/test.sh` | 284 tests, 1 failed (12:37): `test_pull_gesture_reaches_the_bow_through_the_hud` | Knowledge-base reviewer |
 | `tools/validate.sh` | 0 errors, 0 warnings (11:42) | Knowledge-base reviewer |
 | `server/net_selftest.sh` | Passed, including 120 ms lag with 5% loss, reconnect and signed tickets | Reported by the network owner |
 | Backend `run.sh test` | 186 of 186 on SQLite, also run on Postgres | Reported by the backend owner |

@@ -450,7 +450,7 @@ One way to play. Lives in: `data/modes/`.
 | Field | Default | Range | What it does |
 |---|---|---|---|
 | `time_limit` | `0.0` | 0.0 to 600.0 | Seconds of play in one round, shared by both players. It runs while someone aims and while pens move, and stands still during intros. 0 = no clock. Only timed modes use it. |
-| `max_turns` | `0` | 0 to 200 | Safety net: a timed round ends after this many turns, even with time left or a tie. 0 = no limit. |
+| `max_turns` | `0` | 0 to 200 | Safety net: a timed round ends after this many turns, even with time left or a tie. 0 = no limit. Never leave both this and time_limit at 0 in a timed mode: the round would not end. |
 
 ### GameModeDef: Respawn
 

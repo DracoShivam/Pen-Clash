@@ -3,7 +3,7 @@
 For everyone. Ordered by what blocks a release. Honest about gaps.
 
 ## Now: make the core trustworthy
-1. Fix Spinner: it wins only 41% of bot matches. The other pens are between 50 and 55%.
+1. Recheck Spinner. It won 41% of bot matches at `power` 1.2, so `power` was raised to 1.25. That value has not been simulated on all tables. The other pens are between 50 and 55%.
 2. Playtest on real phones. All tuning so far is from bots and desktop.
 3. Add an ending for passive matches.
 4. Fix critical and important entries in the [review log](review-log.md).
@@ -17,12 +17,10 @@ For everyone. Ordered by what blocks a release. Honest about gaps.
 
 ## Open findings from the code reviews
 
-Five independent reviews were done; most findings are fixed. As of 12:35 these were still open or not confirmed fixed.
+Four code reviews and one edge-case test pass were done; most findings are fixed. As of 12:37 these were still open or not confirmed fixed.
 
 | Area | Finding | Where |
 |---|---|---|
-| Physics | Soft shots push up to 9% harder from one seat than the other | `impact_solver.gd` |
-| Physics | A pen on a low prop at the table centre never slides off. No shipped arena has this | `pen_body.gd` |
 | Match | A prop still rolling can decide the next turn | `match_controller.gd` |
 | Physics | Props use the global tuning and ignore the gravity setting | `arena.gd` |
 | Network | A match result is lost if the backend is down too long; it is saved to a file, not sent again | `server/result_reporter.gd` |
@@ -32,6 +30,7 @@ Five independent reviews were done; most findings are fixed. As of 12:35 these w
 | Performance | Each backdrop model has its own materials: at least 56 draw calls | `toon_model.gd` |
 | Phones | ETC2/ASTC texture import is not switched on | `project.godot` |
 | Players | No switch for full-screen flashes; vibration has no minimum gap | `settings.gd`, `feel_director.gd` |
+| Tests | `test_pull_gesture_reaches_the_bow_through_the_hud` fails in a full run; its owner reports it depends on test order | `tests/test_view_smoke.gd` |
 | Economy | Knockout Rush pays coins per knock-out without a limit | `match_root.gd` |
 
 ## Web build
@@ -50,8 +49,8 @@ Five independent reviews were done; most findings are fixed. As of 12:35 these w
 | Sound and music | Generated and wired up, but no person has listened to them |
 | Phones | Never run on a real device |
 | LAN on real Wi-Fi | Only tested between programs on one machine |
-| Docker images, Linux server export | Built and run locally, never deployed |
-| Android and iOS packages | Never built. The Android SDK is not installed here |
+| Docker images | Built and tried on this Mac only. Never run on a cloud host |
+| Android and iOS packages | Both fail today: no Android SDK, no Apple team id. See [build-and-release](build-and-release.md) |
 | Fun | Only bots have played full matches. Balance is for bots, not people |
 | Web build | Not tried in Safari, Firefox or a phone browser |
 | Impact effects | Checked in the Feel Lab, not captured in a live match |
