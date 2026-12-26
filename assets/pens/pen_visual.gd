@@ -5,10 +5,13 @@ extends ToonModel
 ## set on this node are used. Each instance owns its materials, so two players can
 ## use the same pen with different skins.
 
+const PEN_OUTLINE_SHADER: Shader = preload("res://assets/shaders/pen_outline.gdshader")
+const HALO_SHADER: Shader = preload("res://assets/shaders/pen_halo.gdshader")
+## Draws the halo after both pens have marked their stencil.
+const HALO_PRIORITY := 1
+
 ## Halo width around the ink outline, as a multiple of the ink's own width.
 @export_range(1.0, 5.0, 0.1) var halo_scale: float = 2.2
-## How far the halo sits behind the pen, so it only shows around the silhouette.
-@export_range(0.0, 0.2, 0.01) var halo_push_back: float = 0.05
 
 var _skin: SkinDef
 var _highlighted: bool = false
@@ -38,6 +41,7 @@ func set_owner_color(color: Color) -> void:
 
 func _apply_colors() -> void:
 	super()
+	_outline.shader = PEN_OUTLINE_SHADER
 	if _skin != null:
 		_set_masks(_skin.primary, _skin.secondary, _skin.accent, _skin.pattern)
 	_update_halo(Style.YELLOW if _highlighted else _owner_color)
@@ -49,8 +53,8 @@ func _update_halo(color: Color) -> void:
 		return
 	if _halo == null:
 		_halo = ShaderMaterial.new()
-		_halo.shader = OUTLINE_SHADER
+		_halo.shader = HALO_SHADER
+		_halo.render_priority = HALO_PRIORITY
 	_halo.set_shader_parameter(&"outline_color", color)
 	_halo.set_shader_parameter(&"outline_width", Style.WORLD_OUTLINE * outline_scale * halo_scale)
-	_halo.set_shader_parameter(&"depth_pull", -halo_push_back)
 	_outline.next_pass = _halo

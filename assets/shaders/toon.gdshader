@@ -2,10 +2,10 @@ shader_type spatial;
 render_mode ambient_light_disabled;
 // Generic one-colour INK PUNK surface. Pair with outline.gdshader as next_pass.
 
-uniform vec3 base_color : source_color = vec3(1.0, 0.231, 0.42);
+uniform vec3 base_color : source_color = vec3(0.8667, 0.2157, 0.3961);
 /** Optional hard rim on the silhouette. 0 = off. */
 uniform float rim_amount : hint_range(0.0, 1.0) = 0.0;
-uniform vec3 rim_color : source_color = vec3(1.0, 0.969, 0.902);
+uniform vec3 rim_color : source_color = vec3(0.9686, 0.9255, 0.8314);
 
 #include "res://assets/shaders/toon_common.gdshaderinc"
 

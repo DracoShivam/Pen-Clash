@@ -4,11 +4,11 @@ render_mode ambient_light_disabled;
 // red = primary, green = secondary, blue = accent, black = ink trim, white = paper trim.
 // Skins only change the three colours (and the optional pattern on primary).
 
-uniform vec3 primary : source_color = vec3(1.0, 0.231, 0.42);
-uniform vec3 secondary : source_color = vec3(0.482, 0.184, 0.969);
-uniform vec3 accent : source_color = vec3(1.0, 0.882, 0.302);
-uniform vec3 ink : source_color = vec3(0.078, 0.071, 0.122);
-uniform vec3 paper : source_color = vec3(1.0, 0.969, 0.902);
+uniform vec3 primary : source_color = vec3(0.8667, 0.2157, 0.3961);
+uniform vec3 secondary : source_color = vec3(0.2784, 0.3098, 0.6588);
+uniform vec3 accent : source_color = vec3(0.9725, 0.7765, 0.1882);
+uniform vec3 ink : source_color = vec3(0.1294, 0.102, 0.149);
+uniform vec3 paper : source_color = vec3(0.9686, 0.9255, 0.8314);
 /** Painted over the primary colour using the texture's alpha. Tiles along the model. */
 uniform sampler2D pattern : source_color, hint_default_transparent, filter_linear_mipmap, repeat_enable;
 /** Pattern tiles per world unit. */

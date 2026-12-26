@@ -163,11 +163,17 @@ func test_half_power_hit_from_six_units() -> void:
 
 
 func test_heavy_beats_light() -> void:
-	var heavy_hits_light: Vector2 = await _duel(&"tank", &"needle", 0.6, 3.0)
+	var tank_hits_needle: Vector2 = await _duel(&"tank", &"needle", 0.6, 3.0)
 	_clear()
-	var light_hits_heavy: Vector2 = await _duel(&"needle", &"tank", 0.6, 3.0)
-	print("   tank->needle %.2f  needle->tank %.2f" % [heavy_hits_light.y, light_hits_heavy.y])
-	check(heavy_hits_light.y > light_hits_heavy.y * 1.5, "tank shoves needle much further than the reverse")
+	var needle_hits_tank: Vector2 = await _duel(&"needle", &"tank", 0.6, 3.0)
+	_clear()
+	var classic_hits_needle: Vector2 = await _duel(&"classic", &"needle", 0.6, 3.0)
+	_clear()
+	var classic_hits_tank: Vector2 = await _duel(&"classic", &"tank", 0.6, 3.0)
+	print("   tank->needle %.2f  needle->tank %.2f  classic->needle %.2f  classic->tank %.2f" % [
+		tank_hits_needle.y, needle_hits_tank.y, classic_hits_needle.y, classic_hits_tank.y])
+	check(tank_hits_needle.y > needle_hits_tank.y, "slow tank still shoves needle further than fast needle shoves tank")
+	check(classic_hits_needle.y > classic_hits_tank.y * 1.3, "the same shot moves needle clearly further than tank")
 
 
 func test_full_power_near_edge_rings_out() -> void:

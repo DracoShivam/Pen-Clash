@@ -6,7 +6,7 @@ render_mode ambient_light_disabled;
 /** Main table colour (ArenaDef.table_color). */
 uniform vec3 base_color : source_color = vec3(0.957, 0.635, 0.349);
 /** Emblem and centre line (ArenaDef.accent_color). */
-uniform vec3 accent_color : source_color = vec3(0.18, 0.769, 0.714);
+uniform vec3 accent_color : source_color = vec3(0.3843, 0.8118, 0.7529);
 /** x = width, y = depth. Round tables: x = diameter. */
 uniform vec2 table_size = vec2(7.0, 10.0);
 /** true = circular table, false = rectangle. */
@@ -17,11 +17,11 @@ group_uniforms edge;
 uniform float hazard_width : hint_range(0.0, 1.5) = 0.48;
 /** Length of one stripe pair in world units. */
 uniform float hazard_period : hint_range(0.1, 2.0) = 0.62;
-uniform vec3 hazard_color : source_color = vec3(1.0, 0.624, 0.11);
+uniform vec3 hazard_color : source_color = vec3(0.9333, 0.498, 0.1765);
 /** Used instead of hazard_color when it stands out better against the table. */
-uniform vec3 hazard_alternate : source_color = vec3(1.0, 0.882, 0.302);
-uniform vec3 ink : source_color = vec3(0.078, 0.071, 0.122);
-uniform vec3 paper : source_color = vec3(1.0, 0.969, 0.902);
+uniform vec3 hazard_alternate : source_color = vec3(0.9725, 0.7765, 0.1882);
+uniform vec3 ink : source_color = vec3(0.1294, 0.102, 0.149);
+uniform vec3 paper : source_color = vec3(0.9686, 0.9255, 0.8314);
 /** Thickness of painted ink lines in world units. */
 uniform float line_width : hint_range(0.01, 0.2) = 0.07;
 
@@ -66,11 +66,9 @@ vec3 paint_top(vec2 p) {
 	float edge = round ? half_size.x - length(p) : min(from_edge.x, from_edge.y);
 	float short_side = round ? table_size.x : min(table_size.x, table_size.y);
 
-	// Printed surface: wide diagonal bands plus a dot field growing towards the edge.
+	// Printed surface: flat colour plus a dot field growing towards the edge.
 	vec3 print_tone = mix(base_color, shade_color, print_strength);
-	vec3 pale_tone = mix(base_color, paper, print_strength * 0.8);
-	float diagonal = abs(fract((p.x + p.y) / 2.4) - 0.5) * 2.4 / 1.4142;
-	vec3 colour = mix(base_color, pale_tone, fill(0.42 - diagonal));
+	vec3 colour = base_color;
 	vec2 cell = fract(DOT_ROTATION * p / 0.14) - 0.5;
 	float dot_size = 0.4 * hand_wobble(floor(DOT_ROTATION * p / 0.14)) * (1.0 - smoothstep(hazard_width, short_side * 0.36, edge));
 	colour = mix(colour, print_tone, fill((length(cell) - dot_size) * 0.14) * step(0.02, dot_size));

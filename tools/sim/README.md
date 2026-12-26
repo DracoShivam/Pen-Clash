@@ -24,6 +24,10 @@ Use it after changing a pen, an arena, the rules or the physics tuning.
 - `summary.md`: start here. Flags in plain language, then win-rate tables and pace.
 - `results.csv`: every number per matchup, for a spreadsheet. `pen_a` is player 1.
 
+Columns worth knowing: `spin_usage_rate` is the share of flicks made near an end of the pen,
+`avg_hits_per_round` counts pen-on-pen hits, `rescues_per_round` counts pens put back on the
+table by the opening protection (`no_knockout_turns` in the match rules).
+
 Both files are overwritten on each run; use `--out` to keep two versions side by side.
 
 ## Healthy numbers (normal bot)

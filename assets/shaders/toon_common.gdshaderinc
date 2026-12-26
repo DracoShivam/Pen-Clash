@@ -5,7 +5,7 @@
 
 group_uniforms toon;
 /** Colour the shadow band is pushed towards (Style.PURPLE_DEEP). */
-uniform vec3 shade_color : source_color = vec3(0.165, 0.102, 0.369);
+uniform vec3 shade_color : source_color = vec3(0.1529, 0.1686, 0.3412);
 /** 0 = no shadow tint, 1 = shadow band is a flat shade_color. */
 uniform float shade_amount : hint_range(0.0, 1.0) = 0.55;
 /** Where light turns to shadow. Higher = more of the model in shadow. */
@@ -16,7 +16,7 @@ uniform float halftone_reach : hint_range(0.0, 1.5) = 0.6;
 uniform float halftone_size : hint_range(3.0, 24.0) = 9.0;
 /** Size of the hard highlight blob. 0 = none. */
 uniform float specular_size : hint_range(0.0, 0.3) = 0.05;
-uniform vec3 specular_color : source_color = vec3(1.0, 0.969, 0.902);
+uniform vec3 specular_color : source_color = vec3(0.9686, 0.9255, 0.8314);
 group_uniforms;
 
 const float REFERENCE_HEIGHT = 1280.0;

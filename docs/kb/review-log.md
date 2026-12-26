@@ -69,3 +69,10 @@ New or still open:
 - [11:44] [important] [docs] turn_command.gd keeps the name `spin` for what is now the flick point -> acceptable, since the name is in the network message, but rename it before the first public protocol version.
 - [11:44] [minor] [accessibility] The flick now asks for three inputs plus reposition in portrait -> watch first-time players. The flick point starts at 0.35 (slightly towards the tip), so even a first flick spins.
 - [11:45] [minor] [match] match_controller.gd `_find_rescue_spot` gives up at the table's middle even when a prop stands there (Clutterbomb's mug, Big League's cup) -> fall back to the pen's spawn point.
+
+## Pass 5
+
+- [11:54] Closed: the three failing tests from pass 3. Full run: 136 tests, 0 failed.
+- [11:54] [minor] [feel] feel_director.gd `_on_pen_ring_out` plays the full RING OUT! banner and slow motion on a protected turn too, and the rescue word follows -> check that players do not think they lost; a smaller "going over" effect on protected turns would be clearer.
+- [11:54] [minor] [docs] game/ui/screens/how_to_play.gd still describes spin as "slide the pull sideways"; since 11:40 it is the flick point -> update steps 1 to 3.
+- [11:54] [important] [compliance] backend: one early smoke run by its owner listened on all network interfaces for a short time. Defaults are now 127.0.0.1 -> keep it so; server/run_server.sh still binds to every interface by default, which is right for LAN but not for a laptop on public Wi-Fi.

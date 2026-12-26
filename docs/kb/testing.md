@@ -42,3 +42,13 @@ Tests run without a window. Anything visual needs a screenshot check.
 It is not an automatic pass or fail check yet.
 
 ## Latest results
+Recorded on 2026-12-26.
+
+| Check | Result | Who ran it |
+|---|---|---|
+| `tools/test.sh` | 136 tests, 0 failed (11:54) | Knowledge-base reviewer |
+| `tools/validate.sh` | 0 errors, 0 warnings (11:42) | Knowledge-base reviewer |
+| `server/net_selftest.sh` | Passed, including 120 ms lag with 5% loss, reconnect and signed tickets | Reported by the network owner |
+| Backend `run.sh test` | 96 of 96, on SQLite and Postgres | Reported by the backend owner |
+| Backend `run.sh e2e` | Passed with a real game server | Reported by the backend owner |
+| Real phones, real Wi-Fi, Docker images, store builds | Not tested | - |

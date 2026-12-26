@@ -193,3 +193,10 @@ func test_bot_match_reaches_the_end() -> void:
 	check(await wait_until(func() -> bool: return _match.phase == MatchController.Phase.MATCH_END, FULL_MATCH_TICK_BUDGET), "match finished")
 	check_eq(maxi(_match.scores[0], _match.scores[1]), _match.rules.rounds_to_win, "valid winner")
 	check(mini(_match.scores[0], _match.scores[1]) < _match.rules.rounds_to_win, "only one winner")
+
+
+func test_bots_wait_for_their_turn() -> void:
+	_make(MatchConfig.CONTROLLER_BOT)
+	await wait_physics(3)
+	for controller in _match.controllers:
+		check(not controller.is_physics_processing(), "idle before the match starts")

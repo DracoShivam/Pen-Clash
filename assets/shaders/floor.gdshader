@@ -2,8 +2,8 @@ shader_type spatial;
 render_mode unshaded;
 // The far-below classroom floor: big checker with a halftone fringe, dark so it never fights the table.
 
-uniform vec3 tone_a : source_color = vec3(0.165, 0.102, 0.369);
-uniform vec3 tone_b : source_color = vec3(0.482, 0.184, 0.969);
+uniform vec3 tone_a : source_color = vec3(0.1529, 0.1686, 0.3412);
+uniform vec3 tone_b : source_color = vec3(0.2784, 0.3098, 0.6588);
 /** How much of tone_b survives in the light squares. Keep low: STYLE rule 9. */
 uniform float contrast : hint_range(0.0, 1.0) = 0.35;
 /** Size of one checker square in world units. */

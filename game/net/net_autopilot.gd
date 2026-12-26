@@ -13,6 +13,7 @@ extends Node
 
 ## Time for the last messages to arrive before the process exits.
 const EXIT_DELAY := 0.5
+const BOOT_SCENE := "res://game/app/boot.tscn"
 
 var _net: Node
 
@@ -36,8 +37,10 @@ func _ready() -> void:
 
 
 func _begin() -> void:
+	# The boot scene opens the main menu first; wait until that has settled.
 	await get_tree().process_frame
-	while App.get(&"_changing") == true:
+	while get_tree().current_scene == null or get_tree().current_scene.scene_file_path == BOOT_SCENE \
+			or App.get(&"_changing") == true:
 		await get_tree().process_frame
 	if not Config.has_arg("bare") and get_tree().current_scene.scene_file_path != _net.LOBBY_SCENE:
 		await App.call(&"goto", _net.LOBBY_SCENE)

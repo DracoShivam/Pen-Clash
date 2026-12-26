@@ -13,13 +13,15 @@ var profile: BotProfile
 var instant: bool = false
 var rng := RandomNumberGenerator.new()
 
+var _is_my_turn: bool = false
 var _command: TurnCommand
 var _think_total: float = 0.0
 var _think_elapsed: float = 0.0
 
 
-func _init() -> void:
-	set_physics_process(false)
+func _ready() -> void:
+	# Godot switches _physics_process on when a node becomes ready; only think on our turn.
+	set_physics_process(_is_my_turn)
 
 
 func bind(p_match: MatchController, p_player_index: int) -> void:
@@ -31,6 +33,7 @@ func bind(p_match: MatchController, p_player_index: int) -> void:
 
 
 func begin_turn() -> void:
+	_is_my_turn = true
 	_command = null
 	_think_elapsed = 0.0
 	_think_total = 0.0 if instant else rng.randf_range(profile.think_time_min, profile.think_time_max)
@@ -38,6 +41,7 @@ func begin_turn() -> void:
 
 
 func end_turn() -> void:
+	_is_my_turn = false
 	set_physics_process(false)
 
 

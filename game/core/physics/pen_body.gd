@@ -59,7 +59,8 @@ func setup(p_def: PenDef, p_player_index: int, p_skin: SkinDef = null, p_tuning:
 	contact_monitor = true
 	max_contacts_reported = MAX_CONTACTS
 	can_sleep = false
-	freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+	# Only puppets are ever frozen; static keeps them exactly where the host says after a teleport.
+	freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
 	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
 	angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
 	physics_material_override = PhysicsMaterial.new()

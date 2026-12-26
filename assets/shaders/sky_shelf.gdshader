@@ -2,12 +2,12 @@ shader_type sky;
 render_mode use_debanding;
 // Comic sunburst above a wrap-around shelf of giant book spines. Two close purples only.
 
-uniform vec3 deep : source_color = vec3(0.165, 0.102, 0.369);
-uniform vec3 bright : source_color = vec3(0.482, 0.184, 0.969);
-uniform vec3 ink : source_color = vec3(0.078, 0.071, 0.122);
+uniform vec3 deep : source_color = vec3(0.1529, 0.1686, 0.3412);
+uniform vec3 bright : source_color = vec3(0.2784, 0.3098, 0.6588);
+uniform vec3 ink : source_color = vec3(0.1294, 0.102, 0.149);
 /** Hint of colour on a few spines behind player 1 (+Z) and behind player 2 (-Z). */
-uniform vec3 player_1 : source_color = vec3(1.0, 0.231, 0.42);
-uniform vec3 player_2 : source_color = vec3(0.18, 0.769, 0.714);
+uniform vec3 player_1 : source_color = vec3(0.8667, 0.2157, 0.3961);
+uniform vec3 player_2 : source_color = vec3(0.3843, 0.8118, 0.7529);
 /** Number of sunburst rays. */
 uniform float rays : hint_range(4.0, 48.0) = 18.0;
 /** Brightness of the rays. */
