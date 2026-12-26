@@ -46,6 +46,8 @@ Reward amounts are in `data/rules/default_rules.tres`.
 4. Sell looks: skins, patterns, effects.
 5. No hidden odds. If random rewards are ever added, publish the odds and check local law.
 
+**Not met today:** the dearest pen, Spinner, wins 63% of bot matches while free Needle wins 36%.
+
 Coins are sold for money and buy pens, so a paying player gets options sooner. That is acceptable only while pens stay sidegrades.
 
 ## Seams for later

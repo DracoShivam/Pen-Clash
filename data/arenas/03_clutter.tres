@@ -42,7 +42,7 @@ mass = 1.6
 [sub_resource type="Resource" id="p4"]
 script = ExtResource("2")
 scene_path = "res://assets/props/sticky_notes.tscn"
-position = Vector2(-2.1, -1.7)
+position = Vector2(-2.7, -1.1)
 yaw_deg = 15.0
 scale = 1.0
 pushable = true

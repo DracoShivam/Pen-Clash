@@ -53,16 +53,20 @@ A reposition is allowed on a player's very first turn. It must be at least 0.3 u
 **Gap:** nothing forces contact. Two passive players can still go on forever.
 
 ## Pens
-Intended roles. Measured balance after the flick change is not available yet.
+Roles are the intention; win rates are measured.
 
-| Pen | Role | Strong against | Weak against |
-|---|---|---|---|
-| Classic | Balanced | Nothing in particular | Specialists used well |
-| Big Chonk | Tank: heavy, slow, barely spins | Light pens | Being nudged near an edge |
-| Needle | Speedster: fastest, spins like a top | Slow pens | Any solid hit |
-| Lancer | Piercer: huge end-first bonus | Pens it can line up on | Side-on fights |
-| Bouncer | Trickster: keeps speed, bounces off props | Arenas with walls | Open tables |
-| Spinner | Sweeper: most spin, long reach | Pens near an edge | Heavy pens |
+| Pen | Role | Meant to beat | Meant to fear | Bot win rate |
+|---|---|---|---|---|
+| Classic | Balanced | Nothing in particular | Specialists used well | 48% |
+| Big Chonk | Tank: heavy, slow, barely spins | Light pens | Being nudged near an edge | 58% |
+| Needle | Speedster: fastest, spins like a top | Slow pens | Any solid hit | 36% |
+| Lancer | Piercer: huge end-first bonus | Pens it can line up on | Side-on fights | 42% |
+| Bouncer | Trickster: keeps speed, bounces off props | Arenas with walls | Open tables | 53% |
+| Spinner | Sweeper: most spin, long reach | Pens near an edge | Heavy pens | 63% |
+
+Win rates come from 720 bot matches on two tables at 12:00 on 2026-12-26, while tuning continued. Healthy is 45 to 55%. **Spinner is too strong and Needle too weak.** The latest report is `tools/sim/results/summary.md`.
+
+In the same run a round lasted 6 to 7 turns, 2 to 6% of ring-outs were self-inflicted and the first shooter won 52% of rounds. All of that is healthy.
 
 ## Arenas
 
@@ -90,6 +94,6 @@ A bot tries many shots, estimates each result and picks the best. If none is goo
 1. What ends a passive match: a turn limit, or a shrinking table?
 2. Is a reposition on turn one good for the second player, or does it cancel the opening?
 3. Is the "How to play" screen enough, or does spin need an interactive tutorial?
-4. Who should open each round? Player 1 opens rounds 1 and 3. The opening shot cannot win, so player 2 gets the first shot that can. Which seat gains from that is not measured yet.
+4. Player 1 opens rounds 1 and 3. Bots show no seat advantage (52%); does that hold for people?
 5. Should repeated timeouts lose the round in pass-and-play?
 6. Should paid or grindable pens be sidegrades only? See [monetization](monetization-and-liveops.md).

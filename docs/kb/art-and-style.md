@@ -1,6 +1,6 @@
 # Art and style
 
-For artists. The binding rules are in [STYLE.md](../STYLE.md); the art director's verdicts go in [art-direction-review.md](art-direction-review.md) (planned).
+For artists. The binding rules are in [STYLE.md](../STYLE.md); the art director's verdicts are in [art-direction-review.md](art-direction-review.md).
 
 ## INK PUNK in five lines
 1. Thick ink outlines on everything.
@@ -41,7 +41,8 @@ One model therefore supports any number of skins. An optional `pattern` image is
 |---|---|
 | `toon.gdshader` | One-colour toon objects |
 | `pen_toon.gdshader` | Masked models: pens, props, scenery |
-| `outline.gdshader` | The ink outline, and the coloured halo around pens |
+| `outline.gdshader` | The ink outline of props and scenery |
+| `pen_outline.gdshader`, `pen_halo.gdshader` | The pen's ink line, and outside it the owner's colour (yellow when active) |
 | `table.gdshader` | Table top with hazard border and emblem |
 
 ## Look at your work

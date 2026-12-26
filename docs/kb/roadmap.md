@@ -3,9 +3,9 @@
 For everyone. Ordered by what blocks a release. Honest about gaps.
 
 ## Now: make the core trustworthy
-1. Rebalance all six pens for the flick model with `tools/sim.sh --matches=100`.
+1. Rebalance the pens. Spinner (63%) and Big Chonk (58%) win too much; Needle (36%) and Lancer (42%) too little. Confirm with `tools/sim.sh --matches=100`.
 2. Playtest on real phones. All tuning so far is from bots and desktop.
-3. Add an ending for passive matches, and check that the opening player has no unfair edge.
+3. Add an ending for passive matches.
 4. Fix critical and important entries in the [review log](review-log.md).
 
 ## Next: a soft launch

@@ -121,10 +121,15 @@ func _contrasting_skin(p1_pen: PenDef, p2_pen: PenDef) -> SkinDef:
 	var p2_skin := SaveGame.get_skin_for(p2_pen)
 	if p1_pen != p2_pen or p1_skin != p2_skin:
 		return p2_skin
+	var fallback := p2_skin
 	for skin in p2_pen.skins:
-		if skin and skin != p1_skin:
+		if skin == null or skin == p1_skin:
+			continue
+		# A pen painted in player 1's colour would look like player 1's pen.
+		if not skin.primary.is_equal_approx(Style.player_color(0)):
 			return skin
-	return p2_skin
+		fallback = skin
+	return fallback
 
 
 func _on_match_ended(winner_index: int, _scores: PackedInt32Array) -> void:

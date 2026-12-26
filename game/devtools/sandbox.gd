@@ -6,6 +6,8 @@ extends Node3D
 
 enum DragMode { SHOOT, MOVE }
 
+## Caption size of the FIRE! button, the one hero of this screen.
+const FIRE_FONT_SIZE := 44
 ## World units of pull-back that count as a full-power shot when dragging a pen.
 @export_range(1.0, 8.0, 0.1) var full_pull_distance: float = 3.0
 ## How close to a pen (world units) a touch must start to grab it.
@@ -130,6 +132,7 @@ func _setup_ui() -> void:
 	DevtoolsTheme.tint(%P1Pick, Style.player_color(0))
 	DevtoolsTheme.tint(%P2Pick, Style.player_color(1))
 	DevtoolsTheme.tint(%Fire, Style.YELLOW)
+	(%Fire as Button).add_theme_font_size_override("font_size", FIRE_FONT_SIZE)
 	(%Fire as Button).pressed.connect(fire)
 	(%Repeat as Button).pressed.connect(repeat_last_shot)
 	(%Reset as Button).pressed.connect(reset_positions)

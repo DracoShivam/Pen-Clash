@@ -59,7 +59,7 @@ Neighbouring shapes either differ by 25+ lightness or have an INK line between t
 | Results | winner's colour | PAPER | YELLOW coins / REMATCH |
 
 ### Arenas: one ground + one accent each
-Tables are the biggest area on screen, so they are WASHED (`Style.wash`), never full-strength colour. Hazard stripes stay ORANGE/INK everywhere.
+Tables are the biggest area on screen, so they are WASHED (`Style.wash`), never full-strength colour. Hazard stripes are ORANGE/INK, or YELLOW/INK when the table shader finds that stands out better (blue tables).
 | Arena | Ground | Accent | Reads as |
 |---|---|---|---|
 | desk_classic | ORANGE washed 50% | PURPLE | warm school desk |
@@ -74,6 +74,7 @@ P1 raspberry is always the darker one, P2 aqua the lighter one, so they differ i
 ## Print texture (numbers in `Style`)
 - One halftone screen: `HALFTONE_FINE` on models, `HALFTONE_COARSE` on backgrounds, both at `HALFTONE_ANGLE_DEG`. No third size.
 - One stripe direction: "/" at `STRIPE_ANGLE_DEG`. Hazard stripes on a table edge follow the edge.
+- Pens carry two lines: INK (`pen_outline.gdshader`) and outside it a halo in the player colour, or YELLOW when active (`pen_halo.gdshader`). The stencil buffer keeps the halo off the pen itself.
 - Outline hierarchy: `OUTLINE_HERO` (one hero per screen) > `OUTLINE_NORMAL` > `OUTLINE_SMALL` (parts inside a panel).
 - Tilt: everything rises to the right. Only P2's half of a versus layout mirrors it. Text in lists and settings is straight.
 

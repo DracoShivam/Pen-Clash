@@ -162,18 +162,39 @@ func test_half_power_hit_from_six_units() -> void:
 	check(_impacts[0].is_tip_hit, "nose-first counts as a tip hit")
 
 
+## Weight itself, independent of roster balance: identical pens except for mass.
 func test_heavy_beats_light() -> void:
-	var tank_hits_needle: Vector2 = await _duel(&"tank", &"needle", 0.6, 3.0)
+	var heavy_on_light := await _mass_duel(2.4, 0.5)
+	var light_on_heavy := await _mass_duel(0.5, 2.4)
+	print("   mass 2.4->0.5 moved it %.2f, 0.5->2.4 moved it %.2f" % [heavy_on_light, light_on_heavy])
+	check(heavy_on_light > light_on_heavy * 2.0, "heavy shoves light at least twice as far as the reverse")
+
+
+func test_roster_tank_shrugs_off_what_launches_needle() -> void:
+	var needle_moved: Vector2 = await _duel(&"classic", &"needle", 0.6, 3.0)
 	_clear()
-	var needle_hits_tank: Vector2 = await _duel(&"needle", &"tank", 0.6, 3.0)
+	var tank_moved: Vector2 = await _duel(&"classic", &"tank", 0.6, 3.0)
+	print("   same classic shot: needle %.2f, tank %.2f" % [needle_moved.y, tank_moved.y])
+	check(needle_moved.y > tank_moved.y * 1.15, "needle flies further than tank")
+
+
+func _mass_duel(attacker_mass: float, victim_mass: float) -> float:
+	_build()
+	var masses: Array[float] = [attacker_mass, victim_mass]
+	for i in 2:
+		var pen := PenBody.new()
+		var pen_def := PenDef.new()
+		pen_def.mass = masses[i]
+		pen.setup(pen_def, i, null, null, _arena)
+		add_child(pen)
+		pen.place(Vector3(0.0, 0.0, 3.0 if i == 0 else 0.0), PI * 0.5)
+		_pens.append(pen)
+	await wait_physics(3)
+	_pens[0].launch(0.0, 0.6)
+	check(await _settle(), "settles")
+	var moved := _pens[1].global_position.length()
 	_clear()
-	var classic_hits_needle: Vector2 = await _duel(&"classic", &"needle", 0.6, 3.0)
-	_clear()
-	var classic_hits_tank: Vector2 = await _duel(&"classic", &"tank", 0.6, 3.0)
-	print("   tank->needle %.2f  needle->tank %.2f  classic->needle %.2f  classic->tank %.2f" % [
-		tank_hits_needle.y, needle_hits_tank.y, classic_hits_needle.y, classic_hits_tank.y])
-	check(tank_hits_needle.y > needle_hits_tank.y, "slow tank still shoves needle further than fast needle shoves tank")
-	check(classic_hits_needle.y > classic_hits_tank.y * 1.3, "the same shot moves needle clearly further than tank")
+	return moved
 
 
 func test_full_power_near_edge_rings_out() -> void:

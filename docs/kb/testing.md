@@ -51,4 +51,5 @@ Recorded on 2026-12-26.
 | `server/net_selftest.sh` | Passed, including 120 ms lag with 5% loss, reconnect and signed tickets | Reported by the network owner |
 | Backend `run.sh test` | 96 of 96, on SQLite and Postgres | Reported by the backend owner |
 | Backend `run.sh e2e` | Passed with a real game server | Reported by the backend owner |
+| `tools/sim.sh`, 720 matches | 0 stalls, first shooter 52%, pens from 36% to 63% | Knowledge-base reviewer |
 | Real phones, real Wi-Fi, Docker images, store builds | Not tested | - |

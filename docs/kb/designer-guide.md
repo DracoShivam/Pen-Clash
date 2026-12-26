@@ -46,9 +46,10 @@ If the command cannot find Godot, see the [README](../../README.md#run-it).
 | SAVE | Writes the values to the project file. On a phone it saves on that phone only |
 | RESET | Goes back to the saved file |
 | DIFF | Lists what you changed |
-| COPY | Copies the values as text you can paste to a teammate |
+| COPY JSON | Copies the values as text you can paste to a teammate |
 | RESTART | Puts the pens back, or restarts the match |
-| COINS | Adds 1000 test coins |
+| +1000 | Adds 1000 test coins |
+| HITSTOP, SHAKE | Switch those effects on or off quickly |
 | Speed slider | Slows down or speeds up the whole game |
 
 New fields added by programmers appear here by themselves.
@@ -110,7 +111,7 @@ The most useful knobs, with starting suggestions. Allowed limits for every field
 | Field | What it does | Try | Too high feels like |
 |---|---|---|---|
 | `knockback_bonus` | Overall oomph of every hit | 1.0 to 2.0 | Rounds end on the first touch |
-| `knockback_soft_cap` | Limits the very biggest hits | 8 to 15 | One-hit knock-outs from anywhere |
+| `knockback_soft_cap` | Limits the very biggest hits | 5 to 9 | One-hit knock-outs from anywhere |
 | `spin_per_speed` | Spin a victim picks up | 0.4 to 1.2 | Pens spin wildly and unpredictably |
 | `min_separation_speed` | Pens always part at least this fast | 1.5 to 3 | Soft touches look like explosions |
 | `unstick_gap`, `unstick_push_speed` | Stops pens resting together | 0.1 to 0.3, 1 to 2.5 | Pens twitch apart after every shot |
@@ -131,7 +132,8 @@ These ranges are the reviewer's starting suggestions, not playtested limits. For
 - Pick the arena and both pens from the dropdowns.
 - Set the shot with the sliders, or drag from a pen and let go. The **DRAG** button switches between shooting and moving.
 - After each shot you see launch speed, distance, hit strength, how far the victim flew and whether it fell off.
-- **REPEAT** fires exactly the same shot again. Change one number between two repeats to compare.
+- **SWEEP**, **SPEAR** and **HELICOPTER** set up the three typical flicks for you.
+- **REPEAT SHOT** fires exactly the same shot again. Change one number between two repeats to compare.
 
 ## The Feel Lab
 
@@ -166,10 +168,10 @@ Dock, **Validate data**, or `tools/validate.sh`. It finds duplicate ids, numbers
 Goal: "Brick", even heavier than Big Chonk, but clumsy.
 
 1. **Minute 0.** `tools/new_pen.sh brick tank`
-2. **Minute 1.** Open the new file in `data/pens/`. Set `mass` 3.0, `resistance` 1.8, `max_launch_speed` 12, and `flick_spin` lower than the tank's.
+2. **Minute 1.** Open the new file in `data/pens/`. Set `mass` 3.0 and raise `resistance` a little. Then lower `max_launch_speed` and `flick_spin` a little, so it pays for its weight.
 3. **Minute 3.** `tools/validate.sh` should report 0 errors.
 4. **Minute 4.** `tools/play.sh desk_classic brick classic sandbox`. Fire at full power. Can it reach the other pen? If not, raise `max_launch_speed`.
-5. **Minute 7.** Swap shooters and hit Brick with the Classic. It should barely move. Adjust `resistance` with F1, use REPEAT to compare, then SAVE.
+5. **Minute 7.** Swap shooters and hit Brick with the Classic. It should barely move. Adjust `resistance` with F1, use REPEAT SHOT to compare, then SAVE.
 6. **Minute 10.** `tools/sim.sh --pens=brick,classic,needle --matches=20`
 7. **Minute 13.** Read the flags. If Brick wins too often, lower **one** number (start with `resistance`) and run again.
 8. **Minute 15.** Play one real match against the bot. If it is fair but dull, change its role, not only its numbers.

@@ -99,7 +99,7 @@ static func _build() -> Theme:
 
 static func _style_slider(theme: Theme) -> void:
 	var track := _flat_box(Style.PAPER, TRACK_HEIGHT)
-	var filled := _flat_box(Style.PINK, TRACK_HEIGHT)
+	var filled := _flat_box(Style.PURPLE, TRACK_HEIGHT)
 	theme.set_stylebox("slider", "HSlider", track)
 	theme.set_stylebox("grabber_area", "HSlider", filled)
 	theme.set_stylebox("grabber_area_highlight", "HSlider", filled)

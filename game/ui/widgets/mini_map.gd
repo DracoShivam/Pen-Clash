@@ -9,7 +9,11 @@ const PROP_SIZES := {
 	"tape_roll": Vector2(1.1, 1.1), "pencil_cup": Vector2(1.0, 1.0),
 }
 const ROUND_PROPS: Array[String] = ["mug", "tape_roll", "pencil_cup"]
-const PROP_COLORS: Array[Color] = [Style.PURPLE, Style.PINK, Style.YELLOW, Style.CYAN]
+## Main colour of each prop model, so the map matches what stands on the table.
+const PROP_COLORS := {
+	"book": Style.RED, "eraser": Style.RED, "mug": Style.PURPLE, "sharpener": Style.GREEN,
+	"ruler": Style.PAPER, "sticky_notes": Style.PAPER, "tape_roll": Style.ORANGE, "pencil_cup": Style.ORANGE,
+}
 const DEFAULT_PROP_SIZE := Vector2(1.0, 1.0)
 const ROUND_POINTS := 40
 const EDGE := 26.0
@@ -51,14 +55,18 @@ func _draw() -> void:
 	draw_set_transform(center + Vector2(10, 12), turn, Vector2.ONE)
 	draw_colored_polygon(_table_shape(table * fit, is_round), Style.INK)
 	draw_set_transform(center, turn, Vector2.ONE)
-	UiKit.draw_inked_polygon(self, _table_shape(table * fit, is_round), _arena.accent_color, 9.0)
+	UiKit.draw_inked_polygon(self, _table_shape(table * fit, is_round), Style.ORANGE, 9.0)
 	_draw_hazard_rim(table * fit, is_round)
 	var inner := _table_shape(table * fit - Vector2.ONE * RIM * 2.0, is_round)
 	UiKit.draw_inked_polygon(self, inner, _arena.table_color, 5.0)
-	draw_arc(Vector2.ZERO, fit * EMBLEM_RADIUS, 0.0, TAU, 32, Style.INK, 6.0)
-	draw_colored_polygon(UiKit.burst(Vector2.ZERO, Vector2.ONE * fit * EMBLEM_RADIUS * 0.35, Vector2.ONE * fit * EMBLEM_RADIUS * 0.8, 5), Style.INK)
+	# Same emblem as the real table: accent ring with an inked paper star.
+	draw_circle(Vector2.ZERO, fit * EMBLEM_RADIUS + 5.0, Style.INK)
+	draw_circle(Vector2.ZERO, fit * EMBLEM_RADIUS, _arena.accent_color)
+	draw_circle(Vector2.ZERO, fit * EMBLEM_RADIUS * 0.78, Style.INK)
+	draw_circle(Vector2.ZERO, fit * EMBLEM_RADIUS * 0.78 - 4.0, _arena.table_color)
+	UiKit.draw_inked_polygon(self, UiKit.burst(Vector2.ZERO, Vector2.ONE * fit * EMBLEM_RADIUS * 0.35, Vector2.ONE * fit * EMBLEM_RADIUS * 0.8, 5), Style.PAPER, 4.0)
 	for i in _arena.obstacles.size():
-		_draw_prop(_arena.obstacles[i], fit, turn, center, PROP_COLORS[i % PROP_COLORS.size()])
+		_draw_prop(_arena.obstacles[i], fit, turn, center)
 	for i in mini(_arena.spawn_positions.size(), 2):
 		draw_set_transform(center, turn, Vector2.ONE)
 		var at := _arena.spawn_positions[i] * fit
@@ -67,7 +75,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
-## Ink dashes over the accent-coloured rim, like the danger stripes on the real table.
+## Ink dashes over the orange rim, like the danger stripes on the real table.
 func _draw_hazard_rim(extent: Vector2, is_round: bool) -> void:
 	var outline := _table_shape(extent - Vector2.ONE * RIM, is_round)
 	outline.append(outline[0])
@@ -87,14 +95,14 @@ func _draw_hazard_rim(extent: Vector2, is_round: bool) -> void:
 		travelled += side.length()
 
 
-func _draw_prop(prop: ObstaclePlacement, fit: float, turn: float, center: Vector2, color: Color) -> void:
+func _draw_prop(prop: ObstaclePlacement, fit: float, turn: float, center: Vector2) -> void:
 	if prop == null:
 		return
 	var id := prop.scene_path.get_file().get_basename()
 	var extent: Vector2 = PROP_SIZES.get(id, DEFAULT_PROP_SIZE) * prop.scale * fit
 	var at := center + (prop.position * fit).rotated(turn)
 	draw_set_transform(at, turn - deg_to_rad(prop.yaw_deg), Vector2.ONE)
-	UiKit.draw_inked_polygon(self, _table_shape(extent, ROUND_PROPS.has(id)), color, 5.0)
+	UiKit.draw_inked_polygon(self, _table_shape(extent, ROUND_PROPS.has(id)), PROP_COLORS.get(id, Style.PURPLE), 5.0)
 
 
 func _draw_spawn(at: Vector2, forward: Vector2, color: Color) -> void:

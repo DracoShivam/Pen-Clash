@@ -76,3 +76,20 @@ New or still open:
 - [11:54] [minor] [feel] feel_director.gd `_on_pen_ring_out` plays the full RING OUT! banner and slow motion on a protected turn too, and the rescue word follows -> check that players do not think they lost; a smaller "going over" effect on protected turns would be clearer.
 - [11:54] [minor] [docs] game/ui/screens/how_to_play.gd still describes spin as "slide the pull sideways"; since 11:40 it is the flick point -> update steps 1 to 3.
 - [11:54] [important] [compliance] backend: one early smoke run by its owner listened on all network interfaces for a short time. Defaults are now 127.0.0.1 -> keep it so; server/run_server.sh still binds to every interface by default, which is right for LAN but not for a laptop on public Wi-Fi.
+
+## Pass 6 (first simulations of the flick model)
+
+Reviewer's run: 720 matches, normal bot, Homeroom Desk and The Coaster, 0 stalls. Only 20 matches per pair per table, and pen numbers were still being edited during the run, so treat single matchups as rough.
+
+- [12:00] Closed: opening advantage. The first shooter wins 52% of rounds on both tables (match owner's run on all arenas: 44 to 52%). Opening protection works, and the pass 4 concern is not borne out for bots.
+- [12:00] Closed: stale simulator report. tools/sim/results/ was regenerated at 11:54 by the match owner.
+- [12:00] [important] [monetization/balance] The most expensive pen is the strongest: Spinner (800 coins) wins 63% overall, while free Needle wins 36%. That is pay-to-win in a game that sells coins -> bring every pen to 45 to 55% before selling coins, starting with Spinner and Needle.
+- [12:00] [important] [balance] Tank (free) is also high: 58% here, 62% in the match owner's run. Lancer is low at 42%, so its spear bonus rarely pays; 81 to 83% of bot flicks are end flicks.
+- [12:00] [minor] [bots] The match owner reports that the hard bot beats normal only about 60% of the time -> widen the gap so the top difficulty feels earned.
+- [12:00] [minor] [physics] The match owner reports that props ignore PhysicsTuning.gravity (pens scale themselves, props use world gravity) -> apply the same scale in arena.gd, or changing gravity will affect pens only.
+
+## Pass 7 (status of open items at 12:04)
+
+- [12:04] Closed: game/net/_probe.gd was removed.
+- [12:04] Still open, checked in the code: ETC2/ASTC import setting (project.godot), mock store in release builds (store.gd:19), `scores.find(rules.rounds_to_win)` (match_controller.gd:371), outdated spin text (how_to_play.gd:8).
+- [12:04] [minor] [balance] Pen power, mass and spin were edited again after the pass 6 simulation -> rerun with `--matches=100` once the numbers are frozen.

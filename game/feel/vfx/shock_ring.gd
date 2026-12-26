@@ -3,6 +3,8 @@ extends MeshInstance3D
 ## Flat ring that snaps outward across the table and thins to nothing.
 
 const START_THICKNESS := 0.5
+## Thinnest the ring may get, as a share of its radius.
+const MIN_THICKNESS := 0.07
 const HEIGHT_ABOVE_TABLE := 0.04
 const SHADER := preload("res://game/feel/vfx/shock_ring.gdshader")
 
@@ -38,5 +40,8 @@ func stop() -> void:
 
 
 func _show_progress(progress: float, radius: float) -> void:
+	var thickness := START_THICKNESS * (1.0 - progress)
+	# Snap off before it becomes a broken hairline.
+	visible = thickness > MIN_THICKNESS
 	scale = Vector3.ONE * maxf(0.05, radius * (0.25 + 0.75 * progress))
-	_material.set_shader_parameter(&"thickness", START_THICKNESS * (1.0 - progress))
+	_material.set_shader_parameter(&"thickness", thickness)

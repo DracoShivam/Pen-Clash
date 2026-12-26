@@ -20,6 +20,7 @@ New to the words? [Glossary](glossary.md).
 | [game-design](game-design.md) | Rules, pens, arenas, open questions |
 | [architecture](architecture.md) | Modules, events, match states, extending |
 | [art-and-style](art-and-style.md) | INK PUNK, models, skins, UI kit |
+| [art-direction-review](art-direction-review.md) | The art director's verdict per area |
 | [audio-and-feel](audio-and-feel.md) | Impact feel and sounds |
 | [multiplayer-and-server](multiplayer-and-server.md) | Networking, game server, backend |
 | [monetization-and-liveops](monetization-and-liveops.md) | Economy, store, live tuning |

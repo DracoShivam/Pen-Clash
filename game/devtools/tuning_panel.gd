@@ -27,7 +27,7 @@ func _ready() -> void:
 	Style.shout(%Title, TITLE_SIZE, Style.YELLOW, DevtoolsTheme.display_font())
 	DevtoolsTheme.tint(%Save, Style.GREEN)
 	DevtoolsTheme.tint(%Reset, Style.ORANGE)
-	DevtoolsTheme.tint(%Close, Style.PINK)
+	DevtoolsTheme.tint(%Close, Style.PAPER)
 	(%Close as Button).pressed.connect(DevTools.toggle_panel)
 	(%Save as Button).pressed.connect(_on_save)
 	(%Reset as Button).pressed.connect(_on_reset)

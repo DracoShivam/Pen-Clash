@@ -160,9 +160,9 @@ func _add_button(case: StringName) -> void:
 	button.text = String(case).replace("_", " ").to_upper()
 	button.focus_mode = Control.FOCUS_NONE
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var fill := Style.ORANGE if case == &"ring_out" else Style.YELLOW
+	var fill := Style.ORANGE if case == &"ring_out" else Style.PAPER
 	for state: String in ["normal", "hover", "pressed"]:
-		button.add_theme_stylebox_override(state, Style.box(fill if state == "normal" else Style.PAPER))
+		button.add_theme_stylebox_override(state, Style.box(fill if state == "normal" else Style.YELLOW))
 		button.add_theme_color_override("font_%scolor" % ("" if state == "normal" else state + "_"), Style.INK)
 	if ResourceLoader.exists(FONT_PATH):
 		button.add_theme_font_override("font", load(FONT_PATH) as Font)
